@@ -40,6 +40,7 @@ export PATH="$CLANG_BIN:$PATH"
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
+export LOCALVERSION=""
 
 make -C "$KSRC" O="$KOUT" olddefconfig
 make -C "$KSRC" O="$KOUT" prepare

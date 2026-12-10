@@ -43,4 +43,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Test (`scripts/prepare-kernel.sh`):** `FAILED` (exit code `2`) at `include/generated/timeconst.h` due to missing `bc` (`/bin/sh: line 1: bc: command not found`). Earlier stages (`libbpf` patch, `olddefconfig`, host tools, `scripts/mod/empty.o`, `devicetable-offsets.s`) succeeded.
 - **Fix:** Added `bc` requirement to `scripts/check-host.sh` and `docs/build-environment.md`.
 - **Git Commit (`15:08:05 +0530`):** `fbd6197` — `fix(build): require bc in check-host.sh and build-environment.md`.
-- **Pending user action:** Installing `aarch64-linux-gnu-gcc`, `bc`, and `bpf` via `sudo pacman -S --needed aarch64-linux-gnu-gcc bc bpf`.
+
+### `15:16–15:24 +05:30` — Engineering Journal & GitHub Remote Setup
+- **Git Commit (`15:16:14 +0530`):** `d4d75c8` — `docs(journal): initialize engineering journal with Phase 0-3 log`.
+- **GitHub Repository (`Shaheemp76m/TB330FU-Linux`):** Created public repo via `gh repo create`, set description and 12 topics, and pushed `master` (`15:24:36 +0530`).
+
+### `15:25–15:30 +05:30` — Phase 2/3 Host Verification & `6.6.118` Kernel Tree Preparation
+- **Host packages installed:** `aarch64-linux-gnu-gcc`, `bc`, `bpf` (`bpftool`). `./scripts/check-host.sh` exited `0` with all required and cross-build tools verified.
+- **`scripts/prepare-kernel.sh` (Run 1):** Failed `kernelrelease` guard (`...-4k+` instead of `...-4k`) because `scripts/setlocalversion` appends `+` when `LOCALVERSION` is unset on a dirty/untagged git tree.
+- **Fix & Re-test:** Added `export LOCALVERSION=""` to `scripts/prepare-kernel.sh`. Re-run exited `0`, confirming `Prepared kernelrelease: 6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k` and `modules_prepare` succeeded at `build/kernel-6.6.118/`.

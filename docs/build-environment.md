@@ -13,12 +13,12 @@
 
 | Package | Purpose | Status |
 |---|---|---|
-| `aarch64-linux-gnu-gcc` (`16.2.0-1`) | Cross-compile native AArch64 glibc userspace helpers and static `stage1` `init.c` | `MISSING` |
+| `aarch64-linux-gnu-gcc` (`16.2.0-1`) | Cross-compile native AArch64 glibc userspace helpers and static `stage1` `init.c` | `VERIFIED` (`/usr/bin/aarch64-linux-gnu-gcc`) |
 | `pahole` (`1:1.32-1`) | Generate/inspect split BTF (`.BTF`) for kernel modules (`CONFIG_DEBUG_INFO_BTF_MODULES=y`) | `VERIFIED` (`/usr/bin/pahole`) |
 | `cpio` (`2.15-3`) | Create reproducible `newc` CPIO archives for `vendor_boot` ramdisk fragments | `VERIFIED` (`/usr/bin/cpio`) |
 | `lz4` (`1:1.11.1-1`) / `zstd` (`1.6.0-1`) | Ramdisk/module compression (`vendor_boot` uses `lz4_legacy` via `magiskboot` or compatible packer) | `VERIFIED` (`/usr/bin/lz4`, `/usr/bin/zstd`) |
-| `bc` | Required by Linux Kbuild (`include/generated/timeconst.h`) | `MISSING` |
-| `bpf` (`bpftool`) | Validate split-BTF module compatibility against base `vmlinux` BTF | `MISSING` (optional / recommended) |
+| `bc` | Required by Linux Kbuild (`include/generated/timeconst.h`) | `VERIFIED` (`/usr/bin/bc`) |
+| `bpf` (`bpftool`) | Validate split-BTF module compatibility against base `vmlinux` BTF | `VERIFIED` (`/usr/bin/bpftool`) |
 
 To install the missing Arch packages when ready:
 
