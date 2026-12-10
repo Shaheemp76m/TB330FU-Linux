@@ -325,3 +325,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Public mirror search exhausted; `17.0.502_ST_261010` firmware acquisition remains `BLOCKED` pending official **Lenovo Software Fix** login on Windows.
 12. **Remaining risks or unknowns:** Resolving the Lenovo ID login failure in Windows Software Fix.
 13. **Next planned action:** Troubleshoot the Windows Lenovo Software Fix login (e.g., clearing embedded browser cache, using a fresh Lenovo ID, or checking system clock/DNS/firewall) to download `17.0.502_ST_261010`, while continuing host-only Phase 4 tooling in parallel.
+
+### `23:27 +05:30` — Autonomous Mode Audit & Dependency-Aware `ROADMAP.md`
+1. **Date & time:** `2026-12-10 23:27 +05:30`
+2. **Phase & stage:** Audit & Planning (Host-Only)
+3. **Objective:** Reverify all claimed completed artifacts on disk and establish a dependency-aware host-only `ROADMAP.md`.
+4. **Exact actions performed:** Audited `git status`, `check-host.sh`, `toolchains/clang-r510928`, `upstream/kernel-common` (`f9c84f40b6ba6152b6f51daba0193c9564af4172`), `build/kernel-6.6.118/include/config/kernel.release`, and `build/boot/init`; created `ROADMAP.md`; updated `docs/journal.md`.
+5. **Files created, modified or removed:** Created `ROADMAP.md`; modified `docs/journal.md`.
+6. **Commands executed:** `git status -s`, `scripts/check-host.sh`, `ls -ld ...`, `cat .../kernel.release`, `git -C upstream/kernel-common rev-parse HEAD`.
+7. **Results & observed output:** All prior Phase 0–4a host artifacts verified present and consistent; `35G` disk free, `2.1Gi` RAM available.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` all paths, `kernel.release` (`6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k`), and `git` state.
+11. **Current project state:** Ready to execute host-only build pipeline starting with static AArch64 BusyBox + `stage1` CPIO packager/validator.
+12. **Remaining risks or unknowns:** Stock `17.0.502_ST_261010` firmware acquisition remains `BLOCKED` separately; physical hardware boot/testing remains `BLOCKED`.
+13. **Next planned action:** Build static AArch64 BusyBox from official source and implement `scripts/pack-stage1-ramdisk.sh` + offline validator.
