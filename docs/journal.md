@@ -104,3 +104,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Physical-device boot experiments remain `BLOCKED` pending `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware download.
 12. **Remaining risks or unknowns:** Whether Lenovo's LMSA API via `LMFD` currently serves `17.0.502_ST_261010` for this device's serial number (`NOT TESTED`).
 13. **Next planned action:** Download and run `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` (download-only, no Rescue/Flash) to fetch `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` into `firmware/`.
+
+### `15:49 +05:30` — Firmware Acquisition Method Selected (Official Windows Software Fix)
+1. **Date & time:** `2026-12-10 15:49 +05:30`
+2. **Phase & stage:** Phase 0/4 Recovery-First Preparation
+3. **Objective:** Record user decision to use official **Lenovo Software Fix** on Windows to obtain the stock `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware package.
+4. **Exact actions performed:** Updated `docs/journal.md` and committed locally.
+5. **Files created, modified or removed:** Modified `docs/journal.md`.
+6. **Commands executed:** `git add`, `git diff --cached --check`, `git commit`, `git status`.
+7. **Results & observed output:** User chose the official Windows **Lenovo Software Fix** path over `LMFD`.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `git diff --cached --check` and `git status` clean. Firmware download itself is `NOT TESTED` / pending user execution on Windows.
+11. **Current project state:** Physical-device boot experiments remain `BLOCKED` pending `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware acquisition and SHA-256 verification.
+12. **Remaining risks or unknowns:** Exact build match (`TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`) and checksums must be verified once copied to `firmware/`.
+13. **Next planned action:** User downloads the ROM via Lenovo Software Fix on Windows (without flashing/rescuing the tablet) and copies it into `/home/ross/projects/TB330FU-Linux/firmware/`.
