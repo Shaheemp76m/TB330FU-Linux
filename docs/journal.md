@@ -340,3 +340,29 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Ready to execute host-only build pipeline starting with static AArch64 BusyBox + `stage1` CPIO packager/validator.
 12. **Remaining risks or unknowns:** Stock `17.0.502_ST_261010` firmware acquisition remains `BLOCKED` separately; physical hardware boot/testing remains `BLOCKED`.
 13. **Next planned action:** Build static AArch64 BusyBox from official source and implement `scripts/pack-stage1-ramdisk.sh` + offline validator.
+
+### `23:37 +05:30` — Static AArch64 BusyBox & `stage1` CPIO Packager/Validator
+1. **Date & time:** `2026-12-10 23:37 +05:30`
+2. **Phase & stage:** Phase 4a Boot Tooling (Host-Only)
+3. **Objective:** Build static AArch64 BusyBox (`1_36_stable`) reproducibly from source and implement/validate a deterministic `stage1` `newc` CPIO + LZ4 packager.
+4. **Exact actions performed:**
+   - Created `scripts/build-busybox.sh` (clones `1_36_stable` @ `1a64f6a20aaf6ea4dbba68bbfa8cc1ab7e5c57c4`, enables `CONFIG_STATIC=y`, disables `CONFIG_TC`, builds with `aarch64-linux-gnu-gcc`, verifies applets via `qemu-aarch64`).
+   - Created `scripts/pack-stage1-ramdisk.sh` (stages `init`, `busybox`, `stage1.sh`, builds reproducible `newc` CPIO + `lz4 -l -9`, validates entries).
+5. **Files created, modified or removed:**
+   - Created: `scripts/build-busybox.sh`, `scripts/pack-stage1-ramdisk.sh`.
+   - Built (gitignored): `build/boot/busybox`, `build/boot/stage1.cpio`, `build/boot/stage1.cpio.lz4`.
+   - Modified: `docs/journal.md`, `ROADMAP.md`, `README.md`.
+6. **Commands executed:** `./scripts/build-busybox.sh`, `./scripts/pack-stage1-ramdisk.sh`, `cpio -it`.
+7. **Results & observed output:**
+   - `build/boot/busybox`: `ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped` (`0c56946642b1c34022b7bcf5f37513f56f225a93f0fa0624a76b1c87ed464451`), all required applets verified via `qemu-aarch64`.
+   - `build/boot/stage1.cpio` (`2.8M`, `85e4c4f3...`) and `stage1.cpio.lz4` (`1.7M`, `8fc385aa...`): `STAGE1_RAMDISK_VALIDATION: VERIFIED`.
+8. **Errors encountered:**
+   - Run 1 of `build-busybox.sh`: `SIGPIPE` (`141`) under `set -o pipefail` when piping `qemu-aarch64 --list | grep -qx`.
+   - Run 1 of `pack-stage1-ramdisk.sh`: `cpio -it` prints `init` without `./`, causing `./init` check to fail.
+9. **Error resolution:**
+   - Buffered `qemu-aarch64 --list` into `APPLETS` variable before `grep`.
+   - Updated required entry checks in `pack-stage1-ramdisk.sh` to `init`, `bin/busybox`, etc.
+10. **Verification performed:** `VERIFIED` BusyBox applets under `qemu-aarch64` and CPIO structure/checksums; real `vendor_boot` v4 repacking & boot remain `BLOCKED` pending `17.0.502_ST_261010` stock `vendor_boot.img` and `.ko` modules.
+11. **Current project state:** Complete host-side `stage1` ramdisk (`init` + `busybox` + `stage1.sh`) builds and validates reproducibly.
+12. **Remaining risks or unknowns:** Stock `6.6.118` `.ko` modules and `vendor_boot` v4 container header/DTB are still needed before hardware flashing.
+13. **Next planned action:** Port/adapt `tb330fu-devd` (`src/devd/`), cross-compile for AArch64, and run a `qemu-aarch64` smoke test.
