@@ -164,3 +164,22 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Step 2 & Step 3 complete; awaiting explicit user approval for Step 4 (making AppImage executable and launching it for Lenovo account sign-in and `TB330FU` firmware lookup/download only).
 12. **Remaining risks or unknowns:** Archived upstream (`2026-05-04`) may or may not work with current Lenovo LMSA auth/API endpoints (`NOT TESTED`); whether `17.0.502_ST_261010` is listed is `UNKNOWN`.
 13. **Next planned action:** Request user approval to `chmod +x` and launch `tools/firmware-downloader/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` for Step 4 (Lenovo sign-in + `TB330FU` firmware lookup/download only, tablet disconnected).
+
+### `16:28–16:29 +05:30` — LMFD Step 4 Execution Failed (`SIGILL` on Celeron N3060)
+1. **Date & time:** `2026-12-10 16:28–16:29 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition — Step 4 (Launch LMFD)
+3. **Objective:** Launch the verified LMFD AppImage for Lenovo account sign-in and `TB330FU` firmware download only.
+4. **Exact actions performed:** Marked `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` executable (`chmod +x`), launched it with `WAYLAND_DISPLAY=wayland-1` / `DISPLAY=:0`, and declined the optional udev-rules prompt (`No`, then `Yes` to suppress future prompts).
+5. **Files created, modified or removed:** Changed permissions (`+x`) on `tools/firmware-downloader/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage`; modified `docs/journal.md`.
+6. **Commands executed:** `chmod +x ...`, `./canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage`.
+7. **Results & observed output:**
+   - `Launcher starting on linux...`
+   - `Spawning: .../bin/bun .../Resources/main.js`
+   - `Child process spawned with PID 1895`
+   - `Child process terminated by signal: 4` (exit code `132`, `SIGILL`).
+8. **Errors encountered:** `SIGILL` (Illegal Instruction, signal 4, exit code 132) in the bundled `bun` runtime.
+9. **Error resolution:** Root cause identified: the host CPU (`Intel Celeron N3060`, Braswell) lacks AVX/AVX2 instructions required by standard x64 `bun` builds (`bun-linux-x64-baseline` is required on non-AVX2 CPUs). Not yet resolved on-host.
+10. **Verification performed:** Observed exact exit code `132` / `signal: 4` in task output.
+11. **Current project state:** Prebuilt LMFD x64 AppImage is `UNSUPPORTED` on this non-AVX2 host CPU; firmware acquisition remains `BLOCKED`.
+12. **Remaining risks or unknowns:** Running LMFD from source with `bun-linux-x64-baseline` on Arch Linux is `NOT TESTED` (and `electrobun` / `libcef.so` may also have CPU/SSE/AVX assumptions).
+13. **Next planned action:** Decide between (a) testing `bun-linux-x64-baseline` + `LMFD` source on Arch Linux, or (b) using official **Lenovo Software Fix** on a Windows machine to download `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`.
