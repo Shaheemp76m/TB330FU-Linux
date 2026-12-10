@@ -16,6 +16,7 @@ out/
 # External toolchains & upstream checkouts
 toolchains/
 upstream/
+*.AppImage
 
 # Stock firmware & proprietary vendor blobs (never commit)
 firmware/
