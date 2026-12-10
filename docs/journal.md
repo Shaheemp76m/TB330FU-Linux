@@ -183,3 +183,20 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Prebuilt LMFD x64 AppImage is `UNSUPPORTED` on this non-AVX2 host CPU; firmware acquisition remains `BLOCKED`.
 12. **Remaining risks or unknowns:** Running LMFD from source with `bun-linux-x64-baseline` on Arch Linux is `NOT TESTED` (and `electrobun` / `libcef.so` may also have CPU/SSE/AVX assumptions).
 13. **Next planned action:** Decide between (a) testing `bun-linux-x64-baseline` + `LMFD` source on Arch Linux, or (b) using official **Lenovo Software Fix** on a Windows machine to download `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`.
+
+### `16:31–16:36 +05:30` — LMFD Source Build Attempt with `bun-linux-x64-baseline`
+1. **Date & time:** `2026-12-10 16:31–16:36 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition — Host Tooling Workaround Test
+3. **Objective:** Test running `LenovoMotoFirmwareDownloader` from source using `bun-linux-x64-baseline` (`1.4.5`) and `LE_MOTO_RENDERER_LINUX=native` on the non-AVX2 Celeron N3060 host.
+4. **Exact actions performed:** Downloaded `bun-linux-x64-baseline` (`1.4.5`) into scratch workspace, ran `bun install` in `LMFD` and `web/`, and ran `LE_MOTO_RENDERER_LINUX=native bun run start:native`.
+5. **Files created, modified or removed:** Modified `docs/journal.md` only (all `bun` / `LMFD` build files kept in scratch workspace).
+6. **Commands executed:** `bun --version`, `bun install`, `LE_MOTO_RENDERER_LINUX=native bun run start:native`.
+7. **Results & observed output:**
+   - `bun-linux-x64-baseline` (`1.4.5`) ran without `SIGILL` and `ng build` succeeded (`65.176s`).
+   - `launch-dev.ts` failed at `[6/7] Building desktop wrapper...`: `error: Could not locate a packaged dev app. Expected an Electrobun build output with version.json.` (exit code `1`).
+8. **Errors encountered:** `launch-dev.ts` exit code `1` at Electrobun dev-app packaging.
+9. **Error resolution:** Not pursued further; archived `LMFD` desktop wrapper is not viable without additional debugging on this host.
+10. **Verification performed:** Observed exact `launch-dev.ts` error output.
+11. **Current project state:** `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware acquisition remains `BLOCKED` on this Arch host.
+12. **Remaining risks or unknowns:** None beyond pending firmware acquisition.
+13. **Next planned action:** Use official **Lenovo Software Fix** on a Windows machine (download-only, no Rescue/Flash) to obtain `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` and copy it to `firmware/`.
