@@ -85,3 +85,22 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Physical-device boot experiments remain `BLOCKED` until exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock firmware images are downloaded and verified.
 12. **Remaining risks or unknowns:** Exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware package not yet acquired; `fastboot flashing unlock` behavior on `ZUI 17.0.502` (`sn.img` vs standard unlock) is `NOT TESTED`.
 13. **Next planned action:** Download the exact stock firmware package via **Lenovo Software Fix** (or verify on `mirrors.lolinet.com/firmware/lenovo/tb330fu/` if present) and extract/SHA-256 verify `boot.img`, `vendor_boot.img`, `dtbo.img`, and `vbmeta.img` on the Arch host.
+
+### `15:43–15:45 +05:30` — Linux Firmware Acquisition Options Checked (`lolinet` & `LMFD`)
+1. **Date & time:** `2026-12-10 15:43–15:45 +05:30`
+2. **Phase & stage:** Phase 0/4 Recovery-First Research (Linux Host Tooling)
+3. **Objective:** Check whether the exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware can be downloaded natively on Arch Linux.
+4. **Exact actions performed:**
+   - Queried `https://mirrors.lolinet.com/firmware/lenowow/2023/Tab_M11_2024/TB330FU/` via `curl`.
+   - Cloned and inspected `https://github.com/enigma550/LenovoMotoFirmwareDownloader` (`GPL-3.0`) in the scratch workspace and queried its latest GitHub release assets.
+5. **Files created, modified or removed:** Modified `docs/journal.md` only (external repo inspected in scratch workspace).
+6. **Commands executed:** `curl -sL ...`, `git clone --depth 1 ...`, `which bun node`, `curl -s https://api.github.com/repos/enigma550/LenovoMotoFirmwareDownloader/releases/latest`.
+7. **Results & observed output:**
+   - `lolinet` hosts `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.074_ST_250417.zip` and `17.0.138_ST_250614.zip` (`~6.3 GB`), but does **not** host `17.0.502_ST_261010`.
+   - `LenovoMotoFirmwareDownloader` is a GUI app (Electrobun + Angular) requiring interactive browser sign-in with a Lenovo account (`core/features/auth/login.ts`); prebuilt Linux x64 AppImage (`canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage`) is available on GitHub Releases. MediaTek rescue mode is not supported in LMFD.
+8. **Errors encountered:** `bun` not installed on host (not required if using the prebuilt AppImage).
+9. **Error resolution:** Identified prebuilt Linux x64 AppImage release asset as the no-build path.
+10. **Verification performed:** `VERIFIED` `lolinet` directory listing and `LMFD` release asset URLs via `curl`; `LMFD` firmware download itself is `NOT TESTED` (requires interactive Lenovo login).
+11. **Current project state:** Physical-device boot experiments remain `BLOCKED` pending `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware download.
+12. **Remaining risks or unknowns:** Whether Lenovo's LMSA API via `LMFD` currently serves `17.0.502_ST_261010` for this device's serial number (`NOT TESTED`).
+13. **Next planned action:** Download and run `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` (download-only, no Rescue/Flash) to fetch `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` into `firmware/`.
