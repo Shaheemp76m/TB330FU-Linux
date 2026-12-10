@@ -11,7 +11,7 @@ Status labels: `VERIFIED`, `IN PROGRESS`, `PROPOSED`, `NOT TESTED`, `BLOCKED`, `
 | **Phase 2** | Host toolchain & `kernel/common` prep | `VERIFIED` | `clang-r510928`, `aarch64-linux-gnu-gcc`, `bc`, `pahole`, `bpftool`, `modules_prepare` for `6.6.118` |
 | **Phase 3** | Kernel & out-of-tree module builds | `IN PROGRESS` | `modules_prepare` `VERIFIED`; out-of-tree `panfrost`/`gpu_sched` & full `Image` build `NOT TESTED` |
 | **Phase 4a** | `stage1` `init` + `stage1.sh` + CPIO tooling | `VERIFIED` (host) | `boot/init` + `busybox` (`qemu-aarch64` `VERIFIED`), `stage1.sh` + `pack-stage1-ramdisk.sh` `VERIFIED`; hardware boot `BLOCKED` |
-| **Phase 4b** | Userspace `/dev` daemon (`tb330fu-devd`) | `PROPOSED` | Required because `CONFIG_DEVTMPFS` is disabled in stock GKI kernel |
+| **Phase 4b** | Userspace `/dev` daemon (`tb330fu-devd`) | `VERIFIED` (host) | Cross-compiled AArch64 static binary & `qemu-aarch64` `VERIFIED`; live uevent/coldboot `NOT TESTED` |
 | **Phase 5** | Reproducible ARM64 rootfs builder | `PROPOSED` | Minimal Debian/Ubuntu ARM64 + `systemd` + `zram` + SSH (`usb0`), QEMU-testable (ADR-0001) |
 | **Phase 7** | Lightweight Wayland desktop prototype | `PROPOSED` | Minimal `wlroots` compositor + OSK (`wvkbd`), testable in `qemu-system-aarch64` |
 

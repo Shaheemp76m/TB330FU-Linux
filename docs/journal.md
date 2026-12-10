@@ -366,3 +366,24 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Complete host-side `stage1` ramdisk (`init` + `busybox` + `stage1.sh`) builds and validates reproducibly.
 12. **Remaining risks or unknowns:** Stock `6.6.118` `.ko` modules and `vendor_boot` v4 container header/DTB are still needed before hardware flashing.
 13. **Next planned action:** Port/adapt `tb330fu-devd` (`src/devd/`), cross-compile for AArch64, and run a `qemu-aarch64` smoke test.
+
+### `23:39 +05:30` — `tb330fu-devd` Userspace `/dev` Daemon Ported & Cross-Compiled
+1. **Date & time:** `2026-12-10 23:39 +05:30`
+2. **Phase & stage:** Phase 4b Userspace `/dev` Management (Host-Only)
+3. **Objective:** Port `tb330fu-devd` (`GPL-3.0-or-later`) from `nevedoma-zverushka`, cross-compile statically for AArch64, and verify under `qemu-aarch64`.
+4. **Exact actions performed:** Copied `src/devd/*` and `systemd/tb330fu-devd.service` from `nevedoma-zverushka`, added `src/devd/PROVENANCE.md`, compiled with `aarch64-linux-gnu-gcc -static` into `build/userspace/tb330fu-devd`, and tested with `file` and `qemu-aarch64`.
+5. **Files created, modified or removed:**
+   - Created: `src/devd/*`, `src/devd/PROVENANCE.md`, `systemd/tb330fu-devd.service`.
+   - Built (gitignored): `build/userspace/tb330fu-devd`.
+   - Modified: `docs/journal.md`, `ROADMAP.md`.
+6. **Commands executed:** `make -C src/devd clean all CC=aarch64-linux-gnu-gcc LDFLAGS=-static`, `file build/userspace/tb330fu-devd`, `qemu-aarch64 build/userspace/tb330fu-devd`.
+7. **Results & observed output:**
+   - Compiled with zero warnings under `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`.
+   - `file`: `ELF 64-bit LSB executable, ARM aarch64, version 1 (GNU/Linux), statically linked`.
+   - `qemu-aarch64`: executed and exited cleanly with expected non-root `/dev`/`/sys` permission diagnostic (`Permission denied`).
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` static AArch64 compilation and `qemu-aarch64` execution; live `NETLINK_KOBJECT_UEVENT` & `/dev` creation on `TB330FU` remains `NOT TESTED` / `BLOCKED`.
+11. **Current project state:** `boot/` (`init`, `busybox`, `stage1.sh`, `stage1.cpio.lz4`) and `src/devd/tb330fu-devd` both cross-compile and pass `qemu-aarch64` checks.
+12. **Remaining risks or unknowns:** `generated_ueventd_policy.c` is from `nevedoma-zverushka`; any `ZUI 17.0.502`-specific ueventd additions remain `UNKNOWN` until `17.0.502` `vendor_boot`/firmware is extracted.
+13. **Next planned action:** Investigate and test out-of-tree `panfrost.ko` / `gpu_sched.ko` compilation against `build/kernel-6.6.118/` using Android Clang `r510928`.
