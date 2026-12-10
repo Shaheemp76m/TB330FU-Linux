@@ -248,3 +248,28 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host-only Phase 4 boot architecture documented (`ADR-0002`); physical-device boot experiments remain `BLOCKED` pending `17.0.502_ST_261010` stock firmware.
 12. **Remaining risks or unknowns:** Exact early module list (`modules.load`) for `6.6.118-android15-8` cannot be finalized until stock `vendor_boot.img` / `/vendor/lib/modules` from `17.0.502_ST_261010` is extracted.
 13. **Next planned action:** Extract/check the running tablet's non-destructive `/vendor/lib/modules/` list and `modules.load` (if readable via `adb shell`) or wait for `17.0.502_ST_261010` firmware acquisition.
+
+### `16:47 +05:30` — `boot/init.c` Static AArch64 Wrapper & QEMU Smoke Test
+1. **Date & time:** `2026-12-10 16:47 +05:30`
+2. **Phase & stage:** Phase 4 Boot Tooling (Host-Only)
+3. **Objective:** Check ADB connectivity for `/vendor/lib/modules/modules.load`, and implement + test a minimal static AArch64 PID 1 `init` wrapper (`boot/init.c` + `boot/Makefile`).
+4. **Exact actions performed:**
+   - Checked `adb -s 100.100.198.47:37781` (not currently attached).
+   - Created `boot/init.c` (`GPL-3.0-or-later`) and `boot/Makefile`.
+   - Cross-compiled `build/boot/init` with `aarch64-linux-gnu-gcc` and tested under `qemu-aarch64`.
+5. **Files created, modified or removed:**
+   - Created: `boot/init.c`, `boot/Makefile`.
+   - Built (gitignored): `build/boot/init` (`796K` static ARM64 ELF).
+   - Modified: `docs/journal.md`.
+6. **Commands executed:** `adb devices -l`, `make -C boot clean all`, `file build/boot/init`, `qemu-aarch64 build/boot/init`.
+7. **Results & observed output:**
+   - `adb`: `device '100.100.198.47:37781' not found`.
+   - `make` (Run 1): failed (`'O_CLOEXEC' undeclared` under `-std=c11`).
+   - `make` (Run 2): succeeded (`ELF 64-bit LSB executable, ARM aarch64, statically linked`).
+   - `qemu-aarch64`: printed `TB330FU INIT: exec BusyBox stage1`, `TB330FU INIT: execve failed, errno=2`, exited `127` (`ENOENT` expected on host).
+8. **Errors encountered:** `O_CLOEXEC` undeclared under strict `-std=c11`.
+9. **Error resolution:** Added `-D_POSIX_C_SOURCE=200809L` to `CFLAGS` in `boot/Makefile`.
+10. **Verification performed:** `VERIFIED` static AArch64 compilation and `qemu-aarch64` user-mode execution; physical-device boot remains `NOT TESTED` / `BLOCKED`.
+11. **Current project state:** `boot/init` cross-compiles and passes `qemu-aarch64` smoke test; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
+12. **Remaining risks or unknowns:** `stage1.sh`, static AArch64 `busybox`, and `6.6.118` `modules.load` closure are not yet implemented.
+13. **Next planned action:** Implement `boot/stage1.sh` (with `/dev/null`-first safety and controller-based root discovery) or reconnect ADB wireless debugging to inspect `/vendor/lib/modules/modules.*`.
