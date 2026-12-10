@@ -70,3 +70,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host `6.6.118` `modules_prepare` verified; physical-device boot experiments remain `BLOCKED` pending exact stock firmware and official unlock feasibility check.
 12. **Remaining risks or unknowns:** Whether the **OEM Unlocking** toggle in Developer options is enabled/available on this unit's `ZUI 17.0.502` build, and availability of the exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock images.
 13. **Next planned action:** Have the user inspect (without toggling) whether **OEM Unlocking** is available in Developer options, and/or acquire the exact stock firmware package via Lenovo Software Fix.
+
+### `15:41 +05:30` — OEM Unlocking Availability Confirmed (Left Disabled)
+1. **Date & time:** `2026-12-10 15:41 +05:30`
+2. **Phase & stage:** Phase 0/4 Recovery-First Check
+3. **Objective:** Record user verification of the **OEM Unlocking** toggle state in Developer options and document official firmware acquisition paths.
+4. **Exact actions performed:** Updated `docs/recovery-plan.md` and `docs/journal.md`; committed and pushed `master` to `origin/master` (per explicit user approval).
+5. **Files created, modified or removed:** Modified `docs/recovery-plan.md`, `docs/journal.md`.
+6. **Commands executed:** `git add`, `git diff --cached --check`, `git commit`, `git push origin master`.
+7. **Results & observed output:** User confirmed **OEM Unlocking** in Developer options is not greyed out and can be turned on (left OFF).
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `git diff --cached --check` and `git status` clean; `fastboot` unlock itself remains `NOT TESTED`.
+11. **Current project state:** Physical-device boot experiments remain `BLOCKED` until exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock firmware images are downloaded and verified.
+12. **Remaining risks or unknowns:** Exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware package not yet acquired; `fastboot flashing unlock` behavior on `ZUI 17.0.502` (`sn.img` vs standard unlock) is `NOT TESTED`.
+13. **Next planned action:** Download the exact stock firmware package via **Lenovo Software Fix** (or verify on `mirrors.lolinet.com/firmware/lenovo/tb330fu/` if present) and extract/SHA-256 verify `boot.img`, `vendor_boot.img`, `dtbo.img`, and `vbmeta.img` on the Arch host.

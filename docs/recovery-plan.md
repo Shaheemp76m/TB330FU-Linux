@@ -24,13 +24,13 @@
 - **Known Lenovo ZUI / TB330FU Constraint (Community & Lenovo Forum Reports):**
   - Standard Android unlocking requires enabling **OEM Unlocking** in **Developer options** first.
   - On newer Lenovo/ZUI builds for `TB330FU`, standard `fastboot flashing unlock` is reported to fail with `unlock_ability = 0` or `Sn Image Auth fail` (requiring a Lenovo-signed `sn.img` unlock token tied to the device hardware ID, which Lenovo has restricted).
-  - **Current Status:** `BLOCKED` / `UNVERIFIED` — user must check in **Developer options** whether the **OEM Unlocking** toggle is available at all (without toggling or unlocking yet).
+  - **Current Status:** **OEM Unlocking toggle is selectable (not greyed out) in Developer options** (reported by user on `2026-12-10`, left disabled). Fastboot `sn.img` / unlock behavior remains `NOT TESTED` until stock firmware is backed up.
 
 ## Pre-Modification Backup Checklist (Gate Before Any Flashing)
 
 - [x] Confirm exact model (`TB330FU`), board (`barley_row_wifi`), and active slot (`_a`).
 - [x] Check `ro.boot.flash.locked` (`1`) and `ro.boot.verifiedbootstate` (`green`).
-- [ ] Confirm whether official **OEM Unlocking** is available in Developer options.
+- [x] Confirm whether official **OEM Unlocking** is available in Developer options (selectable, left OFF).
 - [ ] Acquire exact stock Lenovo firmware package for `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`.
 - [ ] Extract and SHA-256 verify `boot_a/b`, `vendor_boot_a/b`, `dtbo_a/b`, `vbmeta_a/b` off-device.
 - [ ] Verify `fastboot` connectivity and official Software Fix / restoration path.
