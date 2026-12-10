@@ -5,7 +5,7 @@ set -euo pipefail
 
 REQUIRED_CMDS=(
   git adb fastboot gcc dtc qemu-aarch64 qemu-system-aarch64
-  mkbootimg python3 make cmake ninja meson curl wget
+  mkbootimg python3 make cmake ninja meson curl wget bc
 )
 OPTIONAL_CMDS=(
   aarch64-linux-gnu-gcc clang pahole bpftool cpio lz4 zstd gh
