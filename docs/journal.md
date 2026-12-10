@@ -307,3 +307,21 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host-only Phase 3 (`modules_prepare`) and Phase 4 (`boot/init.c`, `boot/stage1.sh`) tooling progressing; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
 12. **Remaining risks or unknowns:** Exact partition contents and checksums of `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` remain `UNKNOWN` until obtained via an official channel.
 13. **Next planned action:** Continue host-only Phase 3/4 tooling (e.g., `vendor_boot` ramdisk CPIO packager/validator) while investigating why Windows Software Fix login failed (e.g., Lenovo ID / network / browser OAuth).
+
+### `16:54 +05:30` — Exhaustive Public Archive Search (`archive.org`, XDA, Web)
+1. **Date & time:** `2026-12-10 16:54 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition
+3. **Objective:** Search Internet Archive (`archive.org`), XDA Forums, and public web indexes for `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` (`2026-10-28` release).
+4. **Exact actions performed:** Queried Internet Archive `advancedsearch.php?q=TB330FU` API and ran web searches excluding HalabTech; updated `docs/firmware-inventory.md` and `docs/journal.md`.
+5. **Files created, modified or removed:** Modified `docs/firmware-inventory.md`, `docs/journal.md`.
+6. **Commands executed:** `curl -s "https://archive.org/advancedsearch.php?q=TB330FU&..."`, `search_web`, `git add`, `git diff --cached --check`, `git commit`.
+7. **Results & observed output:**
+   - Internet Archive (`archive.org`): `numFound: 0`, `docs: []`.
+   - XDA Forums: references `lolinet` (only up to `17.0.138`) and official Lenovo Software Fix / LMSA.
+   - Public web: no free public mirror hosts `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` (HalabTech is the only third-party index found, released Oct 28, 2026, paid-membership gated).
+8. **Errors encountered:** None (resource genuinely absent from free public archives).
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` Internet Archive API response (`numFound: 0`); `git diff --cached --check` passed.
+11. **Current project state:** Public mirror search exhausted; `17.0.502_ST_261010` firmware acquisition remains `BLOCKED` pending official **Lenovo Software Fix** login on Windows.
+12. **Remaining risks or unknowns:** Resolving the Lenovo ID login failure in Windows Software Fix.
+13. **Next planned action:** Troubleshoot the Windows Lenovo Software Fix login (e.g., clearing embedded browser cache, using a fresh Lenovo ID, or checking system clock/DNS/firewall) to download `17.0.502_ST_261010`, while continuing host-only Phase 4 tooling in parallel.

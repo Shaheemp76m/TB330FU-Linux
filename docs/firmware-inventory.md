@@ -24,6 +24,7 @@
 | **Lenovo Software Fix (LMSA)** | `https://pcsupport.lenovo.com/us/en/downloads/ds101291-rescue-and-smart-assistant-lmsa` | Matched by model + S/N | `UNKNOWN` | `UNKNOWN` | Official Lenovo service tool | Full factory rescue ROM (expected; `UNVERIFIED` until downloaded) | `BLOCKED` (Windows login failing) |
 | **HalabTech** | `halabtech.com` (account-gated) | `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` | `5.85 GB` | `UNKNOWN` (not published) | Third-party paid archive | Full factory size (~5.85 GB); exact `boot`/`vendor_boot`/`init_boot`/`vbmeta`/`dtbo` presence `UNKNOWN` | `BLOCKED` (membership limit; do not purchase) |
 | **Lolinet Mirror** | `https://mirrors.lolinet.com/firmware/lenowow/2023/Tab_M11_2024/TB330FU/` | `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.138_ST_250614.zip` (and `17.0.074_ST_250417.zip`) | `6,323,661 KB` / `6,312,633 KB` | None listed in directory | Third-party mirror of official ROW zips | Full factory packages; **older builds (`17.0.138` / `17.0.074`)** | `UNSUPPORTED` for `17.0.502` recovery (version mismatch) |
+| **Internet Archive** | `https://archive.org` (`advancedsearch.php?q=TB330FU`) | None (`numFound: 0`) | N/A | N/A | Community archive | Not hosted | `UNSUPPORTED` (not found) |
 | **Upstream Linux Ports** | `nevedoma-zverushka`, `tb330fu-ubuntu` | `ROW074` (`6.6.30`) / `6.6.82` | N/A | N/A | Community repos | Neither redistributes stock firmware or documents `17.0.502_ST_261010` | `UNSUPPORTED` as firmware source |
 
 ## Critical Engineering Implications
