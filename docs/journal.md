@@ -273,3 +273,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** `boot/init` cross-compiles and passes `qemu-aarch64` smoke test; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
 12. **Remaining risks or unknowns:** `stage1.sh`, static AArch64 `busybox`, and `6.6.118` `modules.load` closure are not yet implemented.
 13. **Next planned action:** Implement `boot/stage1.sh` (with `/dev/null`-first safety and controller-based root discovery) or reconnect ADB wireless debugging to inspect `/vendor/lib/modules/modules.*`.
+
+### `16:49 +05:30` — `boot/stage1.sh` Early-Boot Script Implemented
+1. **Date & time:** `2026-12-10 16:49 +05:30`
+2. **Phase & stage:** Phase 4 Boot Tooling (Host-Only)
+3. **Objective:** Implement the POSIX `sh` early-boot script (`boot/stage1.sh`) for the `vendor_boot` ramdisk.
+4. **Exact actions performed:** Wrote `boot/stage1.sh` (`GPL-3.0-or-later`), marked it executable, validated syntax with `sh -n`, and updated `docs/journal.md`.
+5. **Files created, modified or removed:** Created `boot/stage1.sh`; modified `docs/journal.md`.
+6. **Commands executed:** `chmod +x boot/stage1.sh`, `sh -n boot/stage1.sh`, `git add`, `git diff --cached --check`, `git commit`.
+7. **Results & observed output:** `sh -n boot/stage1.sh` exited `0` (`SH_SYNTAX_OK`). `shellcheck` not installed on host.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` POSIX shell syntax (`sh -n`). Runtime execution in `vendor_boot` / QEMU system boot is `NOT TESTED` / `BLOCKED`.
+11. **Current project state:** Both `boot/init.c` and `boot/stage1.sh` are in place; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` stock firmware.
+12. **Remaining risks or unknowns:** Static AArch64 `busybox`, `6.6.118` `modules.load` closure, and `vendor_boot` v4 repacking script are not yet built.
+13. **Next planned action:** Create a host-only `vendor_boot` ramdisk CPIO packager/validator test script, or fetch/verify static AArch64 `busybox` when ready.
