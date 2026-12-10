@@ -200,3 +200,21 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware acquisition remains `BLOCKED` on this Arch host.
 12. **Remaining risks or unknowns:** None beyond pending firmware acquisition.
 13. **Next planned action:** Use official **Lenovo Software Fix** on a Windows machine (download-only, no Rescue/Flash) to obtain `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` and copy it to `firmware/`.
+
+### `16:38 +05:30` — Upstream Firmware Sourcing Check & Windows Login Block
+1. **Date & time:** `2026-12-10 16:38 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition
+3. **Objective:** Check how `tb330fu-ubuntu` and `nevedoma-zverushka` sourced their stock firmware after user reported Windows Lenovo Software Fix login failure.
+4. **Exact actions performed:** Grepped `tb330fu-ubuntu/docs/` and `nevedoma-zverushka/docs/` for firmware sourcing details; updated `docs/journal.md`.
+5. **Files created, modified or removed:** Modified `docs/journal.md`.
+6. **Commands executed:** `grep -rn -iE "lolinet|software fix|lmsa|row074|..."`.
+7. **Results & observed output:**
+   - Both upstream repos require the user to supply their own stock firmware (`tb330fu-ubuntu` uses `ROW074`, which is mirrored on `lolinet` as `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.074_ST_250417.zip` without login).
+   - `17.0.502_ST_261010` (Oct 2026) is newer than `lolinet` mirrors (`17.0.074`, `17.0.138`).
+   - Windows Lenovo Software Fix login is currently failing for the user (`BLOCKED`).
+8. **Errors encountered:** Windows Software Fix login failure (reported by user).
+9. **Error resolution:** Unresolved; do **not** substitute `17.0.074` or `17.0.138` for `17.0.502_ST_261010` on the physical tablet.
+10. **Verification performed:** `VERIFIED` upstream repo documentation; physical-device recovery remains `BLOCKED`.
+11. **Current project state:** Host-only Phase 3 (`build/kernel-6.6.118/`) is prepared; physical-device boot experiments remain `BLOCKED`.
+12. **Remaining risks or unknowns:** Obtaining `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock images without Software Fix login.
+13. **Next planned action:** Continue safe host-only Phase 3/5 work (e.g., kernel/module research or rootfs tooling) while `17.0.502_ST_261010` firmware acquisition is resolved.
