@@ -1,0 +1,46 @@
+# Engineering Journal — TB330FU-Linux
+
+Chronological log of all reconnaissance, research, build, testing, failures, and Git milestones.
+
+---
+
+## 2026-12-10
+
+### `14:42 +05:30` — Phase 0 Host & Phase 1 Upstream Reconnaissance
+- **Host inspected:** Arch Linux (`x86_64`), kernel `7.3.7-zen1-1-zen`, `Intel(R) Celeron(R) CPU N3060 @ 1.60GHz` (2 cores), `3.7 GiB` RAM, `1.9 GiB` swap, `42 GiB` free on `/dev/sda6`.
+- **Host tools verified:** `git`, `adb`, `fastboot`, `gcc`, `dtc`, `qemu-aarch64` (`11.1.4`), `qemu-system-aarch64`, `mkbootimg`, `python3`, `make`, `cmake`, `ninja`, `meson`, `curl`, `wget`, `gh`.
+- **Upstream repositories cloned (into scratch workspace) and inspected:**
+  - `https://github.com/feliksyasnopolski/nevedoma-zverushka` (`GPL-3.0-or-later`, last push `2026-09-08`)
+  - `https://github.com/Barley-Project/tb330fu-ubuntu` (`GPL-3.0-or-later`, last push `2026-10-15`)
+- **Documentation created:**
+  - `docs/development-host.md`, `docs/hardware-inventory.md`, `docs/firmware-inventory.md`, `docs/boot-chain-research.md`, `docs/research-comparison.md`, `docs/hardware-compatibility.md`, `docs/recovery-plan.md`.
+
+### `14:51–14:54 +05:30` — Phase 0 On-Device ADB Reconnaissance (Tailscale Wireless Debugging)
+- **Connection:** Paired and connected to `100.100.198.47:37781` (`shaheems-lenovo-tab-m11-1`) via `adb pair` / `adb connect`.
+- **Verified device properties:**
+  - Model / Board / SoC: `LENOVO` `TB330FU` (`barley_row_wifi`), `ro.board.platform=mt6768`, `ro.hardware=mt8786`, `aarch64`.
+  - Firmware: `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` (Android 15, security patch `2026-10-05`, fingerprint `Lenovo/TB330FU/TB330FU:15/AP3A.240905.015.A2/S2003138_261010_ROW:user/release-keys`).
+  - Kernel: `6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k` (`#1 SMP PREEMPT Sat Jan 3 21:50:53 UTC 2026`).
+  - Lock / AVB state: `ro.boot.slot_suffix=_a`, `ro.boot.verifiedbootstate=green`, `ro.boot.flash.locked=1`, `ro.boot.vbmeta.device_state=locked`, `sys.oem_unlock_allowed=0`.
+  - Memory & storage: `MemTotal=3905668 kB`, `SwapTotal=2929244 kB`, `/data` `45G` total / `25G` available (`44%` used).
+  - Full `/dev/block/by-name/` A/B partition layout documented in `docs/partition-map.md`.
+- **Kernel config pulled:** `/proc/config.gz` saved to `kernel/stock.config` (`CONFIG_LOCALVERSION="-4k"`, `CONFIG_CFI_CLANG=y`, `CONFIG_MODVERSIONS=y`, `CONFIG_MODULE_SIG=y`, `CONFIG_DEBUG_INFO_BTF=y`, `CONFIG_DEBUG_INFO_BTF_MODULES=y`, `CONFIG_ZRAM=m`).
+- **Host Phase 2 setup:** Created `.gitignore`, `scripts/check-host.sh`, `docs/build-environment.md`, and `README.md`. Verified `pahole` (`1:1.32-1`), `cpio` (`2.15-3`), `lz4` (`1:1.11.1-1`), `zstd` (`1.6.0-1`) installed; `aarch64-linux-gnu-gcc` and `bpf` (`bpftool`) missing.
+- **Git Commit (`14:55:53 +0530`):** `5de6b67` — `docs: complete Phase 0/1 reconnaissance and initialize Phase 2 host setup`.
+
+### `14:57–15:04 +05:30` — Phase 3 Toolchain & Kernel Source Acquisition
+- **Verified exact AOSP kernel commit:** `f9c84f40b6ba6152b6f51daba0193c9564af4172` (`ANDROID: Initialize android15-6.6-2026-01`), matching `6.6.118-android15-8-gf9c84f40b6ba`.
+- **Scripts created & executed:**
+  - `scripts/fetch-kernel.sh`: Shallow-fetched `https://android.googlesource.com/kernel/common` at `f9c84f40b6ba6152b6f51daba0193c9564af4172` into `upstream/kernel-common/` (`0` exit, completed `15:00 +05:30`).
+  - `scripts/fetch-clang.sh`: Downloaded and extracted Android Clang `r510928` (`clang version 18.0.0`, build `11368308`) into `toolchains/clang-r510928/` (`0` exit, completed `15:04 +05:30`).
+- **Patch & prepare script created:**
+  - `kernel/patches/libbpf-const-correctness.patch` (fixes `char *next_path` -> `const char *next_path` in `tools/lib/bpf/libbpf.c` for `-Werror` on modern glibc).
+  - `scripts/prepare-kernel.sh` (prepares `build/kernel-6.6.118/` with `kernel/stock.config` and Android Clang `r510928`).
+
+### `15:05–15:08 +05:30` — Governance & Kernel Prepare Test
+- **Git Commit (`15:06:24 +0530`):** `99e771e` — `docs(governance): add AI_RULES.md engineering constitution`.
+- **Git Commit (`15:06:32 +0530`):** `1f0e865` — `build(kernel): add clang/kernel fetch and prepare scripts for 6.6.118` (with `.gitattributes` `*.patch -whitespace`).
+- **Test (`scripts/prepare-kernel.sh`):** `FAILED` (exit code `2`) at `include/generated/timeconst.h` due to missing `bc` (`/bin/sh: line 1: bc: command not found`). Earlier stages (`libbpf` patch, `olddefconfig`, host tools, `scripts/mod/empty.o`, `devicetable-offsets.s`) succeeded.
+- **Fix:** Added `bc` requirement to `scripts/check-host.sh` and `docs/build-environment.md`.
+- **Git Commit (`15:08:05 +0530`):** `fbd6197` — `fix(build): require bc in check-host.sh and build-environment.md`.
+- **Pending user action:** Installing `aarch64-linux-gnu-gcc`, `bc`, and `bpf` via `sudo pacman -S --needed aarch64-linux-gnu-gcc bc bpf`.
