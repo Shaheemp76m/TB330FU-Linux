@@ -288,3 +288,22 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Both `boot/init.c` and `boot/stage1.sh` are in place; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` stock firmware.
 12. **Remaining risks or unknowns:** Static AArch64 `busybox`, `6.6.118` `modules.load` closure, and `vendor_boot` v4 repacking script are not yet built.
 13. **Next planned action:** Create a host-only `vendor_boot` ramdisk CPIO packager/validator test script, or fetch/verify static AArch64 `busybox` when ready.
+
+### `16:51 +05:30` — Alternative Firmware Acquisition Investigation (`17.0.502_ST_261010`)
+1. **Date & time:** `2026-12-10 16:51 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition Investigation
+3. **Objective:** Investigate alternative acquisition routes for `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` (`5.85 GB`, gated on HalabTech) across public archives, Lenovo OTA/support channels, and community repositories.
+4. **Exact actions performed:** Searched web for `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`, `S2003138_261010_ROW`, and `17.0.502` OTA/firmware sources; cross-checked `lolinet` and upstream repos; updated `docs/firmware-inventory.md`, `README.md`, and `docs/journal.md`.
+5. **Files created, modified or removed:** Modified `docs/firmware-inventory.md`, `README.md`, `docs/journal.md`.
+6. **Commands executed:** `search_web` queries; `git add`, `git diff --cached --check`, `git commit`, `git status`.
+7. **Results & observed output:**
+   - No free public direct download mirror for `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` was found.
+   - `HalabTech` lists `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` (`5.85 GB`, consistent with a full factory package rather than an incremental OTA), third-party, no public checksum, `BLOCKED` by membership limits.
+   - `lolinet` hosts only older full factory packages (`17.0.074` and `17.0.138`), which are incompatible with `17.0.502`.
+   - Official Lenovo channel remains **Lenovo Software Fix** (or tablet OTA settings for in-place updates only, which does not provide extractable partition images).
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` candidate status and gaps in `docs/firmware-inventory.md`; `git diff --cached --check` passed.
+11. **Current project state:** Host-only Phase 3 (`modules_prepare`) and Phase 4 (`boot/init.c`, `boot/stage1.sh`) tooling progressing; physical-device work remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
+12. **Remaining risks or unknowns:** Exact partition contents and checksums of `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip` remain `UNKNOWN` until obtained via an official channel.
+13. **Next planned action:** Continue host-only Phase 3/4 tooling (e.g., `vendor_boot` ramdisk CPIO packager/validator) while investigating why Windows Software Fix login failed (e.g., Lenovo ID / network / browser OAuth).
