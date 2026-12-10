@@ -387,3 +387,24 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** `boot/` (`init`, `busybox`, `stage1.sh`, `stage1.cpio.lz4`) and `src/devd/tb330fu-devd` both cross-compile and pass `qemu-aarch64` checks.
 12. **Remaining risks or unknowns:** `generated_ueventd_policy.c` is from `nevedoma-zverushka`; any `ZUI 17.0.502`-specific ueventd additions remain `UNKNOWN` until `17.0.502` `vendor_boot`/firmware is extracted.
 13. **Next planned action:** Investigate and test out-of-tree `panfrost.ko` / `gpu_sched.ko` compilation against `build/kernel-6.6.118/` using Android Clang `r510928`.
+
+### `23:41 +05:30` — Out-of-Tree `panfrost.ko` Compile Test Against `6.6.118`
+1. **Date & time:** `2026-12-10 23:41 +05:30`
+2. **Phase & stage:** Phase 3/6 Kernel & GPU Module Build (Host-Only)
+3. **Objective:** Validate that `Barley-Project/tb330fu-ubuntu`'s `panfrost` + `drm_sched` + `tb330fu_gpu` patches apply cleanly to our `6.6.118` `kernel/common` source and compile with Android Clang `r510928`.
+4. **Exact actions performed:** Copied `kernel-modules/panfrost/` + `noexport.h` into `kernel/modules/panfrost/`, added `PROVENANCE.md`, created `scripts/build-panfrost.sh`, and ran the build with `KBUILD_MODPOST_WARN=1` (`-j2`).
+5. **Files created, modified or removed:**
+   - Created: `kernel/modules/panfrost/*`, `kernel/modules/panfrost/PROVENANCE.md`, `scripts/build-panfrost.sh`.
+   - Built (gitignored): `build/modules/panfrost/panfrost.ko` (`2.4M`).
+   - Modified: `docs/journal.md`, `ROADMAP.md`, `README.md`.
+6. **Commands executed:** `./scripts/build-panfrost.sh`, `file build/modules/panfrost/panfrost.ko`, `sha256sum`.
+7. **Results & observed output:**
+   - `patch_panfrost.py` matched `6.6.118` sources cleanly (`panfrost sources patched`).
+   - All 15 objects compiled and linked into `build/modules/panfrost/panfrost.ko` (`ELF 64-bit LSB relocatable, ARM aarch64`, `2.4M`, SHA-256 `f7c6bd0d4016aac392b7364d576fbd278fe592c311be92451af46fad278c7613`).
+   - Expected warnings: `Module.symvers is missing` and `Skipping BTF generation ... due to unavailability of vmlinux`.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` `6.6.118` source patching & Android Clang `r510928` compilation; symbol CRCs, split-BTF, module loading, and Mali-G52 GPU acceleration remain `NOT TESTED` / `BLOCKED` pending `17.0.502` `boot.img`.
+11. **Current project state:** `boot/` (`init`, `busybox`, `stage1.sh`, `stage1.cpio.lz4`), `src/devd/tb330fu-devd`, and `panfrost.ko` (compile-only) all build cleanly on host.
+12. **Remaining risks or unknowns:** `Module.symvers` and `vmlinux` BTF from `17.0.502` `boot.img` are required before `panfrost.ko` can be safely loaded on the tablet.
+13. **Next planned action:** Design and implement `rootfs/` reproducible ARM64 rootfs builder + `systemd` / `zram` / USB NCM / minimal Wayland configuration.
