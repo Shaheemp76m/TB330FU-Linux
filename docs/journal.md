@@ -218,3 +218,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host-only Phase 3 (`build/kernel-6.6.118/`) is prepared; physical-device boot experiments remain `BLOCKED`.
 12. **Remaining risks or unknowns:** Obtaining `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock images without Software Fix login.
 13. **Next planned action:** Continue safe host-only Phase 3/5 work (e.g., kernel/module research or rootfs tooling) while `17.0.502_ST_261010` firmware acquisition is resolved.
+
+### `16:40 +05:30` — ADR-0001: ARM64 Rootfs & Wayland Desktop Stack
+1. **Date & time:** `2026-12-10 16:40 +05:30`
+2. **Phase & stage:** Phase 5/7 Architecture Design (Host-Only)
+3. **Objective:** Document the proposed ARM64 rootfs distribution and Wayland desktop stack options, trade-offs, and recommendation in `docs/decisions/0001-rootfs-and-desktop-stack.md`.
+4. **Exact actions performed:** Created `docs/decisions/0001-rootfs-and-desktop-stack.md` (`PROPOSED`) and updated `docs/journal.md`.
+5. **Files created, modified or removed:** Created `docs/decisions/0001-rootfs-and-desktop-stack.md`; modified `docs/journal.md`.
+6. **Commands executed:** `git add`, `git diff --cached --check`, `git commit`, `git status`.
+7. **Results & observed output:** ADR-0001 recorded with status `PROPOSED`.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `git diff --cached --check` and `git status` clean.
+11. **Current project state:** Host-only `6.6.118` `modules_prepare` verified; ADR-0001 proposed; physical-device boot experiments remain `BLOCKED` pending `17.0.502_ST_261010` firmware.
+12. **Remaining risks or unknowns:** Hardware bring-up and Mesa/Panfrost behavior on `6.6.118` are `NOT TESTED`.
+13. **Next planned action:** Continue host-only Phase 3/5 work (e.g., inspect `tb330fu-ubuntu`/`nevedoma-zverushka` `stage1` & `tb330fu-devd` design) or acquire `17.0.502_ST_261010` firmware.
