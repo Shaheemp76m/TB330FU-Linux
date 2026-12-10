@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+
+# Configure USB NCM gadget via configfs for host-to-tablet SSH (192.168.7.2/24).
+G=/sys/kernel/config/usb_gadget/tb330fu
+mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+
+[ -d "$G" ] && exit 0
+
+mkdir -p "$G" "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/ncm.usb0"
+echo 0x1d6b > "$G/idVendor"
+echo 0x0104 > "$G/idProduct"
+echo "TB330FU-Linux" > "$G/strings/0x409/manufacturer"
+echo "TB330FU USB NCM" > "$G/strings/0x409/product"
+echo "tb330fu-ncm" > "$G/strings/0x409/serialnumber"
+echo "NCM" > "$G/configs/c.1/strings/0x409/configuration"
+ln -s "$G/functions/ncm.usb0" "$G/configs/c.1/"
+
+UDC="$(ls /sys/class/udc 2>/dev/null | head -n 1 || true)"
+[ -n "$UDC" ] || { echo "No UDC found" >&2; exit 1; }
+echo "$UDC" > "$G/UDC"
+
+ip link set usb0 up 2>/dev/null || true
+ip addr add 192.168.7.2/24 dev usb0 2>/dev/null || true

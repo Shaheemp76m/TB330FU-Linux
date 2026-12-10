@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU USB NCM debug network gadget (usb0)
+After=tb330fu-devd.service network-pre.target
+Requires=tb330fu-devd.service
+Before=network.target ssh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tb330fu-usb-ncm
+
+[Install]
+WantedBy=multi-user.target

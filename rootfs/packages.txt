@@ -1,0 +1,43 @@
+# Minimal ARM64 userspace package list for TB330FU-Linux (Ubuntu 24.04 Noble)
+# Tuned for 4 GB RAM + Mali-G52 Panfrost + lightweight wlroots Wayland session.
+
+# Core system & init
+systemd
+systemd-sysv
+udev
+dbus
+kmod
+iproute2
+iputils-ping
+ca-certificates
+sudo
+locales
+
+# Networking & remote debug
+network-manager
+openssh-server
+wpasupplicant
+
+# Hardware & desktop services
+bluez
+pipewire
+wireplumber
+iio-sensor-proxy
+
+# Graphics (Mesa/Panfrost) & lightweight Wayland desktop
+libgl1-mesa-dri
+libegl-mesa0
+mesa-utils
+labwc
+foot
+waybar
+swaybg
+wvkbd
+xwayland
+
+# Cyberdeck & diagnostics essentials
+neovim
+git
+htop
+usbutils
+pciutils

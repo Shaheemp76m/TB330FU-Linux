@@ -408,3 +408,26 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** `boot/` (`init`, `busybox`, `stage1.sh`, `stage1.cpio.lz4`), `src/devd/tb330fu-devd`, and `panfrost.ko` (compile-only) all build cleanly on host.
 12. **Remaining risks or unknowns:** `Module.symvers` and `vmlinux` BTF from `17.0.502` `boot.img` are required before `panfrost.ko` can be safely loaded on the tablet.
 13. **Next planned action:** Design and implement `rootfs/` reproducible ARM64 rootfs builder + `systemd` / `zram` / USB NCM / minimal Wayland configuration.
+
+### `23:43 +05:30` — Phase 5 ARM64 Base Rootfs Builder & Systemd Overlay
+1. **Date & time:** `2026-12-10 23:43 +05:30`
+2. **Phase & stage:** Phase 5 Root Filesystem (Host-Only)
+3. **Objective:** Create a reproducible ARM64 rootfs base builder (`scripts/build-rootfs-base.sh`) using official Ubuntu 24.04.5 (`noble`) `ubuntu-base`, install `tb330fu-devd` + `zram` + USB NCM `systemd` units, and validate via `qemu-aarch64`.
+4. **Exact actions performed:**
+   - Created `rootfs/packages.txt`, `systemd/tb330fu-zram.service`, `systemd/tb330fu-usb-ncm.service`, `rootfs/overlay/usr/libexec/tb330fu-zram`, `rootfs/overlay/usr/libexec/tb330fu-usb-ncm`, and `scripts/build-rootfs-base.sh`.
+   - Downloaded `ubuntu-base-24.04.5-base-arm64.tar.gz`, verified SHA-256 against `cdimage.ubuntu.com` `SHA256SUMS`, staged `build/rootfs/`, and ran `sh -n` + `qemu-aarch64` checks.
+5. **Files created, modified or removed:**
+   - Created: `rootfs/packages.txt`, `systemd/tb330fu-zram.service`, `systemd/tb330fu-usb-ncm.service`, `rootfs/overlay/usr/libexec/tb330fu-zram`, `rootfs/overlay/usr/libexec/tb330fu-usb-ncm`, `scripts/build-rootfs-base.sh`.
+   - Built (gitignored): `build/downloads/ubuntu-base-24.04.5-base-arm64.tar.gz`, `build/rootfs/`.
+   - Modified: `docs/journal.md`, `ROADMAP.md`, `README.md`.
+6. **Commands executed:** `./scripts/build-rootfs-base.sh`, `sh -n`, `qemu-aarch64 -L build/rootfs ...`.
+7. **Results & observed output:**
+   - `SHA256_MATCH: VERIFIED (a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2)`.
+   - `build/rootfs/bin/dash`: `ELF 64-bit LSB pie executable, ARM aarch64`.
+   - `qemu-aarch64` executed `ls` and `tb330fu-devd` against `build/rootfs/`: `ROOTFS_BASE_VALIDATION: VERIFIED`.
+8. **Errors encountered:** Run 1 validation used `uname -m` and host-relative `/etc/systemd/system/` inside `qemu-aarch64 -L`.
+9. **Error resolution:** Updated validation to invoke `$ROOTFS_DIR/usr/bin/ls` on `$ROOTFS_DIR/etc/systemd/system/tb330fu-*.service` directly.
+10. **Verification performed:** `VERIFIED` tarball SHA-256, `sh -n` on `libexec` scripts, and `qemu-aarch64` user-mode execution. Full `apt` package installation, `systemd` PID 1 boot, and `ext4` image creation remain `NOT TESTED`.
+11. **Current project state:** Host-only Phase 2/3/4a/4b/5 base components all build and pass offline/QEMU checks; physical-device boot remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
+12. **Remaining risks or unknowns:** Full `apt` rootfs population (`rootfs/packages.txt` including `labwc`, `foot`, `wvkbd`, Mesa/Panfrost) and `qemu-system-aarch64` full-system boot test are not yet implemented.
+13. **Next planned action:** Create a `qemu-system-aarch64` test harness (`tests/qemu-boot.sh` or `scripts/test-stage1-qemu.sh`) and/or `desktop/` initial `labwc` + `wvkbd` + `foot` configuration.

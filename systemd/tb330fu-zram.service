@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU zram swap setup
+After=tb330fu-devd.service
+Requires=tb330fu-devd.service
+Before=swap.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tb330fu-zram
+
+[Install]
+WantedBy=multi-user.target
