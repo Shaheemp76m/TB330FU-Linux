@@ -233,3 +233,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host-only `6.6.118` `modules_prepare` verified; ADR-0001 proposed; physical-device boot experiments remain `BLOCKED` pending `17.0.502_ST_261010` firmware.
 12. **Remaining risks or unknowns:** Hardware bring-up and Mesa/Panfrost behavior on `6.6.118` are `NOT TESTED`.
 13. **Next planned action:** Continue host-only Phase 3/5 work (e.g., inspect `tb330fu-ubuntu`/`nevedoma-zverushka` `stage1` & `tb330fu-devd` design) or acquire `17.0.502_ST_261010` firmware.
+
+### `16:44 +05:30` — Phase 4 `stage1` / `devd` Inspection & ADR-0002
+1. **Date & time:** `2026-12-10 16:44 +05:30`
+2. **Phase & stage:** Phase 4 Boot Process Design (Host-Only)
+3. **Objective:** Inspect upstream `init.c`, `stage1.sh`, and `tb330fu-devd` implementations and document our `vendor_boot` v4 / `stage1` / `devd` design in ADR-0002.
+4. **Exact actions performed:** Read `nevedoma-zverushka` (`src/boot/init.c`, `src/boot/stage1.sh`, `docs/DEVD.md`) and `tb330fu-ubuntu` (`vendor-boot/stage1.sh`); verified `CONFIG_DEVTMPFS` is absent in `kernel/stock.config`; created `docs/decisions/0002-vendor-boot-stage1-and-devd.md` (`PROPOSED`); updated `docs/journal.md`.
+5. **Files created, modified or removed:** Created `docs/decisions/0002-vendor-boot-stage1-and-devd.md`; modified `docs/journal.md`.
+6. **Commands executed:** `git add`, `git diff --cached --check`, `git commit`, `git status`.
+7. **Results & observed output:** Confirmed stock GKI kernel lacks `devtmpfs`, requiring `tmpfs` `/dev` + static early nodes in `stage1` + `tb330fu-devd` in userspace, and documented the `/dev/null` `mknod`-first ordering requirement.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` upstream source inspection and `kernel/stock.config` check; `vendor_boot` build/boot remains `NOT TESTED` / `BLOCKED`.
+11. **Current project state:** Host-only Phase 4 boot architecture documented (`ADR-0002`); physical-device boot experiments remain `BLOCKED` pending `17.0.502_ST_261010` stock firmware.
+12. **Remaining risks or unknowns:** Exact early module list (`modules.load`) for `6.6.118-android15-8` cannot be finalized until stock `vendor_boot.img` / `/vendor/lib/modules` from `17.0.502_ST_261010` is extracted.
+13. **Next planned action:** Extract/check the running tablet's non-destructive `/vendor/lib/modules/` list and `modules.load` (if readable via `adb shell`) or wait for `17.0.502_ST_261010` firmware acquisition.
