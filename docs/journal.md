@@ -52,3 +52,21 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Host packages installed:** `aarch64-linux-gnu-gcc`, `bc`, `bpf` (`bpftool`). `./scripts/check-host.sh` exited `0` with all required and cross-build tools verified.
 - **`scripts/prepare-kernel.sh` (Run 1):** Failed `kernelrelease` guard (`...-4k+` instead of `...-4k`) because `scripts/setlocalversion` appends `+` when `LOCALVERSION` is unset on a dirty/untagged git tree.
 - **Fix & Re-test:** Added `export LOCALVERSION=""` to `scripts/prepare-kernel.sh`. Re-run exited `0`, confirming `Prepared kernelrelease: 6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k` and `modules_prepare` succeeded at `build/kernel-6.6.118/`.
+- **Git Commit (`15:30:11 +0530`):** `c9fbea4` — `fix(kernel): set LOCALVERSION="" in prepare-kernel.sh and verify 6.6.118 prep`.
+
+### `15:37–15:39 +05:30` — Official Recovery & OEM Unlocking Research
+1. **Date & time:** `2026-12-10 15:37–15:39 +05:30`
+2. **Phase & stage:** Phase 0/4 Recovery-First Research
+3. **Objective:** Research and document the official Lenovo recovery and OEM-unlocking status for `TB330FU` (`ZUI 17.0.502` / Android 15) without touching the tablet.
+4. **Exact actions performed:** Inspected Git status (`master` @ `c9fbea4`), performed web searches for official Lenovo Software Fix recovery and `TB330FU` OEM unlocking / bootloader behavior, and updated `docs/recovery-plan.md` and `README.md`.
+5. **Files created, modified or removed:** Modified `docs/recovery-plan.md`, `README.md`, `docs/journal.md`.
+6. **Commands executed:** `git status -s`, `git branch --show-current`, `git log -2 --oneline`.
+7. **Results & observed output:**
+   - Official recovery tool identified as **Lenovo Software Fix** (formerly Rescue and Smart Assistant / LMSA, Windows 10/11).
+   - Community/Lenovo forum reports indicate `TB330FU` ZUI builds often fail `fastboot flashing unlock` with `unlock_ability = 0` or `Sn Image Auth fail` (requiring a Lenovo-signed `sn.img` token).
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** Cross-checked against on-device ADB findings (`ro.boot.flash.locked=1`, `sys.oem_unlock_allowed=0`). Physical recovery/unlock remains `NOT TESTED`.
+11. **Current project state:** Host `6.6.118` `modules_prepare` verified; physical-device boot experiments remain `BLOCKED` pending exact stock firmware and official unlock feasibility check.
+12. **Remaining risks or unknowns:** Whether the **OEM Unlocking** toggle in Developer options is enabled/available on this unit's `ZUI 17.0.502` build, and availability of the exact `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` stock images.
+13. **Next planned action:** Have the user inspect (without toggling) whether **OEM Unlocking** is available in Developer options, and/or acquire the exact stock firmware package via Lenovo Software Fix.

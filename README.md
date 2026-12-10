@@ -3,8 +3,10 @@
 An independent, reproducible Linux operating system and cyberdeck platform for the **Lenovo Tab M11 (`TB330FU`, Wi-Fi)**.
 
 > [!IMPORTANT]
-> **Project Status: Phase 0/1 Complete — Phase 2 Initialized (Research & Host Setup)**
-> No bootloader unlocking, flashing, or OS replacement has been performed. All on-device hardware subsystems are currently `NOT TESTED` on our target unit.
+> **Project Status:**
+> - **Phase 0/1 (Reconnaissance & Upstream Research):** `VERIFIED`
+> - **Phase 2/3 (Host Toolchain & Kernel `modules_prepare` for `6.6.118`):** `IN PROGRESS` (`modules_prepare` `VERIFIED`; full kernel/module build `NOT TESTED`)
+> - **Phase 4+ (Bootloader Unlock, Boot Images, Hardware Bring-up):** `BLOCKED` (bootloader locked, `sys.oem_unlock_allowed=0`, exact stock firmware not yet backed up)
 
 ## Project Purpose
 
