@@ -1,0 +1,26 @@
+# Build outputs & working directories
+build/
+dist/
+out/
+*.img
+*.ext4
+*.cpio
+*.cpio.*
+*.tar
+*.tar.*
+*.ko
+*.o
+*.a
+*.btf
+
+# External toolchains & upstream checkouts
+toolchains/
+upstream/
+
+# Stock firmware & proprietary vendor blobs (never commit)
+firmware/
+vendor-blobs/
+*.bin
+*.fw
+*.pem
+*.key
