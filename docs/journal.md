@@ -119,3 +119,23 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Physical-device boot experiments remain `BLOCKED` pending `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` firmware acquisition and SHA-256 verification.
 12. **Remaining risks or unknowns:** Exact build match (`TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`) and checksums must be verified once copied to `firmware/`.
 13. **Next planned action:** User downloads the ROM via Lenovo Software Fix on Windows (without flashing/rescuing the tablet) and copies it into `/home/ross/projects/TB330FU-Linux/firmware/`.
+
+### `16:24 +05:30` — LMFD Step 1: Upstream Repository & Release Inspection
+1. **Date & time:** `2026-12-10 16:24 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition — Step 1 (Inspect Before Downloading)
+3. **Objective:** Inspect `enigma550/LenovoMotoFirmwareDownloader` repository status, license, releases, and Linux x64 AppImage metadata before downloading.
+4. **Exact actions performed:** Queried GitHub REST API for repository metadata and the latest 10 releases/assets.
+5. **Files created, modified or removed:** Modified `docs/journal.md`.
+6. **Commands executed:** `curl -s https://api.github.com/repos/enigma550/LenovoMotoFirmwareDownloader`, `curl -s "https://api.github.com/repos/enigma550/LenovoMotoFirmwareDownloader/releases?per_page=10"`.
+7. **Results & observed output:**
+   - Repository `enigma550/LenovoMotoFirmwareDownloader` is **archived** (`archived: True`, `disabled: False`, `license: GPL-3.0`, `pushed_at: 2026-05-04T16:43:02Z`).
+   - Latest release tag: `v0.0.4-canary.d78ca65` (published `2026-05-03T14:32:16Z`; rolling `canary` tag points to the same build; no `stable` release exists).
+   - Linux x64 AppImage asset: `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` (`259190687` bytes).
+   - Published GitHub asset digest: `sha256:f41483daee0652fc2170b9839b68c43f427c3c2f3e3e87c53196b38435e60bb1`.
+   - Download URL: `https://github.com/enigma550/LenovoMotoFirmwareDownloader/releases/download/v0.0.4-canary.d78ca65/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage`.
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `VERIFIED` repository archived status, release tag, asset name, size, URL, and SHA-256 digest via GitHub API.
+11. **Current project state:** Step 1 complete; no binary downloaded or executed yet.
+12. **Remaining risks or unknowns:** Upstream repository is archived (unmaintained since `2026-05-04`), so Lenovo LMSA API compatibility with current endpoints is `NOT TESTED`.
+13. **Next planned action:** Await user confirmation to proceed to Step 2 (download `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` into `tools/firmware-downloader/` and verify SHA-256) and Step 3 (inspect before execution).
