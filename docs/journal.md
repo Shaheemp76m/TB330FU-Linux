@@ -139,3 +139,28 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Step 1 complete; no binary downloaded or executed yet.
 12. **Remaining risks or unknowns:** Upstream repository is archived (unmaintained since `2026-05-04`), so Lenovo LMSA API compatibility with current endpoints is `NOT TESTED`.
 13. **Next planned action:** Await user confirmation to proceed to Step 2 (download `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` into `tools/firmware-downloader/` and verify SHA-256) and Step 3 (inspect before execution).
+
+### `16:26 +05:30` — LMFD Step 2 & Step 3: Download, SHA-256 Verification, and Pre-Execution Inspection
+1. **Date & time:** `2026-12-10 16:26 +05:30`
+2. **Phase & stage:** Phase 0/4 Firmware Acquisition — Step 2 (Download) & Step 3 (Inspect Before Execution)
+3. **Objective:** Download the official Linux x64 LMFD AppImage, verify its SHA-256 digest, and inspect its metadata and functionality before requesting approval to launch.
+4. **Exact actions performed:**
+   - Added `*.AppImage` to `.gitignore` so the 247 MiB binary is not committed.
+   - Downloaded `canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` from GitHub Releases into `tools/firmware-downloader/`.
+   - Verified `sha256sum` against the publisher's GitHub API digest and inspected `file`, `stat`, `electrobun.config.ts`, and `package.json`.
+5. **Files created, modified or removed:**
+   - Created (gitignored): `tools/firmware-downloader/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` (`259190687` bytes, mode `644`).
+   - Modified: `.gitignore`, `docs/journal.md`.
+6. **Commands executed:** `curl --fail --location ...`, `ls -lh`, `stat -c "size=%s mode=%a"`, `file`, `sha256sum`.
+7. **Results & observed output:**
+   - Download URL: `https://github.com/enigma550/LenovoMotoFirmwareDownloader/releases/download/v0.0.4-canary.d78ca65/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage`
+   - Release tag: `v0.0.4-canary.d78ca65`
+   - SHA-256 (`VERIFIED` match): `f41483daee0652fc2170b9839b68c43f427c3c2f3e3e87c53196b38435e60bb1`
+   - File type: `ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=d478815b163280f5888af2c9246793c6b4d499c5, stripped` (DwarFS AppImage, `com.github.enigma550.lenovomotofirmwaredownloader` v`0.0.4`).
+   - Functionality separation: Firmware lookup/download (`core/features/auth/`, `catalog/`, `firmware/`, `downloads/`) is separate from Rescue Lite / ADB / Fastboot (`fastboot-bun-ts`, `@yume-chan/adb`, `usb`, `spd-tool-bun`, `qdl`).
+8. **Errors encountered:** None.
+9. **Error resolution:** N/A.
+10. **Verification performed:** `SHA256_MATCH: VERIFIED`; binary not yet executed (`NOT TESTED`).
+11. **Current project state:** Step 2 & Step 3 complete; awaiting explicit user approval for Step 4 (making AppImage executable and launching it for Lenovo account sign-in and `TB330FU` firmware lookup/download only).
+12. **Remaining risks or unknowns:** Archived upstream (`2026-05-04`) may or may not work with current Lenovo LMSA auth/API endpoints (`NOT TESTED`); whether `17.0.502_ST_261010` is listed is `UNKNOWN`.
+13. **Next planned action:** Request user approval to `chmod +x` and launch `tools/firmware-downloader/canary-anylinux-x64-v0.0.4-d78ca65-LMFD.AppImage` for Step 4 (Lenovo sign-in + `TB330FU` firmware lookup/download only, tablet disconnected).
