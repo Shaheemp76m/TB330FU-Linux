@@ -93,7 +93,7 @@ recovery_mode() {
 		case "$choice" in
 			1)
 				con "Starting BusyBox emergency shell (type 'exit' to return to menu)..."
-				/bin/busybox sh < "$DEV_ROOT/console" > "$DEV_ROOT/console" 2>&1 || true
+				/bin/busybox setsid /bin/busybox cttyhack /bin/busybox sh < "$DEV_ROOT/console" > "$DEV_ROOT/console" 2>&1 || true
 				;;
 			2)
 				bb cat /proc/partitions > "$DEV_ROOT/console" 2>&1 || true
@@ -130,13 +130,14 @@ make_static_nodes() {
 	bb mknod "$DEV_ROOT/kmsg"    c 1 11 2>/dev/null || true
 	bb mknod "$DEV_ROOT/console" c 5 1  2>/dev/null || true
 	bb mknod "$DEV_ROOT/tty"     c 5 0  2>/dev/null || true
+	bb mknod "$DEV_ROOT/ttyAMA0" c 204 64 2>/dev/null || true
 	bb mknod "$DEV_ROOT/ptmx"    c 5 2  2>/dev/null || true
 	bb mknod "$DEV_ROOT/zero"    c 1 5  2>/dev/null || true
 	bb mknod "$DEV_ROOT/random"  c 1 8  2>/dev/null || true
 	bb mknod "$DEV_ROOT/urandom" c 1 9  2>/dev/null || true
 
 	bb chmod 600 "$DEV_ROOT/kmsg" "$DEV_ROOT/console" 2>/dev/null || true
-	bb chmod 666 "$DEV_ROOT/tty" "$DEV_ROOT/ptmx" "$DEV_ROOT/zero" \
+	bb chmod 666 "$DEV_ROOT/tty" "$DEV_ROOT/ttyAMA0" "$DEV_ROOT/ptmx" "$DEV_ROOT/zero" \
 		"$DEV_ROOT/random" "$DEV_ROOT/urandom" 2>/dev/null || true
 }
 

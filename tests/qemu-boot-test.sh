@@ -57,12 +57,12 @@ run_qemu_capture() {
 
   if [ -n "$input_str" ]; then
     (
-      sleep 4
+      sleep 8
       printf "%b" "$input_str" | while IFS= read -r line; do
         printf "%s\n" "$line"
         sleep 1
       done
-    ) | timeout 30 qemu-system-aarch64 \
+    ) | timeout 35 qemu-system-aarch64 \
       -M virt -cpu cortex-a55 -m 512M -nographic -no-reboot \
       -kernel "$KIMG" -initrd "$INITRD" \
       $drive_arg -append "$append" > "$log" 2>&1 || true
@@ -88,17 +88,28 @@ assert_grep() {
 }
 
 echo "=== Preparing disposable ext4 test images ==="
-make_disposable_rootfs "ok" "1"
+"$ROOT_DIR/scripts/build-terminal-rootfs.sh"
+cp "$TEST_DIR/terminal-rootfs.ext4" "$TEST_DIR/ok.ext4"
 make_disposable_rootfs "noinit" "0"
 truncate -s 16M "$TEST_DIR/corrupt.ext4"
 
-echo "=== Test 1: Happy Path (Terminal-Only Boot) ==="
+echo "=== Test 1: Happy Path (Terminal-Only Boot, Login, Job-Control TTY, Non-Root User) ==="
 run_qemu_capture "$TEST_DIR/t1.log" \
   "-drive file=$TEST_DIR/ok.ext4,if=none,format=raw,id=hd0 -device virtio-blk-device,drive=hd0" \
-  "console=ttyAMA0 root=/dev/vda"
+  "console=ttyAMA0 root=/dev/vda" \
+  "tb330fu\n\nid\nhostname\nuname -m\ndf -h /\nfree\nps\nip addr show lo\necho TEST_SHELL_CMD_OK\n"
 assert_grep "$TEST_DIR/t1.log" "TB330FU STAGE1: stage=10_SWITCH_ROOT" "stage1 reached switch_root"
 assert_grep "$TEST_DIR/t1.log" "[ OK ] Init system started" "init started on real root"
+assert_grep "$TEST_DIR/t1.log" "[ OK ] Essential services started" "rcS services started"
+assert_grep "$TEST_DIR/t1.log" "tb330fu login:" "getty login prompt appeared"
+assert_grep "$TEST_DIR/t1.log" "uid=1000(tb330fu)" "logged in as non-root user tb330fu"
 assert_grep "$TEST_DIR/t1.log" "TEST_SHELL_CMD_OK" "terminal shell command executed"
+if grep -qF "can't access tty" "$TEST_DIR/t1.log"; then
+  echo "  [FAIL] job control warning 'can't access tty' still present!"
+  exit 1
+else
+  echo "  [PASS] no 'can't access tty' warning (job control active)"
+fi
 
 echo "=== Test 2: Missing Root Device (/dev/vdz) ==="
 run_qemu_capture "$TEST_DIR/t2.log" "" \

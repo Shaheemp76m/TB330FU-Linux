@@ -462,3 +462,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
     5. Interactive Emergency Shell -> `EMERG_SHELL_OK` & clean reboot.
 - **Verification:** `QEMU BOOT SUCCESSFUL` and `RECOVERY TEST SUCCESSFUL` (`VERIFIED` in QEMU `virt`); physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED`.
 - **Next task:** Implement Phase C/E full terminal-only `systemd` rootfs (`ext4` image) and/or `vendor_boot` v4 repacker (`scripts/`).
+
+### `2026-12-11 16:43 +05:30` — Terminal-Only Rootfs, Job-Control TTY (`ttyAMA0`), `getty` Login & Non-Root User (`VERIFIED` in QEMU)
+- **Objective:** Fix `sh: can't access tty; job control turned off`, add essential userspace utilities, implement `inittab` + `rcS` startup, add non-root user `tb330fu`, and verify all 5 QEMU scenarios.
+- **Files changed:** Created `scripts/build-terminal-rootfs.sh`; modified `boot/stage1.sh`, `scripts/qemu-interactive.sh`, `tests/qemu-boot-test.sh`, `README.md`, `docs/journal.md`.
+- **Commands executed:** `./scripts/pack-stage1-ramdisk.sh`, `./tests/qemu-boot-test.sh`.
+- **Errors encountered & resolved:**
+  1. `/dev/ttyAMA0: No such file or directory` — resolved by creating `/dev/ttyAMA0` (`c 204 64`) in `boot/stage1.sh` `make_static_nodes()`.
+  2. `login: can't set groups: Operation not permitted` & `sethostname: Operation not permitted` — resolved by removing `4755` on `/bin/busybox` and passing `-E root_owner=0:0` to `mke2fs -d`.
+- **Verification:** `ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED` (exit code `0`): `tb330fu login:`, `uid=1000(tb330fu)`, `TEST_SHELL_CMD_OK`, zero `can't access tty` warnings, and all 4 failure-injection scenarios passed. Physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED`.
+- **Next task:** Continue host-only Phase B/C/D work (e.g., `vendor_boot` v4 repacker/validator script or full Ubuntu `systemd` `ext4` rootfs builder).
