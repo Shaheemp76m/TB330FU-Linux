@@ -431,3 +431,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 11. **Current project state:** Host-only Phase 2/3/4a/4b/5 base components all build and pass offline/QEMU checks; physical-device boot remains `BLOCKED` pending `17.0.502_ST_261010` firmware.
 12. **Remaining risks or unknowns:** Full `apt` rootfs population (`rootfs/packages.txt` including `labwc`, `foot`, `wvkbd`, Mesa/Panfrost) and `qemu-system-aarch64` full-system boot test are not yet implemented.
 13. **Next planned action:** Create a `qemu-system-aarch64` test harness (`tests/qemu-boot.sh` or `scripts/test-stage1-qemu.sh`) and/or `desktop/` initial `labwc` + `wvkbd` + `foot` configuration.
+
+### `2026-12-11 15:24 +05:30` — Phase A Audit & Terminal-First Roadmap Alignment
+- **Objective:** Audit actual repository state and align `ROADMAP.md` with the Terminal-First OS & Failure-Resilient Boot Architecture (Phases A–L).
+- **Files changed:** `ROADMAP.md`, `docs/journal.md`.
+- **Commands executed:** `git status -s`, `git log -5 --oneline`, `ls -lh build/boot/ build/userspace/ build/modules/panfrost/panfrost.ko`.
+- **Results:** Verified `607f3f4` clean (plus untracked `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip.a33383a6.partial` left untouched); all `build/boot/*`, `build/userspace/tb330fu-devd`, and `panfrost.ko` present.
+- **Verification:** `VERIFIED` on-disk artifacts; QEMU system boot & failure injection `NOT TESTED`.
+- **Next task:** Implement Phase G diagnostic boot-stage tracking, rootfs validation, and `TB330FU-Linux — RECOVERY MODE` in `boot/stage1.sh`.
