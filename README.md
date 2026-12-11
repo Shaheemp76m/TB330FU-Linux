@@ -6,7 +6,7 @@ An independent, reproducible Linux operating system and cyberdeck platform for t
 > **Project Status:**
 > - **Phase 0/1 (Reconnaissance & Upstream Research):** `VERIFIED`
 > - **Phase 2/3 (Host Toolchain & Kernel `modules_prepare` for `6.6.118`):** `IN PROGRESS` (`modules_prepare` & `panfrost.ko` compile `VERIFIED`; `Module.symvers`/split-BTF `BLOCKED` pending `boot.img`)
-> - **Phase 4 (`stage1` Host Tooling):** `VERIFIED` (host-only: `boot/init`, static `busybox`, `stage1.sh`, and `stage1.cpio.lz4` packager/validator `VERIFIED`; physical boot `BLOCKED`)
+> - **Phase 4 (`stage1` Host Tooling & QEMU Recovery):** `VERIFIED` (QEMU-only: `boot/init`, static `busybox`, `stage1.sh` recovery mode, and `tests/qemu-boot-test.sh` 5/5 scenarios `VERIFIED`; physical boot `BLOCKED`)
 > - **Phase 5 (ARM64 Rootfs Base):** `IN PROGRESS` (Ubuntu `24.04.5` base + `tb330fu-devd` + `zram`/`usb-ncm` overlay `VERIFIED` in `qemu-aarch64`; full `apt`/ext4 image `NOT TESTED`)
 > - **Phase 4+ (Bootloader Unlock, Flashing, Hardware Bring-up):** `BLOCKED` (bootloader locked, `sys.oem_unlock_allowed=0`, exact `17.0.502_ST_261010` stock firmware not yet acquired)
 

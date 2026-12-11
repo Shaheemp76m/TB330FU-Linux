@@ -447,3 +447,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Results:** `stage1.cpio` (`5c59cc98...`, `2.8M`) and `stage1.cpio.lz4` (`9de80dab...`, `1.7M`) built and validated (`STAGE1_RAMDISK_VALIDATION: VERIFIED`).
 - **Verification:** `sh -n` and CPIO packager `VERIFIED`; live QEMU boot & failure-injection tests `NOT TESTED` (next).
 - **Next task:** Build minimal QEMU `virt` ARM64 kernel from `upstream/kernel-common` (`6.6.118`) and run Phase F/H QEMU boot + failure-injection tests.
+
+### `2026-12-11 16:23 +05:30` — Phase F/H QEMU `virt` Kernel & Failure-Injection Suite (`VERIFIED`)
+- **Objective:** Build a minimal `6.6.118` ARM64 QEMU `virt` test kernel and run automated terminal-only boot + failure-injection tests against `stage1.cpio`.
+- **Files changed:** Created `scripts/build-qemu-kernel.sh`, `tests/qemu-boot-test.sh`; modified `ROADMAP.md`, `README.md`, `docs/journal.md`.
+- **Commands executed:** `./scripts/build-qemu-kernel.sh`, `./tests/qemu-boot-test.sh`.
+- **Results:**
+  - `build/qemu-kernel/arch/arm64/boot/Image` (`5.1M` ARM64 boot executable Image) built cleanly.
+  - `tests/qemu-boot-test.sh` passed all 5 scenarios (`ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED`, exit code `0`):
+    1. Happy Path (`stage1` -> `10_SWITCH_ROOT` -> `init` -> `TEST_SHELL_CMD_OK`).
+    2. Missing Root Device (`/dev/vdz`) -> `RECOVERY MODE` (`05_INITRAMFS_START`, storage failure).
+    3. Missing `/sbin/init` -> `RECOVERY MODE` (`09_ROOT_MOUNTED`, init validation failure).
+    4. Corrupted `ext4` image -> `RECOVERY MODE` (`07_ROOT_DETECTED`, mount failure).
+    5. Interactive Emergency Shell -> `EMERG_SHELL_OK` & clean reboot.
+- **Verification:** `QEMU BOOT SUCCESSFUL` and `RECOVERY TEST SUCCESSFUL` (`VERIFIED` in QEMU `virt`); physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED`.
+- **Next task:** Implement Phase C/E full terminal-only `systemd` rootfs (`ext4` image) and/or `vendor_boot` v4 repacker (`scripts/`).
