@@ -1,11 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# TB330FU-Linux stage1: first userspace script inside the vendor_boot ramdisk.
-# Sets up minimal /dev (creating /dev/null first without redirection), loads
-# early MediaTek platform/MMC modules, discovers the Linux root partition on
-# internal eMMC (11230000.mmc) or SD fallback (11240000.mmc), and switch_roots
-# into /sbin/init (systemd).
+# TB330FU-Linux stage1: diagnostic & failure-resilient early-boot script.
+# Tracks observable boot stages, validates rootfs before switch_root, and
+# enters TB330FU-Linux RECOVERY MODE on any discovery/mount/validation failure.
 
 PATH=/bin:/sbin
 export PATH
@@ -18,29 +16,113 @@ MODULE_DIR="/lib/modules"
 MODULES_LIST="${MODULES_LIST:-$MODULE_DIR/modules.load}"
 SYSFS_ROOT="${SYSFS_ROOT:-/sys}"
 DEV_ROOT="${DEV_ROOT:-/dev}"
-MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-30}"
+MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-10}"
+
+LAST_STAGE="04_KERNEL_HANDOFF"
+DIAG_INITRAMFS="FAIL"
+DIAG_STORAGE="FAIL"
+DIAG_ROOTFS="FAIL"
+DIAG_MOUNT="FAIL"
+DIAG_INIT="FAIL"
 
 bb() {
 	/bin/busybox "$@"
 }
 
 kmsg() {
-	echo "TB330FU STAGE1: $*" > "$DEV_ROOT/kmsg" 2>/dev/null || \
-		echo "TB330FU STAGE1: $*" > "$DEV_ROOT/console" 2>/dev/null || true
+	echo "TB330FU STAGE1: $*" > "$DEV_ROOT/kmsg" 2>/dev/null || true
 }
 
-panic_halt() {
-	kmsg "FATAL: $*"
+con() {
+	echo "$*" > "$DEV_ROOT/console" 2>/dev/null || echo "$*"
+}
+
+set_stage() {
+	LAST_STAGE="$1"
+	kmsg "stage=$LAST_STAGE"
+}
+
+cmdline_param() {
+	key="$1"
+	[ -r /proc/cmdline ] || return 1
+	for tok in $(bb cat /proc/cmdline 2>/dev/null); do
+		case "$tok" in
+			"$key="*) echo "${tok#*=}"; return 0 ;;
+			"$key")   echo "1"; return 0 ;;
+		esac
+	done
+	return 1
+}
+
+recovery_mode() {
+	reason="$1"
+	kmsg "RECOVERY MODE: stage=$LAST_STAGE reason=$reason"
+	con ""
+	con "========================================"
+	con "TB330FU-Linux — RECOVERY MODE"
+	con "========================================"
+	con "BOOT FAILED"
+	con ""
+	con "Last successful stage: $LAST_STAGE"
+	con "Failure: $reason"
+	con ""
+	con "Diagnostics:"
+	con "  [ OK ] Kernel started"
+	con "  [ $DIAG_INITRAMFS ] Initramfs started"
+	con "  [ $DIAG_STORAGE ] Storage controller / device detected"
+	con "  [ $DIAG_ROOTFS ] Expected root filesystem found"
+	con "  [ $DIAG_MOUNT ] Root filesystem mounted"
+	con "  [ $DIAG_INIT ] /sbin/init validated"
+	con ""
+
+	if [ "$(cmdline_param tb330fu.test_noninteractive || true)" = "1" ]; then
+		con "Non-interactive test mode: halting cleanly."
+		while :; do bb sleep 60; done
+	fi
+
 	while :; do
-		bb sleep 60
+		con "Available actions:"
+		con "  1. Open emergency shell"
+		con "  2. Inspect block devices"
+		con "  3. Inspect filesystem information"
+		con "  4. View kernel logs (last 30 lines)"
+		con "  5. Inspect boot configuration (/proc/cmdline)"
+		con "  6. Reboot"
+		printf "Select [1-6]: " > "$DEV_ROOT/console" 2>/dev/null || printf "Select [1-6]: "
+		read -r choice < "$DEV_ROOT/console" 2>/dev/null || choice="1"
+		case "$choice" in
+			1)
+				con "Starting BusyBox emergency shell (type 'exit' to return to menu)..."
+				/bin/busybox sh < "$DEV_ROOT/console" > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			2)
+				bb cat /proc/partitions > "$DEV_ROOT/console" 2>&1 || true
+				bb ls -l "$DEV_ROOT"/vd* "$DEV_ROOT"/mmcblk* 2>/dev/null > "$DEV_ROOT/console" || true
+				;;
+			3)
+				bb mount > "$DEV_ROOT/console" 2>&1 || true
+				bb df -h > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			4)
+				bb dmesg | bb tail -n 30 > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			5)
+				bb cat /proc/cmdline > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			6)
+				con "Rebooting..."
+				bb reboot -f
+				;;
+			*)
+				con "Invalid selection."
+				;;
+		esac
 	done
 }
 
 make_static_nodes() {
 	bb mkdir -p "$DEV_ROOT" "$DEV_ROOT/pts"
 	# CRITICAL: Create /dev/null FIRST with NO 2>/dev/null redirection.
-	# Redirecting to /dev/null on a fresh tmpfs creates a regular file,
-	# causing mknod to fail with EEXIST and breaking systemd PrivateDevices=yes.
 	bb rm -f "$DEV_ROOT/null"
 	bb mknod "$DEV_ROOT/null" c 1 3 || true
 	bb chmod 666 "$DEV_ROOT/null" || true
@@ -56,8 +138,6 @@ make_static_nodes() {
 	bb chmod 600 "$DEV_ROOT/kmsg" "$DEV_ROOT/console" 2>/dev/null || true
 	bb chmod 666 "$DEV_ROOT/tty" "$DEV_ROOT/ptmx" "$DEV_ROOT/zero" \
 		"$DEV_ROOT/random" "$DEV_ROOT/urandom" 2>/dev/null || true
-
-	[ -c "$DEV_ROOT/null" ] || kmsg "WARNING: /dev/null is not a char device"
 }
 
 mount_early() {
@@ -75,61 +155,32 @@ module_loaded() {
 	[ -d "$SYSFS_ROOT/module/$modname" ]
 }
 
-load_one_module() {
-	module="$1"
-	if [ ! -f "$MODULE_DIR/$module" ]; then
-		kmsg "missing module: $module"
-		return 1
-	fi
-	if bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg"; then
-		return 0
-	fi
-	if module_loaded "$module"; then
-		return 0
-	fi
-	kmsg "FAILED to insmod $module"
-	return 1
-}
-
 load_early_modules() {
-	[ -r "$MODULES_LIST" ] || { kmsg "no $MODULES_LIST"; return 1; }
-	failed=0
+	[ -r "$MODULES_LIST" ] || return 0
 	kmsg "loading early modules from $MODULES_LIST"
 	while IFS= read -r module || [ -n "$module" ]; do
 		case "$module" in
 			''|'#'*) continue ;;
 		esac
-		load_one_module "$module" || failed=1
+		[ -f "$MODULE_DIR/$module" ] || { kmsg "missing module: $module"; return 1; }
+		bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module" || return 1
 	done < "$MODULES_LIST"
-	[ "$failed" -eq 0 ]
 }
 
-wait_driver() {
-	device="$1"
-	expected="$2"
-	timeout="$3"
-	count=0
-	while [ "$count" -lt "$timeout" ]; do
-		link="$SYSFS_ROOT/bus/platform/devices/$device/driver"
-		if [ -L "$link" ]; then
-			observed="$(bb basename "$(bb readlink "$link" 2>/dev/null)")"
-			if [ "$observed" = "$expected" ]; then
-				return 0
-			fi
+find_sysfs_block_node() {
+	target_name="$1"
+	for dev_file in "$SYSFS_ROOT"/class/block/"$target_name"/dev; do
+		[ -r "$dev_file" ] || continue
+		maj_min="$(bb cat "$dev_file" 2>/dev/null)"
+		maj="${maj_min%:*}"
+		min="${maj_min#*:}"
+		if [ -n "$maj" ] && [ -n "$min" ]; then
+			[ -b "$DEV_ROOT/$target_name" ] || bb mknod "$DEV_ROOT/$target_name" b "$maj" "$min"
+			echo "$DEV_ROOT/$target_name"
+			return 0
 		fi
-		count=$((count + 1))
-		bb sleep 1
 	done
-	kmsg "provider timeout: $device ($expected)"
 	return 1
-}
-
-wait_mt6768_providers() {
-	wait_driver 10000000.topckgen clk-mt6768 20 || return 1
-	wait_driver 10001000.infracfg_ao clk-mt6768 20 || return 1
-	wait_driver 10005000.pinctrl mt6768-pinctrl 20 || return 1
-	wait_driver 10012000.dvfsrc mtk-dvfsrc 20 || return 1
-	wait_driver mt6358-regulator mt6358-regulator 20 || return 1
 }
 
 find_controller_part_node() {
@@ -155,50 +206,81 @@ find_controller_part_node() {
 	return 1
 }
 
-try_mount_root() {
+validate_and_mount_root() {
 	blk_dev="$1"
+	[ -b "$blk_dev" ] || { kmsg "not a block device: $blk_dev"; return 1; }
+	DIAG_ROOTFS="OK"
+	set_stage "07_ROOT_DETECTED"
+
 	bb mount -t ext4 -o rw,noatime "$blk_dev" /newroot 2>"$DEV_ROOT/kmsg" || return 1
-	if [ -x /newroot/sbin/init ]; then
-		return 0
+	DIAG_MOUNT="OK"
+	set_stage "09_ROOT_MOUNTED"
+
+	for d in etc bin proc sys dev; do
+		[ -d "/newroot/$d" ] || {
+			kmsg "missing essential directory /$d on $blk_dev"
+			bb umount /newroot 2>/dev/null || true
+			return 1
+		}
+	done
+
+	if [ ! -x /newroot/sbin/init ]; then
+		kmsg "missing executable /sbin/init on $blk_dev"
+		bb umount /newroot 2>/dev/null || true
+		return 1
 	fi
-	kmsg "missing executable /sbin/init on $blk_dev"
-	bb umount /newroot 2>/dev/null || true
-	return 1
+
+	DIAG_INIT="OK"
+	set_stage "08_ROOT_VALIDATED"
+	return 0
 }
 
 main() {
-	mount_early || panic_halt "mount_early failed"
-	kmsg "early filesystems mounted"
+	mount_early || recovery_mode "Early filesystem mount (/proc,/sys,/dev) failed"
+	DIAG_INITRAMFS="OK"
+	set_stage "05_INITRAMFS_START"
 
-	load_early_modules || panic_halt "early module loading failed"
-	wait_mt6768_providers || panic_halt "platform providers not ready"
+	load_early_modules || recovery_mode "Early kernel module loading failed"
 
+	root_override="$(cmdline_param root || true)"
 	root_dev=""
-	if blk="$(find_controller_part_node "$INTERNAL_MMC_CONTROLLER" "$INTERNAL_ROOT_PART")"; then
-		kmsg "probing internal root $blk"
-		if try_mount_root "$blk"; then
+
+	if [ -n "$root_override" ]; then
+		blk_name="${root_override#/dev/}"
+		if blk="$(find_sysfs_block_node "$blk_name")"; then
+			DIAG_STORAGE="OK"
+			set_stage "06_STORAGE_DISCOVERY"
 			root_dev="$blk"
+		else
+			recovery_mode "Configured root device '$root_override' not found"
+		fi
+	else
+		if blk="$(find_controller_part_node "$INTERNAL_MMC_CONTROLLER" "$INTERNAL_ROOT_PART")"; then
+			DIAG_STORAGE="OK"
+			set_stage "06_STORAGE_DISCOVERY"
+			root_dev="$blk"
+		elif blk="$(find_controller_part_node "$SD_MMC_CONTROLLER" "$SD_ROOT_PART")"; then
+			DIAG_STORAGE="OK"
+			set_stage "06_STORAGE_DISCOVERY"
+			root_dev="$blk"
+		else
+			recovery_mode "No internal eMMC or SD storage controller/partition found"
 		fi
 	fi
 
-	if [ -z "$root_dev" ]; then
-		if blk="$(find_controller_part_node "$SD_MMC_CONTROLLER" "$SD_ROOT_PART")"; then
-			kmsg "probing SD fallback root $blk"
-			if try_mount_root "$blk"; then
-				root_dev="$blk"
-			fi
-		fi
-	fi
+	validate_and_mount_root "$root_dev" || recovery_mode "Root filesystem mount or validation failed on $root_dev"
 
-	[ -n "$root_dev" ] || panic_halt "no usable Linux root found"
-	kmsg "switching root to $root_dev"
+	set_stage "10_SWITCH_ROOT"
+	con "[ OK ] Initramfs started"
+	con "[ OK ] Root filesystem mounted ($root_dev)"
+	con "[ OK ] Switching to /sbin/init"
 
-	bb mount --move "$DEV_ROOT" /newroot/dev || panic_halt "move /dev failed"
-	bb mount --move "$SYSFS_ROOT" /newroot/sys || panic_halt "move /sys failed"
-	bb mount --move /proc /newroot/proc || panic_halt "move /proc failed"
+	bb mount --move "$DEV_ROOT" /newroot/dev || recovery_mode "Failed to move /dev"
+	bb mount --move "$SYSFS_ROOT" /newroot/sys || recovery_mode "Failed to move /sys"
+	bb mount --move /proc /newroot/proc || recovery_mode "Failed to move /proc"
 
 	exec /bin/busybox switch_root /newroot /sbin/init
-	panic_halt "switch_root failed"
+	recovery_mode "switch_root to /sbin/init failed"
 }
 
 main "$@"

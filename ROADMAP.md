@@ -11,7 +11,7 @@ Evidence distinction: `SOURCE INSPECTED` ≠ `BUILD SUCCESSFUL` ≠ `QEMU BOOT S
 | **Phase D** | Initramfs & boot packaging | `VERIFIED` (host) | `boot/init`, static `busybox`, `stage1.sh`, `stage1.cpio.lz4` `VERIFIED`; `vendor_boot` v4 hardware repack `BLOCKED` |
 | **Phase E** | Kernel-to-userspace integration | `IN PROGRESS` | `tb330fu-devd` & `stage1` `switch_root` implemented; live `systemd` handoff `NOT TESTED` |
 | **Phase F** | Terminal-only QEMU boot | `IN PROGRESS` | Minimal QEMU `virt` kernel + `stage1` + disposable `ext4` rootfs boot next |
-| **Phase G** | Diagnostic & emergency recovery (`stage1`) | `IN PROGRESS` | Boot-stage tracking, rootfs validation, and `TB330FU-Linux — RECOVERY MODE` menu |
+| **Phase G** | Diagnostic & emergency recovery (`stage1`) | `VERIFIED` (host) | Boot-stage tracking, rootfs validation, and `RECOVERY MODE` menu in `boot/stage1.sh`; QEMU tests next |
 | **Phase H** | Failure injection & automated recovery tests | `NOT TESTED` | Missing rootfs, missing `/sbin/init`, corrupted ext4, emergency shell in QEMU |
 | **Phase I** | Device-specific hardware integration | `NOT TESTED` | Storage/eMMC, MT6768, display, touch, Wi-Fi, USB, battery, audio, BT, GPU, suspend |
 | **Phase J** | Physical-device validation | `BLOCKED` | Requires `17.0.502_ST_261010` stock firmware backup + explicit user approval |

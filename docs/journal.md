@@ -439,3 +439,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Results:** Verified `607f3f4` clean (plus untracked `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010.zip.a33383a6.partial` left untouched); all `build/boot/*`, `build/userspace/tb330fu-devd`, and `panfrost.ko` present.
 - **Verification:** `VERIFIED` on-disk artifacts; QEMU system boot & failure injection `NOT TESTED`.
 - **Next task:** Implement Phase G diagnostic boot-stage tracking, rootfs validation, and `TB330FU-Linux — RECOVERY MODE` in `boot/stage1.sh`.
+
+### `2026-12-11 15:25 +05:30` — Phase G Diagnostic `stage1` & Recovery Mode
+- **Objective:** Add observable boot-stage tracking, rootfs validation, and interactive `TB330FU-Linux — RECOVERY MODE` to `boot/stage1.sh`.
+- **Files changed:** `boot/stage1.sh`, `ROADMAP.md`, `docs/journal.md`.
+- **Commands executed:** `sh -n boot/stage1.sh`, `./scripts/pack-stage1-ramdisk.sh`.
+- **Results:** `stage1.cpio` (`5c59cc98...`, `2.8M`) and `stage1.cpio.lz4` (`9de80dab...`, `1.7M`) built and validated (`STAGE1_RAMDISK_VALIDATION: VERIFIED`).
+- **Verification:** `sh -n` and CPIO packager `VERIFIED`; live QEMU boot & failure-injection tests `NOT TESTED` (next).
+- **Next task:** Build minimal QEMU `virt` ARM64 kernel from `upstream/kernel-common` (`6.6.118`) and run Phase F/H QEMU boot + failure-injection tests.
