@@ -584,3 +584,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Fixed `tests/qemu-archarm-test.sh` marker echo (`"ARCH_SYSTEMD_""VERIFY_DONE"`) and clean `proc.terminate()`.
 - **Remaining:** Physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE`.
 - **Next action:** Commit Stage 2/3/4 Arch Linux ARM + `systemd` milestone, then proceed to Stage 8b/9/12 stock firmware forensics (`vendor_dlkm.img` / DTB / dual-boot feasibility).
+
+### `2026-12-13 16:58 +05:30` — Updated `README.md` & Pushed to GitHub
+- **Objective:** Expand `README.md` for repository viewers with accurate architecture, layout, quick-start, and evidence-based status, then push to `origin/master` per user request.
+- **Files changed:** `README.md`, `ROADMAP.md`, `docs/journal.md`.
+- **Next action:** Proceed to Stage 8b stock firmware forensics (`vendor_dlkm.img` EROFS, `vendor_ramdisk00` `.ko` modules, and `boot/kernel` ABI).
