@@ -57,12 +57,12 @@ run_qemu_capture() {
 
   if [ -n "$input_str" ]; then
     (
-      sleep 8
+      sleep 12
       printf "%b" "$input_str" | while IFS= read -r line; do
         printf "%s\n" "$line"
         sleep 1
       done
-    ) | timeout 35 qemu-system-aarch64 \
+    ) | timeout 45 qemu-system-aarch64 \
       -M virt -cpu cortex-a55 -m 512M -nographic -no-reboot \
       -kernel "$KIMG" -initrd "$INITRD" \
       $drive_arg -append "$append" > "$log" 2>&1 || true

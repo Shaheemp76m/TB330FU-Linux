@@ -1,0 +1,44 @@
+# TB330FU-Linux device-specific Arch Linux ARM + systemd Kconfig fragment (Phase 3B)
+# Applied on top of kernel/stock.config without altering stock ABI structures.
+#
+# CRITICAL ABI RULES (verified against kernel/stock.config & upstream/kernel-common):
+# - DO NOT disable CONFIG_MODVERSIONS, CONFIG_CFI_CLANG, or CONFIG_MODULE_SIG_PROTECT.
+# - DO NOT enable CONFIG_SYSVIPC (changes task_struct), CONFIG_CGROUP_PIDS, or
+#   CONFIG_CGROUP_DEVICE (changes css_set.subsys[] CRCs across ~6,000+ symbols).
+# - Disable CONFIG_TRIM_UNUSED_KSYMS so full vmlinux exports match boot-debug (16k+ symbols)
+#   instead of requiring external abi_symbollist.raw.
+
+# Export full symbol set (matches boot-debug behavior, verified 0 CRC drift vs boot.img)
+# CONFIG_TRIM_UNUSED_KSYMS is not set
+
+# Required by systemd (PID 1) & systemd-udevd
+CONFIG_FHANDLE=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_PID_NS=y
+CONFIG_IPC_NS=y
+CONFIG_USER_NS=y
+CONFIG_TMPFS_POSIX_ACL=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_AUTOFS_FS=y
+
+# Standard Linux /dev filesystem (verified not to alter struct device in include/linux/device.h)
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+
+# Userspace crypto API (iwd / wpa_supplicant / cryptsetup / bluetoothd) & DMA-BUF heap
+CONFIG_CRYPTO_USER_API_HASH=y
+CONFIG_CRYPTO_USER_API_SKCIPHER=y
+CONFIG_CRYPTO_USER_API_RNG=y
+CONFIG_CRYPTO_USER_API_AEAD=y
+CONFIG_DMABUF_HEAPS_SYSTEM=y
+
+# Bluetooth PAN / virtual HCI / USB dongle support for BlueZ
+CONFIG_BT_BNEP=m
+CONFIG_BT_BNEP_MC_FILTER=y
+CONFIG_BT_BNEP_PROTO_FILTER=y
+CONFIG_BT_HCIVHCI=m
+CONFIG_BT_HCIBTUSB=m
+
+# Netfilter helpers for firewall/tethering/containers
+CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
+CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y

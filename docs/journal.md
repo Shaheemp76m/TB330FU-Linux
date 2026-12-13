@@ -623,3 +623,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Verified `lk.img` loads boot images from eMMC only (not microSD/USB), and `userdata` (`mmcblk0p52`) is AES-256 `f2fs` `inlinecrypt` — making Slot `_b` (or `stage1` chainload) + microSD (`11240000.mmc` `mmcblk1p1`) the safest Android-preserving dual-boot target (`NOT TESTED ON PHYSICAL TABLET`).
 - **Safety:** Original `firmware/` symlink and physical tablet completely untouched; no binaries or blobs staged in Git.
 - **Next action:** Commit Priorities 5–9 reports/inventories (`master`), then proceed to Stage 7 (`tb330fu-update`) or Stage 9/Phase 3 CRC-preserving `TB330FU` `6.6.118` kernel build.
+
+### `2026-12-13 17:58 +05:30` — Phase 3B Kconfig Delta, `modules_prepare`, Offline ABI Script & QEMU Regression (`VERIFIED`)
+- **Objective:** Align roadmap to Full Android Replacement, create CRC-preserving `kernel/tb330fu-arch.fragment`, validate `modules_prepare`, build offline `verify-kernel-abi.py`, and re-verify QEMU regression suite.
+- **Files changed:** Created `kernel/tb330fu-arch.fragment`, `scripts/build-tb330fu-kernel.sh`, `scripts/verify-kernel-abi.py`, `docs/{kernel-abi-compatibility.md,kernel-config-delta.md,kernel-build-strategy.md}`; modified `tests/qemu-boot-test.sh`, `ROADMAP.md`, `docs/journal.md`.
+- **Commands executed:**
+  - `python3 scripts/verify-kernel-abi.py firmware-analysis/extracted/kernel-data/boot-debug/Module.symvers` -> `0` broken/mismatched imports across all `344` vendor `.ko` modules (`system_dlkm` exports `rfkill.ko`/`libarc4.ko` included).
+  - `./scripts/build-tb330fu-kernel.sh --prepare-only` -> `Prepared kernelrelease: 6.6.118-android15-8-g0393b5aebcd1-4k`, `TB330FU_KERNEL_PREPARE: VERIFIED`.
+  - `./tests/qemu-boot-test.sh` -> fixed `sleep 8` -> `sleep 12` race on `7.3M` QEMU kernel -> `ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED` (5/5 passed).
+- **Verification:** `Kconfig` merge/`modules_prepare`, stock `Module.symvers` CRC closure, and all 5 QEMU regression scenarios `VERIFIED`. Full `build/tb330fu-kernel` `Image` + `vmlinux.symvers` compilation starting next.

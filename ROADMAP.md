@@ -15,6 +15,6 @@ Status labels: `VERIFIED`, `IMPLEMENTED BUT NOT TESTED`, `PROPOSED`, `NOT IMPLEM
 | **Stage 9** | Hardware research & compat matrix | `VERIFIED` (host forensics) | All subsystems mapped (`kernel/stock.config`, `nevedoma-zverushka`, `tb330fu-ubuntu`); `panfrost.ko` compile `VERIFIED` |
 | **Stage 10** | Hardware diagnostics (`tb330fu-hwtest`) | `NOT IMPLEMENTED` | Structured 17-subsystem diagnostic tool |
 | **Stage 11** | QEMU reliability & failure suite | `VERIFIED` (BusyBox `stage1`) | `tests/qemu-boot-test.sh` 5/5 scenarios `VERIFIED`; Arch `systemd` QEMU tests pending |
-| **Stage 12** | Dual-boot feasibility report | `VERIFIED` (report complete) | [dual-boot-technical-feasibility.md](firmware-analysis/reports/dual-boot-technical-feasibility.md): `lk`, AVB, `userdata`, `11240000.mmc` SD |
+| **Stage 12** | Architecture & storage research | `VERIFIED` (report complete) | Target: **Full Android replacement** on eMMC (`mmcblk0p52`); microSD/dual-boot kept only as temp research/recovery ([report](firmware-analysis/reports/dual-boot-technical-feasibility.md)) |
 | **Stage 13** | Optional graphical readiness | `PROPOSED` | Deferred until terminal-first Arch ARM OS is validated |
 | **Physical** | Tablet unlock / flash / hardware test | `BLOCKED` | Requires complete recovery verification & explicit user approval |
