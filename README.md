@@ -4,11 +4,11 @@ An independent, reproducible Linux operating system and cyberdeck platform for t
 
 > [!IMPORTANT]
 > **Project Status:**
-> - **Phase 0/1 (Reconnaissance & Upstream Research):** `VERIFIED`
-> - **Phase 2/3 (Host Toolchain & Kernel `modules_prepare` for `6.6.118`):** `IN PROGRESS` (`modules_prepare` & `panfrost.ko` compile `VERIFIED`; `Module.symvers`/split-BTF `BLOCKED` pending `boot.img`)
-> - **Phase 4 (`stage1` Host Tooling & QEMU Recovery):** `VERIFIED` (QEMU-only: `boot/init`, static `busybox`, `stage1.sh` recovery mode, `terminal-rootfs.ext4` with `getty` login + non-root `tb330fu` + job-control TTY, and `tests/qemu-boot-test.sh` 5/5 scenarios `VERIFIED`; physical boot `BLOCKED`)
-> - **Phase 5 (ARM64 Rootfs Base):** `IN PROGRESS` (Ubuntu `24.04.5` base + `tb330fu-devd` + `zram`/`usb-ncm` overlay `VERIFIED` in `qemu-aarch64`; full `apt`/ext4 image `NOT TESTED`)
-> - **Phase 4+ (Bootloader Unlock, Flashing, Hardware Bring-up):** `BLOCKED` (bootloader locked, `sys.oem_unlock_allowed=0`, exact `17.0.502_ST_261010` stock firmware not yet acquired)
+> - **Stage 1 (Repo & Immutable Firmware Audit):** `VERIFIED` (`firmware` symlink `11G` verified immutable on `/dev/sda8`)
+> - **Stage 2–5 (Arch Linux ARM Rootfs, `systemd`, Pacman):** `IN PROGRESS` (ADR-0003 `PROPOSED`; BusyBox QEMU terminal `VERIFIED`; Arch ARM `aarch64` bootstrap next)
+> - **Stage 8 (Stock Firmware Forensics):** `IN PROGRESS` (`110` files inventoried, `boot`/`vendor_boot` v4 & `MT6768` DTB unpacked & `VERIFIED` as `S2003138_261010_ROW`)
+> - **Phase 3/4 (`stage1` & Kernel Prep):** `VERIFIED` in QEMU (`boot/init`, `stage1.sh` recovery mode, `qemu-boot-test.sh` 5/5 scenarios; `panfrost.ko` `6.6.118` compile `VERIFIED`)
+> - **Physical Tablet Boot / Flashing:** `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE` (bootloader locked; requires verified recovery & explicit approval)
 
 ## Project Purpose
 

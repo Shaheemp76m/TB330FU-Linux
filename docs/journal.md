@@ -472,3 +472,14 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   2. `login: can't set groups: Operation not permitted` & `sethostname: Operation not permitted` — resolved by removing `4755` on `/bin/busybox` and passing `-E root_owner=0:0` to `mke2fs -d`.
 - **Verification:** `ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED` (exit code `0`): `tb330fu login:`, `uid=1000(tb330fu)`, `TEST_SHELL_CMD_OK`, zero `can't access tty` warnings, and all 4 failure-injection scenarios passed. Physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED`.
 - **Next task:** Continue host-only Phase B/C/D work (e.g., `vendor_boot` v4 repacker/validator script or full Ubuntu `systemd` `ext4` rootfs builder).
+
+### `2026-12-13 10:17 +05:30` — Stage 1 Audit, Stage 8a Stock Firmware Inventory & ADR-0003 (Arch Linux ARM)
+- **Objective:** Audit repository and newly symlinked `firmware/`, perform read-only forensic inventory and `boot`/`vendor_boot` unpacking into `firmware-analysis/`, and formalize the Arch Linux ARM (`aarch64`) distribution decision.
+- **Files changed:** Created `scripts/firmware-inventory.py`, `firmware-analysis/inventory/{firmware-inventory.json,firmware-inventory.csv,checksums.sha256}`, `firmware-analysis/reports/{firmware-overview.md,boot-image-analysis.md}`, `docs/decisions/0003-arch-linux-arm-userspace.md`; modified `.gitignore`, `ROADMAP.md`, `README.md`, `docs/journal.md`.
+- **Commands executed:** `readlink -f firmware`, `df -h`, `du -sh`, `scripts/check-host.sh`, `python3 scripts/firmware-inventory.py`, `unpack_bootimg`, `avbtool info_image`, `dtc -I dtb -O dts`.
+- **Results:**
+  - `firmware` symlink verified: `firmware -> /home/ross/extra/TB330FU_firmware -> /mnt/extra/TB330FU_firmware` (`110` files, `11,569,948,925` bytes).
+  - Exact identity `VERIFIED` via AVB & kernel strings: `S2003138_261010_ROW`, `6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k` (built with Clang `r510928`).
+  - `vendor_boot.img` v4 has 3 LZ4-legacy fragments (`vendor_ramdisk00` with `151` modules & `fstab.mt6768`, `vendor_ramdisk01` recovery, `vendor_ramdisk02` `init_boot`) and `MT6768` DTB (`11240000.mmc` SD card present in `fstab.mt6768`).
+- **Verification:** `VERIFIED` read-only inventory, SHA-256 copy matches, `unpack_bootimg`, `avbtool`, and `dtc`. Original `firmware/` completely untouched.
+- **Next task:** Stage 2 — Research & bootstrap Arch Linux ARM (`aarch64`) base rootfs (`scripts/build-archarm-rootfs.sh`) + `/etc/os-release` + `tb330fu-devd` + Pacman kernel protection, then test `systemd` PID 1 in QEMU.

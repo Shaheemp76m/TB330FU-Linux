@@ -1,19 +1,20 @@
-# TB330FU-Linux — Terminal-First & Failure-Resilient Boot Roadmap
+# TB330FU-Linux — Implementation Roadmap (Stages 1–13)
 
-Status labels: `VERIFIED`, `IN PROGRESS`, `PROPOSED`, `NOT TESTED`, `BLOCKED`, `UNSUPPORTED`.
-Evidence distinction: `SOURCE INSPECTED` ≠ `BUILD SUCCESSFUL` ≠ `QEMU BOOT SUCCESSFUL` ≠ `RECOVERY TEST SUCCESSFUL` ≠ `PHYSICAL DEVICE BOOT SUCCESSFUL` ≠ `HARDWARE FUNCTIONALITY VERIFIED`.
+Status labels: `VERIFIED`, `IMPLEMENTED BUT NOT TESTED`, `PROPOSED`, `NOT IMPLEMENTED`, `BLOCKED`, `UNSUPPORTED`, `NOT TESTED ON PHYSICAL DEVICE`.
 
-| Phase | Milestone | Status | Evidence / Notes |
+| Stage | Milestone | Status | Evidence / Notes |
 |---|---|---|---|
-| **Phase A** | Repository & architecture audit | `VERIFIED` | Audited `607f3f4`, `kernel/stock.config`, `clang-r510928`, `build/boot/*`, `build/userspace/tb330fu-devd` |
-| **Phase B** | Reproducible kernel build (`6.6.118`) | `IN PROGRESS` | `modules_prepare` & `panfrost.ko` compile `VERIFIED` (`BUILD SUCCESSFUL`); full `Image` & `Module.symvers`/BTF `BLOCKED`/`NOT TESTED` |
-| **Phase C** | Minimal ARM64 root filesystem | `IN PROGRESS` | Ubuntu `24.04.5` base + `tb330fu-devd`/`zram`/`usb-ncm` overlay `VERIFIED` in `qemu-aarch64`; `systemd` terminal rootfs `NOT TESTED` |
-| **Phase D** | Initramfs & boot packaging | `VERIFIED` (host) | `boot/init`, static `busybox`, `stage1.sh`, `stage1.cpio.lz4` `VERIFIED`; `vendor_boot` v4 hardware repack `BLOCKED` |
-| **Phase E** | Kernel-to-userspace integration | `IN PROGRESS` | `tb330fu-devd` & `stage1` `switch_root` implemented; live `systemd` handoff `NOT TESTED` |
-| **Phase F** | Terminal-only QEMU boot | `VERIFIED` (QEMU) | `build/qemu-kernel/arch/arm64/boot/Image` (`5.1M`) + `stage1.cpio` + `ext4` rootfs `QEMU BOOT SUCCESSFUL` |
-| **Phase G** | Diagnostic & emergency recovery (`stage1`) | `VERIFIED` (QEMU) | Boot-stage tracking, rootfs validation, and `RECOVERY MODE` menu `VERIFIED` in QEMU |
-| **Phase H** | Failure injection & automated recovery tests | `VERIFIED` (QEMU) | `tests/qemu-boot-test.sh` passed all 5 scenarios (`ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED`) |
-| **Phase I** | Device-specific hardware integration | `NOT TESTED` | Storage/eMMC, MT6768, display, touch, Wi-Fi, USB, battery, audio, BT, GPU, suspend |
-| **Phase J** | Physical-device validation | `BLOCKED` | Requires `17.0.502_ST_261010` stock firmware backup + explicit user approval |
-| **Phase K** | Wayland & graphical environment | `PROPOSED` | Deferred until terminal-only OS is validated |
-| **Phase L** | Custom tablet interface & cyberdeck | `PROPOSED` | Deferred until Phase K |
+| **Stage 1** | Repository & storage audit | `VERIFIED` | Audited `3e3767f`, `.gitignore`, `firmware` symlink (`11G`, immutable) |
+| **Stage 2** | ARM64 Arch Linux ARM userspace | `IN PROGRESS` | ADR-0003 `PROPOSED`; Arch ARM `aarch64` rootfs builder next |
+| **Stage 3** | `systemd` as PID 1 (QEMU) | `NOT IMPLEMENTED` | Target: `systemd` PID 1 + `journald` + `logind` + `udevd` in QEMU |
+| **Stage 4** | Complete terminal environment | `IN PROGRESS` | BusyBox QEMU terminal `VERIFIED`; migrating main rootfs to Arch ARM `bash` + core CLI |
+| **Stage 5** | Pacman package management | `NOT IMPLEMENTED` | `pacman -S`/`-Syu`/`-Q` in QEMU + `IgnorePkg` kernel protection |
+| **Stage 6** | Networking & SSH (`usb0` / QEMU) | `IMPLEMENTED BUT NOT TESTED` | `tb330fu-usb-ncm` script written; OpenSSH + `systemd-networkd` pending |
+| **Stage 7** | Signed update system (`tb330fu-update`) | `NOT IMPLEMENTED` | Manifest, SHA-256 + signatures, category separation, rollback |
+| **Stage 8** | Stock firmware forensic analysis | `IN PROGRESS` | `110` files (`11.57 GB`) inventoried; `boot`/`vendor_boot`/`dtb` unpacked & `VERIFIED` |
+| **Stage 9** | Hardware research & compat matrix | `IN PROGRESS` | `panfrost.ko` `6.6.118` compile `VERIFIED`; `Module.symvers`/BTF & modules analysis next |
+| **Stage 10** | Hardware diagnostics (`tb330fu-hwtest`) | `NOT IMPLEMENTED` | Structured 17-subsystem diagnostic tool |
+| **Stage 11** | QEMU reliability & failure suite | `VERIFIED` (BusyBox `stage1`) | `tests/qemu-boot-test.sh` 5/5 scenarios `VERIFIED`; Arch `systemd` QEMU tests pending |
+| **Stage 12** | Dual-boot feasibility report | `IN PROGRESS` | `fstab.mt6768` confirms `11240000.mmc` SD; LK/`vendor_boot`/AVB/A-B report pending |
+| **Stage 13** | Optional graphical readiness | `PROPOSED` | Deferred until terminal-first Arch ARM OS is validated |
+| **Physical** | Tablet unlock / flash / hardware test | `BLOCKED` | Requires complete recovery verification & explicit user approval |

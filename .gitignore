@@ -19,9 +19,15 @@ upstream/
 *.AppImage
 
 # Stock firmware & proprietary vendor blobs (never commit)
+firmware
 firmware/
+firmware-analysis/extracted/
+firmware-analysis/working-copies/
+firmware-analysis/modified/
+firmware-analysis/generated/
 vendor-blobs/
 *.bin
 *.fw
 *.pem
 *.key
+.codegraph/
