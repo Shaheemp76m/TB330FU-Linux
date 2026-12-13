@@ -5,11 +5,11 @@ Status labels: `VERIFIED`, `IMPLEMENTED BUT NOT TESTED`, `PROPOSED`, `NOT IMPLEM
 | Stage | Milestone | Status | Evidence / Notes |
 |---|---|---|---|
 | **Stage 1** | Repository & storage audit | `VERIFIED` | Audited `3e3767f`, `.gitignore`, `firmware` symlink (`11G`, immutable) |
-| **Stage 2** | ARM64 Arch Linux ARM userspace | `IN PROGRESS` | ADR-0003 `PROPOSED`; Arch ARM `aarch64` rootfs builder next |
-| **Stage 3** | `systemd` as PID 1 (QEMU) | `NOT IMPLEMENTED` | Target: `systemd` PID 1 + `journald` + `logind` + `udevd` in QEMU |
-| **Stage 4** | Complete terminal environment | `IN PROGRESS` | BusyBox QEMU terminal `VERIFIED`; migrating main rootfs to Arch ARM `bash` + core CLI |
-| **Stage 5** | Pacman package management | `NOT IMPLEMENTED` | `pacman -S`/`-Syu`/`-Q` in QEMU + `IgnorePkg` kernel protection |
-| **Stage 6** | Networking & SSH (`usb0` / QEMU) | `IMPLEMENTED BUT NOT TESTED` | `tb330fu-usb-ncm` script written; OpenSSH + `systemd-networkd` pending |
+| **Stage 2** | ARM64 Arch Linux ARM userspace | `VERIFIED` (QEMU) | `scripts/build-archarm-rootfs.sh` -> `build/archarm-rootfs.ext4` (`ID=tb330fu-linux`, `aarch64`) |
+| **Stage 3** | `systemd` as PID 1 (QEMU) | `VERIFIED` (QEMU) | `tests/qemu-archarm-test.sh` passed: `systemd 262.2-1` PID 1 + `journald`/`udevd`/`logind`/`networkd`/`sshd`/`tb330fu-devd` all `active` |
+| **Stage 4** | Complete terminal environment | `VERIFIED` (QEMU) | `tb330fu` non-root `bash 5.3.20-1` login + `sudo` + interactive TTY (`scripts/qemu-interactive.sh`) |
+| **Stage 5** | Pacman package management | `VERIFIED` (QEMU offline) | `pacman 7.1.0.r9.g54d9411-4` (`pacman -Q` + `IgnorePkg = linux-aarch64 linux-aarch64-headers tb330fu-kernel` verified; online `-Sy` in QEMU not tested) |
+| **Stage 6** | Networking & SSH (`usb0` / QEMU) | `VERIFIED` (QEMU `eth0` & `sshd`) | `systemd-networkd` (`eth0 UP 10.0.2.15/24`) + `sshd` (`openssh 10.6p2-1`) `active` in QEMU; `tb330fu-usb-ncm` (`usb0`) `NOT TESTED ON PHYSICAL DEVICE` |
 | **Stage 7** | Signed update system (`tb330fu-update`) | `NOT IMPLEMENTED` | Manifest, SHA-256 + signatures, category separation, rollback |
 | **Stage 8** | Stock firmware forensic analysis | `VERIFIED` | `110` files, `422` `.ko`s (`0` CRC mismatches), `vendor_boot` v4, `*_dlkm`, DTB/DTBO, `26` FW blobs |
 | **Stage 9** | Hardware research & compat matrix | `VERIFIED` (host forensics & kernel ABI) | All subsystems mapped (`kernel/stock.config`, `nevedoma-zverushka`, `tb330fu-ubuntu`); `build/tb330fu-kernel/Image` (`6.6.118`) compiled with `0` CRC mismatches vs `boot.img` & `0` broken imports across `344` vendor `.ko`s (`NOT TESTED ON PHYSICAL DEVICE`) |

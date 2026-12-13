@@ -659,3 +659,17 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Files changed:** Created `kernel/patches/extract-cert-openssl-no-engine.patch`; updated `scripts/build-tb330fu-kernel.sh`, `docs/kernel-abi-compatibility.md`, `docs/kernel-build-strategy.md`, `firmware-analysis/reports/kernel-version-compatibility.md`, `ROADMAP.md`, `docs/journal.md`.
 - **Remaining uncertainties:** `NOT TESTED ON PHYSICAL DEVICE` — runtime `modprobe`, `kCFI` indirect-call hashes, `boot`/`vendor_boot` v4 packing, and real MediaTek hardware probe remain unverified until stock firmware recovery is secured and device testing is approved.
 - **Next logical task:** Stage 2 / Stage 3 — build the minimal Arch Linux ARM (`aarch64`) `systemd` PID 1 rootfs and validate it in QEMU (`tests/qemu-boot-test.sh`).
+
+### `2026-12-14 00:48 +05:30` — Stage 2 & Stage 3 Re-Verification (`Arch Linux ARM` + `systemd` PID 1 in QEMU) & Roadmap Sync (`VERIFIED`)
+- **Objective:** Independently re-verify Stage 2 (Arch Linux ARM `aarch64` rootfs) and Stage 3 (`systemd` as PID 1 in QEMU) via `tests/qemu-archarm-test.sh`, and synchronize `ROADMAP.md` with observed evidence.
+- **Command executed:** `./tests/qemu-archarm-test.sh` (`task-1660`, booted `build/qemu-kernel/arch/arm64/boot/Image` + `build/boot/stage1.cpio` + disposable copy of `build/archarm-rootfs.ext4`).
+- **Observed results (`ARCH_ARM_SYSTEMD_QEMU_TEST: VERIFIED`):**
+  - `/etc/os-release` identity: `ID=tb330fu-linux`.
+  - PID 1: `systemd 262.2-1`.
+  - Active services (`systemctl is-active`): `systemd-journald`, `systemd-udevd`, `systemd-logind`, `systemd-networkd`, `sshd`, `tb330fu-devd` — all `active`.
+  - Non-root user `tb330fu` login + `sudo id` -> `uid=0(root) gid=0(root) groups=0(root)`.
+  - `pacman -Q systemd pacman bash openssh` -> `systemd 262.2-1`, `pacman 7.1.0.r9.g54d9411-4`, `bash 5.3.20-1`, `openssh 10.6p2-1`; `IgnorePkg = linux-aarch64 linux-aarch64-headers tb330fu-kernel`.
+  - Network (`ip -brief addr show`): `eth0 UP 10.0.2.15/24`.
+- **Files changed:** Updated `ROADMAP.md` (Stages 2–6 status) and `docs/journal.md`.
+- **Remaining risks/notes:** All results above are on QEMU `virt` (`NOT TESTED ON PHYSICAL DEVICE`). Online `pacman -Syu` inside QEMU was not exercised in this automated test.
+- **Next logical task:** Stage 7 (`tb330fu-update` signed update system), Stage 10 (`tb330fu-hwtest`), or Android `boot.img` / `vendor_boot.img` v4 packaging & offline validation for `build/tb330fu-kernel/arch/arm64/boot/Image`.
