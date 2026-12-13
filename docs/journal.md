@@ -595,3 +595,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Files changed:** `firmware-analysis/reports/kernel-analysis.md`, `docs/journal.md`.
 - **Results:** Verified `vermagic: 6.6.118-android15-8-g0393b5aebcd1-4k SMP preempt mod_unload modversions aarch64` and cataloged early-boot MediaTek modules (`mtk-mmc.ko`, `mediatek-drm.ko`, `musb_hdrc.ko`, `clk-mt6768.ko`, `pinctrl-mt6768.ko`, `mtk-pmic-wrap.ko`, `mt6358_battery.ko`, `mt6370-charger.ko`).
 - **Next action:** Commit `firmware-analysis/reports/kernel-analysis.md`, then inspect `vendor_dlkm.img` (EROFS) and `vendor_boot/dtb` (`MT6768`).
+
+### `2026-12-13 17:00 +05:30` — Updated `scripts/qemu-interactive.sh` for Arch Linux ARM (`systemd` PID 1)
+- **Objective:** Update interactive QEMU launcher to boot `build/archarm-rootfs.ext4` with `systemd` PID 1, `virtio-net`, and host SSH forwarding (`127.0.0.1:22222`).
+- **Files changed:** `scripts/qemu-interactive.sh`, `docs/journal.md`.
+- **Verification:** `bash -n scripts/qemu-interactive.sh` passed.
