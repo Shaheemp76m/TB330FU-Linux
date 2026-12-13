@@ -689,3 +689,16 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `./scripts/pack-tb330fu-boot.sh` & `./tests/validate-tb330fu-boot.sh` -> `build/tb330fu-boot/boot.img` (`14,819,328` bytes, `ANDROID!` v4, `ramdisk size: 0`, unpacked `Image` SHA-256 `d0d372f3243a7e90b1226760a33026bb1f02afc1d23540a11ffb6b7e7495dd23` matches `build/tb330fu-kernel/arch/arm64/boot/Image`) -> `TB330FU_BOOT_PACK: VERIFIED`, `TB330FU_BOOT_VALIDATE: VERIFIED`.
 - **Safety:** Host-only artifacts in `build/tb330fu-boot/` and `build/tests/`; `firmware/` and physical tablet completely untouched (`NOT TESTED ON PHYSICAL DEVICE`).
 - **Next logical task:** Integrate `tb330fu-update` / `tb330fu-hwtest` into a fresh `build/archarm-rootfs.ext4` when ready, or research `vendor_boot` v4 `vendor_ramdisk02` (`init_boot`) packaging offline.
+
+### `2026-12-14 01:12 +05:30` — Stage 11A/B/C/H: Upgraded `stage1.sh` Initramfs, Failure Classification & Recovery Suites (`VERIFIED IN QEMU`)
+- **Objective:** Upgrade `boot/stage1.sh` with ordered Stage 11 boot markers, `devtmpfs` mount (with `tmpfs` fallback), `UUID=`/`PARTUUID=`/`LABEL=` root resolution, explicit failure codes (`ERR_*`), ELF dynamic linker validation, `/run/tb330fu-boot.log` handoff, and 8-action Emergency Recovery; validate in QEMU.
+- **Files created/modified:**
+  - Modified `boot/stage1.sh`, `tests/qemu-boot-test.sh`.
+  - Created `tests/test-initramfs.sh`, `tests/test-recovery.sh`.
+- **Verification results:**
+  - `./scripts/pack-stage1-ramdisk.sh` -> `STAGE1_RAMDISK_VALIDATION: VERIFIED` (`2.8M` `.cpio`, `1.7M` `.cpio.lz4`).
+  - `./tests/qemu-boot-test.sh` -> `ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED` (5/5 scenarios: normal boot + non-root login + TTY job control, `ERR_NO_STORAGE`, `ERR_MISSING_INIT`, `ERR_CORRUPT_FS`, interactive emergency shell).
+  - `./tests/test-initramfs.sh` -> `TEST_INITRAMFS_SUITE: VERIFIED` (`root=UUID=...` + `/run/tb330fu-boot.log` handoff, `root=LABEL=...`, wrong UUID `ERR_ROOT_NOT_FOUND`).
+  - `./tests/test-recovery.sh` -> `TEST_RECOVERY_SUITE: VERIFIED` (`ERR_UNSUPPORTED_FS`, `ERR_INVALID_ROOT_META`, `ERR_MISSING_SHLIB`, interactive poweroff).
+- **Safety:** Host/QEMU `virt` verification only (`NOT TESTED ON PHYSICAL DEVICE`).
+- **Next action:** Batch 2 — upgrade `tb330fu-hwtest` (Stage 11F evidence-based status categories) and `tests/test-update-recovery.sh` + `tests/test-firstboot.sh` (Stage 11G/H).

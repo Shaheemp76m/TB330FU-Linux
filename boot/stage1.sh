@@ -1,9 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# TB330FU-Linux stage1: diagnostic & failure-resilient early-boot script.
-# Tracks observable boot stages, validates rootfs before switch_root, and
-# enters TB330FU-Linux RECOVERY MODE on any discovery/mount/validation failure.
+# TB330FU-Linux stage1: diagnostic & failure-resilient early-boot script (Stage 11).
+# Tracks ordered boot stages, supports /dev/*, UUID=, PARTUUID=, LABEL= root selection,
+# validates ext4 + /sbin/init + dynamic linker before switch_root, hands off boot log
+# to /newroot/run/tb330fu-boot.log, and enters non-destructive Emergency Recovery on failure.
 
 PATH=/bin:/sbin
 export PATH
@@ -17,8 +18,12 @@ MODULES_LIST="${MODULES_LIST:-$MODULE_DIR/modules.load}"
 SYSFS_ROOT="${SYSFS_ROOT:-/sys}"
 DEV_ROOT="${DEV_ROOT:-/dev}"
 MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-10}"
+INITRAMFS_VERSION="tb330fu-stage1-11.0"
 
-LAST_STAGE="04_KERNEL_HANDOFF"
+BOOT_LOG="/dev/.tb330fu-boot.log"
+BOOT_ID=""
+LAST_STAGE="01_KERNEL_STARTED"
+ERR_CODE="NONE"
 DIAG_INITRAMFS="FAIL"
 DIAG_STORAGE="FAIL"
 DIAG_ROOTFS="FAIL"
@@ -29,8 +34,14 @@ bb() {
 	/bin/busybox "$@"
 }
 
+log_boot() {
+	[ -w "$BOOT_LOG" ] || [ -d "$DEV_ROOT" ] || return 0
+	echo "$*" >> "$BOOT_LOG" 2>/dev/null || true
+}
+
 kmsg() {
 	echo "TB330FU STAGE1: $*" > "$DEV_ROOT/kmsg" 2>/dev/null || true
+	log_boot "STAGE1: $*"
 }
 
 con() {
@@ -54,87 +65,21 @@ cmdline_param() {
 	return 1
 }
 
-recovery_mode() {
-	reason="$1"
-	kmsg "RECOVERY MODE: stage=$LAST_STAGE reason=$reason"
-	con ""
-	con "========================================"
-	con "TB330FU-Linux — RECOVERY MODE"
-	con "========================================"
-	con "BOOT FAILED"
-	con ""
-	con "Last successful stage: $LAST_STAGE"
-	con "Failure: $reason"
-	con ""
-	con "Diagnostics:"
-	con "  [ OK ] Kernel started"
-	con "  [ $DIAG_INITRAMFS ] Initramfs started"
-	con "  [ $DIAG_STORAGE ] Storage controller / device detected"
-	con "  [ $DIAG_ROOTFS ] Expected root filesystem found"
-	con "  [ $DIAG_MOUNT ] Root filesystem mounted"
-	con "  [ $DIAG_INIT ] /sbin/init validated"
-	con ""
-
-	if [ "$(cmdline_param tb330fu.test_noninteractive || true)" = "1" ]; then
-		con "Non-interactive test mode: halting cleanly."
-		while :; do bb sleep 60; done
-	fi
-
-	while :; do
-		con "Available actions:"
-		con "  1. Open emergency shell"
-		con "  2. Inspect block devices"
-		con "  3. Inspect filesystem information"
-		con "  4. View kernel logs (last 30 lines)"
-		con "  5. Inspect boot configuration (/proc/cmdline)"
-		con "  6. Reboot"
-		printf "Select [1-6]: " > "$DEV_ROOT/console" 2>/dev/null || printf "Select [1-6]: "
-		read -r choice < "$DEV_ROOT/console" 2>/dev/null || choice="1"
-		case "$choice" in
-			1)
-				con "Starting BusyBox emergency shell (type 'exit' to return to menu)..."
-				/bin/busybox setsid /bin/busybox cttyhack /bin/busybox sh < "$DEV_ROOT/console" > "$DEV_ROOT/console" 2>&1 || true
-				;;
-			2)
-				bb cat /proc/partitions > "$DEV_ROOT/console" 2>&1 || true
-				bb ls -l "$DEV_ROOT"/vd* "$DEV_ROOT"/mmcblk* 2>/dev/null > "$DEV_ROOT/console" || true
-				;;
-			3)
-				bb mount > "$DEV_ROOT/console" 2>&1 || true
-				bb df -h > "$DEV_ROOT/console" 2>&1 || true
-				;;
-			4)
-				bb dmesg | bb tail -n 30 > "$DEV_ROOT/console" 2>&1 || true
-				;;
-			5)
-				bb cat /proc/cmdline > "$DEV_ROOT/console" 2>&1 || true
-				;;
-			6)
-				con "Rebooting..."
-				bb reboot -f
-				;;
-			*)
-				con "Invalid selection."
-				;;
-		esac
-	done
-}
-
 make_static_nodes() {
 	bb mkdir -p "$DEV_ROOT" "$DEV_ROOT/pts"
-	# CRITICAL: Create /dev/null FIRST with NO 2>/dev/null redirection.
+	# Create /dev/null FIRST with NO 2>/dev/null redirection.
 	bb rm -f "$DEV_ROOT/null"
 	bb mknod "$DEV_ROOT/null" c 1 3 || true
 	bb chmod 666 "$DEV_ROOT/null" || true
 
-	bb mknod "$DEV_ROOT/kmsg"    c 1 11 2>/dev/null || true
-	bb mknod "$DEV_ROOT/console" c 5 1  2>/dev/null || true
-	bb mknod "$DEV_ROOT/tty"     c 5 0  2>/dev/null || true
-	bb mknod "$DEV_ROOT/ttyAMA0" c 204 64 2>/dev/null || true
-	bb mknod "$DEV_ROOT/ptmx"    c 5 2  2>/dev/null || true
-	bb mknod "$DEV_ROOT/zero"    c 1 5  2>/dev/null || true
-	bb mknod "$DEV_ROOT/random"  c 1 8  2>/dev/null || true
-	bb mknod "$DEV_ROOT/urandom" c 1 9  2>/dev/null || true
+	[ -c "$DEV_ROOT/kmsg" ]    || bb mknod "$DEV_ROOT/kmsg"    c 1 11 2>/dev/null || true
+	[ -c "$DEV_ROOT/console" ] || bb mknod "$DEV_ROOT/console" c 5 1  2>/dev/null || true
+	[ -c "$DEV_ROOT/tty" ]     || bb mknod "$DEV_ROOT/tty"     c 5 0  2>/dev/null || true
+	[ -c "$DEV_ROOT/ttyAMA0" ] || bb mknod "$DEV_ROOT/ttyAMA0" c 204 64 2>/dev/null || true
+	[ -c "$DEV_ROOT/ptmx" ]    || bb mknod "$DEV_ROOT/ptmx"    c 5 2  2>/dev/null || true
+	[ -c "$DEV_ROOT/zero" ]    || bb mknod "$DEV_ROOT/zero"    c 1 5  2>/dev/null || true
+	[ -c "$DEV_ROOT/random" ]  || bb mknod "$DEV_ROOT/random"  c 1 8  2>/dev/null || true
+	[ -c "$DEV_ROOT/urandom" ] || bb mknod "$DEV_ROOT/urandom" c 1 9  2>/dev/null || true
 
 	bb chmod 600 "$DEV_ROOT/kmsg" "$DEV_ROOT/console" 2>/dev/null || true
 	bb chmod 666 "$DEV_ROOT/tty" "$DEV_ROOT/ttyAMA0" "$DEV_ROOT/ptmx" "$DEV_ROOT/zero" \
@@ -145,9 +90,16 @@ mount_early() {
 	bb mkdir -p /proc "$SYSFS_ROOT" "$DEV_ROOT" "$DEV_ROOT/pts" /newroot
 	bb mount -t proc proc /proc || return 1
 	bb mount -t sysfs sysfs "$SYSFS_ROOT" || return 1
-	bb mount -t tmpfs -o mode=0755,nosuid tmpfs "$DEV_ROOT" || return 1
+	if ! bb mount -t devtmpfs -o mode=0755,nosuid devtmpfs "$DEV_ROOT" 2>/dev/null; then
+		bb mount -t tmpfs -o mode=0755,nosuid tmpfs "$DEV_ROOT" || return 1
+	fi
 	make_static_nodes || return 1
 	bb mount -t devpts -o mode=0620,ptmxmode=0666 devpts "$DEV_ROOT/pts" || return 1
+	BOOT_ID="$(bb cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo 'unknown')"
+	: > "$BOOT_LOG" 2>/dev/null || true
+	log_boot "BOOT_ID=$BOOT_ID"
+	log_boot "KERNEL=$(bb uname -r 2>/dev/null || echo 'unknown')"
+	log_boot "INITRAMFS=$INITRAMFS_VERSION"
 }
 
 module_loaded() {
@@ -168,18 +120,51 @@ load_early_modules() {
 	done < "$MODULES_LIST"
 }
 
-find_sysfs_block_node() {
-	target_name="$1"
-	for dev_file in "$SYSFS_ROOT"/class/block/"$target_name"/dev; do
+populate_block_nodes() {
+	for dev_file in "$SYSFS_ROOT"/class/block/*/dev; do
 		[ -r "$dev_file" ] || continue
+		bname="$(bb basename "$(bb dirname "$dev_file")")"
 		maj_min="$(bb cat "$dev_file" 2>/dev/null)"
 		maj="${maj_min%:*}"
 		min="${maj_min#*:}"
-		if [ -n "$maj" ] && [ -n "$min" ]; then
-			[ -b "$DEV_ROOT/$target_name" ] || bb mknod "$DEV_ROOT/$target_name" b "$maj" "$min"
+		if [ -n "$maj" ] && [ -n "$min" ] && [ ! -b "$DEV_ROOT/$bname" ]; then
+			bb mknod "$DEV_ROOT/$bname" b "$maj" "$min" 2>/dev/null || true
+		fi
+	done
+}
+
+find_sysfs_block_node() {
+	target_name="$1"
+	count=0
+	while [ "$count" -lt "$MMC_DISCOVERY_TIMEOUT" ]; do
+		populate_block_nodes
+		if [ -b "$DEV_ROOT/$target_name" ]; then
 			echo "$DEV_ROOT/$target_name"
 			return 0
 		fi
+		count=$((count + 1))
+		bb sleep 1
+	done
+	return 1
+}
+
+find_by_blkid_tag() {
+	spec="$1"
+	count=0
+	while [ "$count" -lt "$MMC_DISCOVERY_TIMEOUT" ]; do
+		populate_block_nodes
+		for devnode in "$DEV_ROOT"/vd* "$DEV_ROOT"/mmcblk* "$DEV_ROOT"/sd*; do
+			[ -b "$devnode" ] || continue
+			info="$(bb blkid "$devnode" 2>/dev/null || true)"
+			case "$info" in
+				*"$spec"*)
+					echo "$devnode"
+					return 0
+					;;
+			esac
+		done
+		count=$((count + 1))
+		bb sleep 1
 	done
 	return 1
 }
@@ -207,35 +192,144 @@ find_controller_part_node() {
 	return 1
 }
 
+recovery_mode() {
+	ERR_CODE="$1"
+	reason="$2"
+	kmsg "RECOVERY MODE: err=$ERR_CODE stage=$LAST_STAGE reason=$reason"
+	log_boot "RECOVERY_STATUS=FAILED"
+	log_boot "ERR_CODE=$ERR_CODE"
+	log_boot "REASON=$reason"
+	con ""
+	con "========================================"
+	con "TB330FU-Linux — Emergency Recovery"
+	con "========================================"
+	con "BOOT FAILED [$ERR_CODE]"
+	con ""
+	con "Last successful stage: $LAST_STAGE"
+	con "Failure: $reason"
+	con ""
+	con "Diagnostics:"
+	con "  [ OK ] Kernel started"
+	con "  [ $DIAG_INITRAMFS ] Initramfs started"
+	con "  [ $DIAG_STORAGE ] Storage controller / device detected"
+	con "  [ $DIAG_ROOTFS ] Expected root filesystem found"
+	con "  [ $DIAG_MOUNT ] Root filesystem mounted"
+	con "  [ $DIAG_INIT ] /sbin/init & runtime validated"
+	con ""
+	con "Detected block devices:"
+	bb cat /proc/partitions 2>/dev/null | while IFS= read -r pl; do con "  $pl"; done
+	con ""
+
+	if [ "$(cmdline_param tb330fu.test_noninteractive || true)" = "1" ]; then
+		con "Non-interactive test mode: halting cleanly."
+		while :; do bb sleep 60; done
+	fi
+
+	while :; do
+		con "Available actions:"
+		con "  1. Open emergency shell"
+		con "  2. Display storage devices & blkid"
+		con "  3. Inspect filesystem metadata & mounts"
+		con "  4. View kernel logs (last 30 lines)"
+		con "  5. Inspect boot configuration & stage1 log"
+		con "  6. Rescan storage devices & retry boot"
+		con "  7. Reboot"
+		con "  8. Power off"
+		printf "Select [1-8]: " > "$DEV_ROOT/console" 2>/dev/null || printf "Select [1-8]: "
+		read -r choice < "$DEV_ROOT/console" 2>/dev/null || choice="1"
+		case "$choice" in
+			1)
+				con "Starting BusyBox emergency shell (type 'exit' to return to menu)..."
+				/bin/busybox setsid /bin/busybox cttyhack /bin/busybox sh < "$DEV_ROOT/console" > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			2)
+				populate_block_nodes
+				bb cat /proc/partitions > "$DEV_ROOT/console" 2>&1 || true
+				bb blkid > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			3)
+				bb mount > "$DEV_ROOT/console" 2>&1 || true
+				bb df -h > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			4)
+				bb dmesg | bb tail -n 30 > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			5)
+				con "--- /proc/cmdline ---"
+				bb cat /proc/cmdline > "$DEV_ROOT/console" 2>&1 || true
+				con "--- stage1 boot log ---"
+				bb cat "$BOOT_LOG" > "$DEV_ROOT/console" 2>&1 || true
+				;;
+			6)
+				con "Rescanning storage and retrying root discovery..."
+				return 1
+				;;
+			7)
+				con "Rebooting..."
+				bb reboot -f
+				;;
+			8)
+				con "Powering off..."
+				bb poweroff -f
+				;;
+			*)
+				con "Invalid selection."
+				;;
+		esac
+	done
+}
+
 validate_and_mount_root() {
 	blk_dev="$1"
-	[ -b "$blk_dev" ] || { kmsg "not a block device: $blk_dev"; return 1; }
+	[ -b "$blk_dev" ] || { ERR_CODE="ERR_ROOT_NOT_FOUND"; kmsg "not a block device: $blk_dev"; return 1; }
 	DIAG_ROOTFS="OK"
-	set_stage "07_ROOT_DETECTED"
+	set_stage "06_ROOT_DETECTED"
 
-	bb mount -t ext4 -o rw,noatime "$blk_dev" /newroot 2>"$DEV_ROOT/kmsg" || return 1
+	fs_info="$(bb blkid "$blk_dev" 2>/dev/null || true)"
+	case "$fs_info" in
+		*TYPE=\"ext4\"*) ;;
+		*TYPE=*)
+			ERR_CODE="ERR_UNSUPPORTED_FS"
+			kmsg "unsupported filesystem on $blk_dev: $fs_info"
+			return 1
+			;;
+	esac
+
+	if ! bb mount -t ext4 -o rw,noatime "$blk_dev" /newroot 2>"$DEV_ROOT/kmsg"; then
+		if [ -n "$fs_info" ]; then
+			ERR_CODE="ERR_MOUNT_FAILED"
+		else
+			ERR_CODE="ERR_CORRUPT_FS"
+		fi
+		return 1
+	fi
 	DIAG_MOUNT="OK"
-	set_stage "09_ROOT_MOUNTED"
+	set_stage "07_ROOT_MOUNTED"
 
 	for d in etc bin proc sys dev; do
 		[ -d "/newroot/$d" ] || {
+			ERR_CODE="ERR_INVALID_ROOT_META"
 			kmsg "missing essential directory /$d on $blk_dev"
 			bb umount /newroot 2>/dev/null || true
 			return 1
 		}
 	done
 
-	if [ ! -x /newroot/sbin/init ]; then
-		init_target="$(bb readlink /newroot/sbin/init 2>/dev/null || true)"
+	init_bin="/newroot/sbin/init"
+	if [ ! -x "$init_bin" ]; then
+		init_target="$(bb readlink "$init_bin" 2>/dev/null || true)"
 		case "$init_target" in
 			/*)
 				if [ ! -x "/newroot$init_target" ]; then
+					ERR_CODE="ERR_MISSING_INIT"
 					kmsg "missing executable /sbin/init ($init_target) on $blk_dev"
 					bb umount /newroot 2>/dev/null || true
 					return 1
 				fi
+				init_bin="/newroot$init_target"
 				;;
 			*)
+				ERR_CODE="ERR_MISSING_INIT"
 				kmsg "missing executable /sbin/init on $blk_dev"
 				bb umount /newroot 2>/dev/null || true
 				return 1
@@ -243,57 +337,104 @@ validate_and_mount_root() {
 		esac
 	fi
 
+	# Check ELF dynamic linker if /sbin/init is dynamically linked (Arch systemd)
+	if bb grep -q "/lib/ld-linux-aarch64.so.1" "$init_bin" 2>/dev/null; then
+		if [ ! -e /newroot/lib/ld-linux-aarch64.so.1 ] && [ ! -e /newroot/usr/lib/ld-linux-aarch64.so.1 ]; then
+			ERR_CODE="ERR_MISSING_SHLIB"
+			kmsg "missing dynamic linker ld-linux-aarch64.so.1 for $init_bin"
+			bb umount /newroot 2>/dev/null || true
+			return 1
+		fi
+	fi
+
 	DIAG_INIT="OK"
 	set_stage "08_ROOT_VALIDATED"
 	return 0
 }
 
-main() {
-	mount_early || recovery_mode "Early filesystem mount (/proc,/sys,/dev) failed"
-	DIAG_INITRAMFS="OK"
-	set_stage "05_INITRAMFS_START"
-
-	load_early_modules || recovery_mode "Early kernel module loading failed"
-
+attempt_boot() {
 	root_override="$(cmdline_param root || true)"
 	root_dev=""
+	log_boot "ROOT_SPEC=${root_override:-auto}"
 
 	if [ -n "$root_override" ]; then
-		blk_name="${root_override#/dev/}"
-		if blk="$(find_sysfs_block_node "$blk_name")"; then
-			DIAG_STORAGE="OK"
-			set_stage "06_STORAGE_DISCOVERY"
-			root_dev="$blk"
-		else
-			recovery_mode "Configured root device '$root_override' not found"
-		fi
+		case "$root_override" in
+			UUID=*|PARTUUID=*|LABEL=*)
+				key="${root_override%%=*}"
+				val="${root_override#*=}"
+				if blk="$(find_by_blkid_tag "${key}=\"${val}\"")"; then
+					DIAG_STORAGE="OK"
+					set_stage "05_STORAGE_DISCOVERY"
+					root_dev="$blk"
+				else
+					recovery_mode "ERR_ROOT_NOT_FOUND" "Root specification '$root_override' not found" || return 1
+				fi
+				;;
+			*)
+				blk_name="${root_override#/dev/}"
+				if blk="$(find_sysfs_block_node "$blk_name")"; then
+					DIAG_STORAGE="OK"
+					set_stage "05_STORAGE_DISCOVERY"
+					root_dev="$blk"
+				else
+					populate_block_nodes
+					if [ -z "$(bb ls "$DEV_ROOT"/vd* "$DEV_ROOT"/mmcblk* "$DEV_ROOT"/sd* 2>/dev/null || true)" ]; then
+						recovery_mode "ERR_NO_STORAGE" "No block storage devices detected (looking for $root_override)" || return 1
+					else
+						recovery_mode "ERR_ROOT_NOT_FOUND" "Configured root device '$root_override' not found" || return 1
+					fi
+				fi
+				;;
+		esac
 	else
 		if blk="$(find_controller_part_node "$INTERNAL_MMC_CONTROLLER" "$INTERNAL_ROOT_PART")"; then
 			DIAG_STORAGE="OK"
-			set_stage "06_STORAGE_DISCOVERY"
+			set_stage "05_STORAGE_DISCOVERY"
 			root_dev="$blk"
 		elif blk="$(find_controller_part_node "$SD_MMC_CONTROLLER" "$SD_ROOT_PART")"; then
 			DIAG_STORAGE="OK"
-			set_stage "06_STORAGE_DISCOVERY"
+			set_stage "05_STORAGE_DISCOVERY"
 			root_dev="$blk"
 		else
-			recovery_mode "No internal eMMC or SD storage controller/partition found"
+			recovery_mode "ERR_NO_STORAGE" "No internal eMMC or SD storage controller/partition found" || return 1
 		fi
 	fi
 
-	validate_and_mount_root "$root_dev" || recovery_mode "Root filesystem mount or validation failed on $root_dev"
+	log_boot "ROOT_DEV=$root_dev"
+	if ! validate_and_mount_root "$root_dev"; then
+		recovery_mode "${ERR_CODE:-ERR_MOUNT_FAILED}" "Root filesystem mount or validation failed on $root_dev" || return 1
+	fi
 
-	set_stage "10_SWITCH_ROOT"
+	set_stage "09_SWITCH_ROOT"
+	log_boot "RECOVERY_STATUS=NONE"
+	if [ -d /newroot/run ] || bb mkdir -p /newroot/run 2>/dev/null; then
+		bb cp "$BOOT_LOG" /newroot/run/tb330fu-boot.log 2>/dev/null || true
+	fi
 	con "[ OK ] Initramfs started"
 	con "[ OK ] Root filesystem mounted ($root_dev)"
 	con "[ OK ] Switching to /sbin/init"
 
-	bb mount --move "$DEV_ROOT" /newroot/dev || recovery_mode "Failed to move /dev"
-	bb mount --move "$SYSFS_ROOT" /newroot/sys || recovery_mode "Failed to move /sys"
-	bb mount --move /proc /newroot/proc || recovery_mode "Failed to move /proc"
+	bb mount --move "$DEV_ROOT" /newroot/dev || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /dev" || return 1; }
+	bb mount --move "$SYSFS_ROOT" /newroot/sys || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /sys" || return 1; }
+	bb mount --move /proc /newroot/proc || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /proc" || return 1; }
 
 	exec /bin/busybox switch_root /newroot /sbin/init
-	recovery_mode "switch_root to /sbin/init failed"
+	recovery_mode "ERR_SWITCH_ROOT_FAILED" "switch_root to /sbin/init failed" || return 1
+}
+
+main() {
+	mount_early || recovery_mode "ERR_EARLY_MOUNT" "Early filesystem mount (/proc,/sys,/dev) failed"
+	DIAG_INITRAMFS="OK"
+	set_stage "02_INITRAMFS_STARTED"
+	set_stage "03_EARLY_INIT"
+
+	load_early_modules || recovery_mode "ERR_MODULE_LOAD" "Early kernel module loading failed"
+	set_stage "04_HARDWARE_DISCOVERY"
+
+	while :; do
+		attempt_boot || continue
+		break
+	done
 }
 
 main "$@"
