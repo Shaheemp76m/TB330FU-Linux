@@ -600,3 +600,15 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Objective:** Update interactive QEMU launcher to boot `build/archarm-rootfs.ext4` with `systemd` PID 1, `virtio-net`, and host SSH forwarding (`127.0.0.1:22222`).
 - **Files changed:** `scripts/qemu-interactive.sh`, `docs/journal.md`.
 - **Verification:** `bash -n scripts/qemu-interactive.sh` passed.
+
+### `2026-12-13 17:22 +05:30` — Stage 8B Priorities 1–4 Complete (`422` Modules, Kernel Version Discrepancy, `vendor_boot` v4, `vendor_dlkm`)
+- **Objective:** Verify prior Stage 8b results, resolve `g0393b5aebcd1` vs `gf9c84f40b6ba-ab14657223` discrepancy, unpack `vendor_dlkm`/`system_dlkm`/`odm_dlkm`, analyze all `422` stock `.ko` modules, and document `vendor_boot` v4 + `*_dlkm`.
+- **Files changed:** Created `scripts/analyze-firmware-modules.py`, `firmware-analysis/inventory/{kernel-modules.json,kernel-modules.csv}`, `firmware-analysis/reports/{kernel-version-compatibility.md,kernel-modules-full-analysis.md,kernel-module-dependencies.md,vendor-boot-v4-deep-analysis.md,vendor-dlkm-analysis.md}`; updated `docs/journal.md`.
+- **Key verified findings:**
+  - `boot-debug.img` (`6.6.118-android15-8-g0393b5aebcd1-4k`) matches all `171` `vendor_ramdisk00` + `173` `vendor_dlkm` modules (`vermagic` & `build.prop`), while `boot.img` + `system_dlkm.img` (`78` signed `.ko`s) carry Google's certified GKI `ab14657223`.
+  - Recovered `Module.symvers` (`8,961` exports in `boot.img`, `16,163` in `boot-debug.img`) -> **`0` CRC mismatches** across `8,828` common symbols and **`0` unresolved/mismatched symbols** across all `344` vendor `.ko` modules!
+  - `upstream/kernel-common/kernel/module/version.c:79-88` (`same_magic`) skips `UTS_RELEASE` whenever `CONFIG_MODVERSIONS=y` CRCs exist.
+  - `kernel/stock.config` is an exact byte match to `boot.img` `IKCONFIG`.
+  - Shallow-cloned `upstream/nevedoma-zverushka` and `upstream/tb330fu-ubuntu` for cross-reference.
+- **Safety:** Original `firmware/` symlink untouched; all work performed on SHA-256-verified copies.
+- **Next action:** Commit Priorities 1–4 reports/inventories, then complete Priorities 5–9 reports (DTB/DTBO, firmware blobs, Android init, Arch Linux ARM mapping, Kconfig diff, and dual-boot feasibility).
