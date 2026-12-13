@@ -11,7 +11,7 @@ KOUT="$ROOT_DIR/build/tb330fu-kernel"
 CLANG_BIN="$ROOT_DIR/toolchains/clang-r510928/bin"
 BASE_CFG="$ROOT_DIR/kernel/stock.config"
 FRAG="$ROOT_DIR/kernel/tb330fu-arch.fragment"
-PATCH="$ROOT_DIR/kernel/patches/libbpf-const-correctness.patch"
+PATCH_DIR="$ROOT_DIR/kernel/patches"
 TARGET_RELEASE="6.6.118-android15-8-g0393b5aebcd1-4k"
 
 for cmd in make python3 pahole flex bison bc diff; do
@@ -22,11 +22,27 @@ done
 [ -f "$BASE_CFG" ] || { echo "ERROR: missing $BASE_CFG" >&2; exit 1; }
 [ -f "$FRAG" ] || { echo "ERROR: missing $FRAG" >&2; exit 1; }
 
-if git -C "$KSRC" apply --check "$PATCH" 2>/dev/null; then
-  git -C "$KSRC" apply "$PATCH"
-fi
+for PATCH in "$PATCH_DIR"/*.patch; do
+  [ -f "$PATCH" ] || continue
+  if git -C "$KSRC" apply --check "$PATCH" 2>/dev/null; then
+    echo "Applying patch: $(basename "$PATCH")"
+    git -C "$KSRC" apply "$PATCH"
+  elif git -C "$KSRC" apply --reverse --check "$PATCH" 2>/dev/null; then
+    echo "Patch already applied: $(basename "$PATCH")"
+  else
+    echo "ERROR: patch failed to apply cleanly and is not already applied: $PATCH" >&2
+    exit 1
+  fi
+done
 
 mkdir -p "$KOUT"
+export PATH="$CLANG_BIN:$PATH"
+export ARCH=arm64
+export LLVM=1
+export LLVM_IAS=1
+export LOCALVERSION=""
+export KBUILD_BUILD_TIMESTAMP="Thu Jan  1 00:00:00 UTC 1970"
+
 cp "$BASE_CFG" "$KOUT/.config.base"
 python3 - "$KOUT/.config.base" "$TARGET_RELEASE" <<'PY'
 import sys
@@ -39,19 +55,13 @@ s = s.replace("CONFIG_LOCALVERSION_AUTO=y", "# CONFIG_LOCALVERSION_AUTO is not s
 open(p, "w").write(s)
 PY
 
-cp "$KOUT/.config.base" "$KOUT/.config"
+if [ ! -f "$KOUT/.config" ] || [ "$BASE_CFG" -nt "$KOUT/.config" ] || [ "$FRAG" -nt "$KOUT/.config" ]; then
+  cp "$KOUT/.config.base" "$KOUT/.config"
+  "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "$FRAG"
+  make -C "$KSRC" O="$KOUT" olddefconfig
+  diff -u "$KOUT/.config.base" "$KOUT/.config" > "$KOUT/config.delta" || true
+fi
 
-export PATH="$CLANG_BIN:$PATH"
-export ARCH=arm64
-export LLVM=1
-export LLVM_IAS=1
-export LOCALVERSION=""
-export KBUILD_BUILD_TIMESTAMP="Thu Jan  1 00:00:00 UTC 1970"
-
-"$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "$FRAG"
-make -C "$KSRC" O="$KOUT" olddefconfig
-
-diff -u "$KOUT/.config.base" "$KOUT/.config" > "$KOUT/config.delta" || true
 echo "=== Verified Kconfig delta lines vs kernel/stock.config ==="
 grep -E '^[+-]CONFIG_|^[+-]# CONFIG_' "$KOUT/config.delta" || true
 

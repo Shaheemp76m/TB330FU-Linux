@@ -632,3 +632,30 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `./scripts/build-tb330fu-kernel.sh --prepare-only` -> `Prepared kernelrelease: 6.6.118-android15-8-g0393b5aebcd1-4k`, `TB330FU_KERNEL_PREPARE: VERIFIED`.
   - `./tests/qemu-boot-test.sh` -> fixed `sleep 8` -> `sleep 12` race on `7.3M` QEMU kernel -> `ALL_QEMU_BOOT_AND_RECOVERY_TESTS: VERIFIED` (5/5 passed).
 - **Verification:** `Kconfig` merge/`modules_prepare`, stock `Module.symvers` CRC closure, and all 5 QEMU regression scenarios `VERIFIED`. Full `build/tb330fu-kernel` `Image` + `vmlinux.symvers` compilation starting next.
+
+### `2026-12-13 18:59 +05:30` — Phase 3B Host Tooling Fix: OpenSSL 4.1.1 `certs/extract-cert.c` `OPENSSL_NO_ENGINE` Patch (`IN PROGRESS`)
+- **Objective:** Resolve the host `HOSTCC certs/extract-cert` link failure encountered during the first full `build/tb330fu-kernel` `Image` build (`task-1473`) and resume incremental compilation.
+- **Root cause & error:**
+  - Host Arch Linux OpenSSL (`4.1.1`) defines `OPENSSL_NO_ENGINE` in `/usr/include/openssl/configuration.h` and omits `ENGINE_*` symbols from `libcrypto`.
+  - `upstream/kernel-common/certs/extract-cert.c` only guarded `#ifdef OPENSSL_IS_BORINGSSL`, causing `ld.lld: error: undefined symbol: ENGINE_load_builtin_engines` (`ENGINE_by_id`, `ENGINE_init`, `ENGINE_ctrl_cmd_string`, `ENGINE_ctrl_cmd`), whereas `scripts/sign-file.c` already checked `OPENSSL_NO_ENGINE`.
+- **Files changed:**
+  - Created `kernel/patches/extract-cert-openssl-no-engine.patch` (guards `<openssl/engine.h>` with `#ifndef OPENSSL_NO_ENGINE` and the `pkcs11:` branch with `#if defined(OPENSSL_IS_BORINGSSL) || defined(OPENSSL_NO_ENGINE)`).
+  - Updated `scripts/build-tb330fu-kernel.sh` to apply all `kernel/patches/*.patch` with strict `--check` / `--reverse --check` validation and skip rewriting `.config` when `kernel/stock.config` and `kernel/tb330fu-arch.fragment` are unchanged so Kbuild resumes incrementally.
+- **Verification:** `certs/extract-cert`, `certs/signing_key.x509`, and `certs/built-in.a` compiled and linked cleanly in `task-1524`; `Image` build is currently progressing incrementally (`mm/` and `kernel/bpf/`).
+- **Next action:** Wait for `task-1524` to complete `Image` + `vmlinux.symvers`, inspect `scripts/verify-kernel-abi.py` CRC results across all 344 vendor `.ko` modules, finalize Phase 3B docs, and commit.
+
+### `2026-12-13 22:54 +05:30` — Phase 3B Complete: TB330FU `6.6.118` Kernel `Image` Built & Offline Vendor ABI Verified (`VERIFIED`)
+- **Objective:** Complete full `build/tb330fu-kernel/arch/arm64/boot/Image` compilation and run offline symbol CRC verification against stock `boot.img`, `boot-debug.img`, and all `344` stock vendor `.ko` modules.
+- **Errors encountered & resolved:**
+  1. Initial `build-tb330fu-kernel.sh` run (`task-1524`, ~3h 58m total incremental compile) completed `Image` (`35M`) and `vmlinux.symvers` (`985K`, `16,382` exports), but `verify-kernel-abi.py` flagged `73` broken vendor imports on `trace_event_buffer_commit`, `trace_handle_return`, and `__trace_puts` (`build=00000000`).
+  2. Root cause: `kernel/trace/trace.o` had been compiled during an earlier interrupted `-j2` run before `cmd_gen_symversions_c` appended `#SYMVER` CRCs to `kernel/trace/.trace.o.cmd`.
+  3. Resolution: Recompiled `kernel/trace/trace.o` cleanly (verifying all `#SYMVER` CRCs such as `0x1eb8692f`, `0x2d41e6f5`, `0x7381287f`, `0x2a1f1757`), then re-ran `./scripts/build-tb330fu-kernel.sh` (`task-1608`).
+- **Verification results (`TB330FU_KERNEL_BUILD_AND_ABI: VERIFIED`):**
+  - `build/tb330fu-kernel/arch/arm64/boot/Image`: `35M`, `Linux kernel ARM64 boot executable Image, little-endian, 4K pages`, `kernelrelease: 6.6.118-android15-8-g0393b5aebcd1-4k`.
+  - `build/tb330fu-kernel/vmlinux.symvers`: `985K`, `16,382` exported symbols.
+  - vs. stock `boot.img` (`8,961` exports): `common=8961`, **`crc_mismatch=0`**, **`removed=0`**, `added=7421`.
+  - vs. stock `boot-debug.img` (`16,163` exports): `common=16146`, `crc_mismatch=7` (unused by vendor `.ko`s), `removed=17` (unused Android vendor hooks/tracepoints + `qdisc_warn_nonwc` + `virtio_transport_max_vsock_pkt_buf_size`), `added=236`.
+  - Vendor `.ko` `__versions` check (`344` modules: `171` `vendor_ramdisk00` + `173` `vendor_dlkm`, with `system_dlkm` `rfkill.ko`/`libarc4.ko`): **`broken/mismatched imports: 0`**.
+- **Files changed:** Created `kernel/patches/extract-cert-openssl-no-engine.patch`; updated `scripts/build-tb330fu-kernel.sh`, `docs/kernel-abi-compatibility.md`, `docs/kernel-build-strategy.md`, `firmware-analysis/reports/kernel-version-compatibility.md`, `ROADMAP.md`, `docs/journal.md`.
+- **Remaining uncertainties:** `NOT TESTED ON PHYSICAL DEVICE` — runtime `modprobe`, `kCFI` indirect-call hashes, `boot`/`vendor_boot` v4 packing, and real MediaTek hardware probe remain unverified until stock firmware recovery is secured and device testing is approved.
+- **Next logical task:** Stage 2 / Stage 3 — build the minimal Arch Linux ARM (`aarch64`) `systemd` PID 1 rootfs and validate it in QEMU (`tests/qemu-boot-test.sh`).

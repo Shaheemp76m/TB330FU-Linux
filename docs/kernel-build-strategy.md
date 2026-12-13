@@ -1,6 +1,6 @@
 # TB330FU Kernel Build & Verification Strategy (Phase 3B)
 
-**Status:** `VERIFIED` (Kconfig preparation & offline ABI check script) / `IN PROGRESS` (full `build/tb330fu-kernel` `Image` + `vmlinux.symvers` build)  
+**Status:** `VERIFIED` (Kconfig preparation, `Image` compilation, & offline ABI check passed)  
 **Target Host:** Arch Linux `x86_64`, Intel Celeron N3060 (2 cores), ~3.7 GiB RAM
 
 ---
@@ -31,3 +31,13 @@ After `make -j2 Image` generates `build/tb330fu-kernel/vmlinux.symvers`, [script
 1. Export CRC parity against `boot/Module.symvers` (`8,961` symbols) and `boot-debug/Module.symvers` (`16,163` symbols).
 2. Every `__versions` import across all `344` stock vendor `.ko` modules (`vendor_ramdisk00` + `vendor_dlkm`, plus `system_dlkm` exports like `rfkill.ko` and `libarc4.ko`) matches our compiled kernel CRCs with **zero** missing or mismatched symbols.
 3. No physical flashing or `boot.img` repacking occurs in Phase 3B.
+
+---
+
+## 4. Host Toolchain Patches & Verified Output
+
+- `kernel/patches/libbpf-const-correctness.patch`: fixes host `libbpf` `const` qualifier compatibility.
+- `kernel/patches/extract-cert-openssl-no-engine.patch`: guards `<openssl/engine.h>` and `ENGINE_*` calls with `#ifndef OPENSSL_NO_ENGINE` in `certs/extract-cert.c` for Arch Linux host `OpenSSL 4.1.1`.
+- **Verified Outputs (`build/tb330fu-kernel/`):**
+  - `arch/arm64/boot/Image` (`35M`, `Linux kernel ARM64 boot executable Image, little-endian, 4K pages`)
+  - `vmlinux.symvers` (`985K`, `16,382` exports; `0` CRC mismatches vs `boot.img`, `0` broken/mismatched imports across `344` vendor `.ko`s)

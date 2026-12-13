@@ -12,7 +12,7 @@ Status labels: `VERIFIED`, `IMPLEMENTED BUT NOT TESTED`, `PROPOSED`, `NOT IMPLEM
 | **Stage 6** | Networking & SSH (`usb0` / QEMU) | `IMPLEMENTED BUT NOT TESTED` | `tb330fu-usb-ncm` script written; OpenSSH + `systemd-networkd` pending |
 | **Stage 7** | Signed update system (`tb330fu-update`) | `NOT IMPLEMENTED` | Manifest, SHA-256 + signatures, category separation, rollback |
 | **Stage 8** | Stock firmware forensic analysis | `VERIFIED` | `110` files, `422` `.ko`s (`0` CRC mismatches), `vendor_boot` v4, `*_dlkm`, DTB/DTBO, `26` FW blobs |
-| **Stage 9** | Hardware research & compat matrix | `VERIFIED` (host forensics) | All subsystems mapped (`kernel/stock.config`, `nevedoma-zverushka`, `tb330fu-ubuntu`); `panfrost.ko` compile `VERIFIED` |
+| **Stage 9** | Hardware research & compat matrix | `VERIFIED` (host forensics & kernel ABI) | All subsystems mapped (`kernel/stock.config`, `nevedoma-zverushka`, `tb330fu-ubuntu`); `build/tb330fu-kernel/Image` (`6.6.118`) compiled with `0` CRC mismatches vs `boot.img` & `0` broken imports across `344` vendor `.ko`s (`NOT TESTED ON PHYSICAL DEVICE`) |
 | **Stage 10** | Hardware diagnostics (`tb330fu-hwtest`) | `NOT IMPLEMENTED` | Structured 17-subsystem diagnostic tool |
 | **Stage 11** | QEMU reliability & failure suite | `VERIFIED` (BusyBox `stage1`) | `tests/qemu-boot-test.sh` 5/5 scenarios `VERIFIED`; Arch `systemd` QEMU tests pending |
 | **Stage 12** | Architecture & storage research | `VERIFIED` (report complete) | Target: **Full Android replacement** on eMMC (`mmcblk0p52`); microSD/dual-boot kept only as temp research/recovery ([report](firmware-analysis/reports/dual-boot-technical-feasibility.md)) |
