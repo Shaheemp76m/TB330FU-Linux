@@ -589,3 +589,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Objective:** Expand `README.md` for repository viewers with accurate architecture, layout, quick-start, and evidence-based status, then push to `origin/master` per user request.
 - **Files changed:** `README.md`, `ROADMAP.md`, `docs/journal.md`.
 - **Next action:** Proceed to Stage 8b stock firmware forensics (`vendor_dlkm.img` EROFS, `vendor_ramdisk00` `.ko` modules, and `boot/kernel` ABI).
+
+### `2026-12-13 16:59 +05:30` — Stage 8b `vendor_ramdisk00` Module & Kernel ABI Forensics
+- **Objective:** Inspect `vendor_ramdisk00/lib/modules/` (`171` `.ko` files), `modules.load`, and `modinfo` `vermagic`.
+- **Files changed:** `firmware-analysis/reports/kernel-analysis.md`, `docs/journal.md`.
+- **Results:** Verified `vermagic: 6.6.118-android15-8-g0393b5aebcd1-4k SMP preempt mod_unload modversions aarch64` and cataloged early-boot MediaTek modules (`mtk-mmc.ko`, `mediatek-drm.ko`, `musb_hdrc.ko`, `clk-mt6768.ko`, `pinctrl-mt6768.ko`, `mtk-pmic-wrap.ko`, `mt6358_battery.ko`, `mt6370-charger.ko`).
+- **Next action:** Commit `firmware-analysis/reports/kernel-analysis.md`, then inspect `vendor_dlkm.img` (EROFS) and `vendor_boot/dtb` (`MT6768`).
