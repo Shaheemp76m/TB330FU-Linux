@@ -226,9 +226,21 @@ validate_and_mount_root() {
 	done
 
 	if [ ! -x /newroot/sbin/init ]; then
-		kmsg "missing executable /sbin/init on $blk_dev"
-		bb umount /newroot 2>/dev/null || true
-		return 1
+		init_target="$(bb readlink /newroot/sbin/init 2>/dev/null || true)"
+		case "$init_target" in
+			/*)
+				if [ ! -x "/newroot$init_target" ]; then
+					kmsg "missing executable /sbin/init ($init_target) on $blk_dev"
+					bb umount /newroot 2>/dev/null || true
+					return 1
+				fi
+				;;
+			*)
+				kmsg "missing executable /sbin/init on $blk_dev"
+				bb umount /newroot 2>/dev/null || true
+				return 1
+				;;
+		esac
 	fi
 
 	DIAG_INIT="OK"

@@ -4,7 +4,10 @@ set -eu
 
 # Configure 2 GiB zram swap for 4 GB RAM TB330FU.
 modprobe zram num_devices=1 2>/dev/null || true
-[ -b /dev/zram0 ] || exit 1
+if [ ! -b /dev/zram0 ]; then
+	echo "tb330fu-zram: /dev/zram0 not available in this kernel, skipping"
+	exit 0
+fi
 
 if swapon --show=NAME --noheadings | grep -qx '/dev/zram0'; then
 	exit 0

@@ -483,3 +483,104 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `vendor_boot.img` v4 has 3 LZ4-legacy fragments (`vendor_ramdisk00` with `151` modules & `fstab.mt6768`, `vendor_ramdisk01` recovery, `vendor_ramdisk02` `init_boot`) and `MT6768` DTB (`11240000.mmc` SD card present in `fstab.mt6768`).
 - **Verification:** `VERIFIED` read-only inventory, SHA-256 copy matches, `unpack_bootimg`, `avbtool`, and `dtc`. Original `firmware/` completely untouched.
 - **Next task:** Stage 2 — Research & bootstrap Arch Linux ARM (`aarch64`) base rootfs (`scripts/build-archarm-rootfs.sh`) + `/etc/os-release` + `tb330fu-devd` + Pacman kernel protection, then test `systemd` PID 1 in QEMU.
+
+### `2026-12-13 12:42 +05:30` — QEMU `virt` Kernel Rebuilt with `systemd` & `AF_PACKET` Support
+- **Objective:** Rebuild `build/qemu-kernel/arch/arm64/boot/Image` (`6.6.118`) with kernel options required by `systemd` and `systemd-networkd` DHCP.
+- **Files changed:** `scripts/build-qemu-kernel.sh` (added `CONFIG_DEVTMPFS_MOUNT`, `CONFIG_TMPFS_POSIX_ACL`, `CONFIG_TMPFS_XATTR`, `CONFIG_FHANDLE`, `CONFIG_EPOLL`, `CONFIG_SIGNALFD`, `CONFIG_TIMERFD`, `CONFIG_EVENTFD`, `CONFIG_SHMEM`, `CONFIG_INOTIFY_USER`, `CONFIG_FANOTIFY`, `CONFIG_AUTOFS_FS`, `CONFIG_CGROUPS`, `CONFIG_CGROUP_FREEZER`, `CONFIG_CGROUP_PIDS`, `CONFIG_MEMCG`, `CONFIG_NAMESPACES`, `*NS`, `CONFIG_SECCOMP`, `CONFIG_EXT4_FS_POSIX_ACL`, `CONFIG_EXT4_FS_SECURITY`, `CONFIG_VIRTIO_NET`, `CONFIG_PACKET`, `CONFIG_NETLINK_DIAG`, `CONFIG_SYSVIPC`, `CONFIG_POSIX_MQUEUE`, `CONFIG_PSI`; preserved `.config` for incremental rebuilds when present).
+- **Commands executed:** `./scripts/build-qemu-kernel.sh`.
+- **Results:** `build/qemu-kernel/arch/arm64/boot/Image` (`7.3M`, `Linux kernel ARM64 boot executable Image, little-endian, 4K pages`) built cleanly with exit code `0`.
+- **Verification:** `BUILD SUCCESSFUL` (`VERIFIED`); QEMU `virt` only (not for physical `TB330FU`).
+
+### `2026-12-13 14:08 +05:30` — Stage 2/3 Arch Linux ARM (`aarch64`) Rootfs Bootstrap & `ext4` Directory Checksum Fix
+- **Objective:** Replace stalled `ArchLinuxARM-aarch64-latest.tar.gz` mirror download with fast-mirror `pacman` bootstrap (`build/downloads/pkg-cache`), update `stage1` symlink validation, and resolve first QEMU `systemd` boot hang.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`, `boot/stage1.sh`, `systemd/tb330fu-usb-ncm.service`, `rootfs/overlay/usr/libexec/tb330fu-zram`, `tests/qemu-archarm-test.sh`.
+- **Commands executed:**
+  - Benchmarked Arch Linux ARM mirrors (`hu.mirror.archlinuxarm.org`, `de4.mirror`, `mi.us.mirror`, `de.mirror`, `gr.mirror`, `mirror.yandex.ru/archlinux-arm`).
+  - `fakeroot pacman ... -Sw` (`149` packages, `114.51 MiB`, SHA-256 verified against `core.db`/`extra.db`).
+  - `./scripts/pack-stage1-ramdisk.sh` (`stage1.cpio` `14ce7469...`, `2.8M`).
+  - `./scripts/build-archarm-rootfs.sh`, `./tests/qemu-archarm-test.sh`.
+- **Errors encountered & resolution:**
+  1. Initial `tests/qemu-archarm-test.sh` timed out waiting for `tb330fu login:` (`build/tests/archarm-systemd.log`). Inspection revealed `EXT4-fs warning/error: ext4_dirblock_csum_verify / htree_dirblock_to_tree` on `inode #32752` (`systemd-tmpfiles`) caused by `mke2fs -d` not leaving leaf checksum space, plus `tb330fu-firstboot` blocking `sysinit.target`.
+  2. **Fix:** Added `e2fsck -fyD "$OUT_IMG"` after `mke2fs -d` (repaired `inode #32752` htree checksums in Pass 3A), moved `tb330fu-firstboot.service` to `multi-user.target` (`Before=sshd.service`, fast `ed25519` host keygen + `ldconfig` + `update-ca-trust`), and added `ConditionPathExists=/proc/sys/kernel/core_pattern` drop-in for `systemd-coredump.socket`.
+- **Results:** `build/archarm-rootfs.ext4` (`2.5G` sparse ext4, `698M` extracted, SHA-256 `24456026ff3ffe03e8420bc9008592fb82fd76da1015f73e14a010c82e9af2b1`) built cleanly (`ARCH_ARM_ROOTFS_BUILD: VERIFIED`).
+- **Verification:** Rootfs build and `e2fsck -fyD` `VERIFIED`; live QEMU `systemd` boot test (`task-958`) running.
+
+### `2026-12-13 14:29 +05:30` — Resolved `systemd-firstboot` Interactive Hang & Rebuilt Arch ARM Rootfs
+- **Objective:** Diagnose why `tests/qemu-archarm-test.sh` timed out after `e2fsck -fyD`, fix the root cause, and rebuild `build/archarm-rootfs.ext4`.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`, `tests/qemu-archarm-test.sh`.
+- **Errors encountered & resolution:**
+  1. `task-982` (`-cpu cortex-a53`) reached `Update is Completed` cleanly with zero ext4 errors, then stalled because `systemd-firstboot.service` (`Initial Setup`) prompted interactively for a timezone due to missing `/etc/machine-id` and `/etc/localtime`.
+  2. **Fix:** Added `/etc/localtime -> ../usr/share/zoneinfo/UTC`, `/etc/machine-id` (`uninitialized`), and `ConditionPathExists=/proc/sys/kernel/core_pattern` drop-ins for `systemd-coredump.socket`, `systemd-coredumpd.service`, and `systemd-coredump-register.service` in `scripts/build-archarm-rootfs.sh`. Switched `tests/qemu-archarm-test.sh` to `-cpu cortex-a53` to avoid TCG pointer-auth overhead.
+- **Commands executed:** `bash -n scripts/build-archarm-rootfs.sh && ./scripts/build-archarm-rootfs.sh` (`task-993`), `./tests/qemu-archarm-test.sh` (`task-997`).
+- **Results:** `build/archarm-rootfs.ext4` (`0811539bb5d8a466e455cb2002b7824d5089238611d6fed37f0552975e167888`) rebuilt cleanly (`ARCH_ARM_ROOTFS_BUILD: VERIFIED`).
+- **Verification:** Rootfs rebuild `VERIFIED`; live QEMU `systemd` boot test (`task-997`) running.
+
+### `2026-12-13 14:37 +05:30` — Diagnosed `systemd-coredumpd` Loop Blocking `sysinit.target`
+- **Objective:** Inspect `task-997` boot log and eliminate the `Listen Kernel Core Dump Socket` 90s+ retry loop.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Findings:** `systemd-firstboot` no longer blocks (`Finished Update is Completed` reached), but `systemd-coredumpd.service` (`Listen Kernel Core Dump Socket`) failed and retried with a 97s timeout because `CONFIG_COREDUMP` is disabled in the minimal QEMU `virt` kernel.
+- **Resolution:** Masked `systemd-coredump.socket`, `systemd-coredumpd.service`, and `systemd-coredump-register.service` (`/dev/null` symlinks) in `scripts/build-archarm-rootfs.sh`.
+- **Next action:** Rebuild `build/archarm-rootfs.ext4` and re-run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 14:48 +05:30` — Reached `Login Prompts` (`getty.target`) in QEMU; Increasing First-Boot Timeout
+- **Objective:** Inspect `task-1021` boot log and adjust first-boot TCG timeout in `tests/qemu-archarm-test.sh`.
+- **Files changed:** `tests/qemu-archarm-test.sh`.
+- **Findings:** `task-1021` cleanly started `tb330fu-devd`, `tb330fu-zram`, `systemd-networkd`, `systemd-logind`, `getty@tty1`, and reached `Login Prompts` (`getty.target`), hitting the `360s` timeout just before `serial-getty@ttyAMA0` printed `tb330fu login:`.
+- **Next action:** Re-run `./tests/qemu-archarm-test.sh` with `540s` login timeout.
+
+### `2026-12-13 15:10 +05:30` — Removed Slow `update-ca-trust` from `tb330fu-firstboot`
+- **Objective:** Eliminate the 7+ minute `tb330fu-firstboot` hang under QEMU TCG.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Findings:** `task-1043` showed `tb330fu-firstboot` (`update-ca-trust`) running for 7min 54s+ and holding the console spinner. `ldconfig` is already handled by `ldconfig.service`.
+- **Resolution:** Streamlined `tb330fu-firstboot` to only create `/var/lib/tb330fu`, `/run/sshd`, and `ed25519` SSH host key.
+- **Next action:** Rebuild `build/archarm-rootfs.ext4` and run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 15:23 +05:30` — Reached `Multi-User System` & `OpenSSH Daemon` in QEMU; Extending First-Boot Timeout to `700s`
+- **Objective:** Inspect `task-1058` boot log and adjust first-boot `sshd-keygen` timeout.
+- **Files changed:** `tests/qemu-archarm-test.sh`.
+- **Findings:** `task-1058` finished `SSH Key Generation` (`5min 34s` under TCG), started `OpenSSH Daemon`, and reached `Multi-User System`, `Graphical Interface`, and `SSH Access Available`, hitting `540s` just before `serial-getty@ttyAMA0` emitted `tb330fu login:`.
+- **Next action:** Re-run `./tests/qemu-archarm-test.sh` with `700s` timeout.
+
+### `2026-12-13 15:36 +05:30` — Fixed `serial-getty@ttyAMA0` `dev-ttyAMA0.device` Timeout
+- **Objective:** Resolve `Timed out waiting for device /dev/ttyAMA0` / `Dependency failed for Serial Getty on ttyAMA0` in `task-1069`.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Findings:** `serial-getty@ttyAMA0.service` has `BindsTo=dev-ttyAMA0.device`, which timed out after 91s in QEMU even though `/dev/ttyAMA0` was already active as the kernel console.
+- **Resolution:** Added `/etc/systemd/system/serial-getty@ttyAMA0.service.d/10-no-device-wait.conf` clearing `BindsTo=` and ordering `After=systemd-user-sessions.service getty-pre.target`.
+- **Next action:** Rebuild `build/archarm-rootfs.ext4` and run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 15:53 +05:30` — Overrode `serial-getty@ttyAMA0.service` Directly to Bypass `dev-ttyAMA0.device`
+- **Objective:** Fix `Timed out waiting for device /dev/ttyAMA0` that persisted in `task-1086`.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Findings:** The `.d/` drop-in did not prevent `BindsTo=dev-ttyAMA0.device` from timing out.
+- **Resolution:** Replaced the symlink with a standalone `/etc/systemd/system/serial-getty@ttyAMA0.service` unit without `BindsTo=dev-%i.device`.
+- **Next action:** Rebuild `build/archarm-rootfs.ext4` and run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 16:03 +05:30` — Reached `tb330fu login:` & `Password:` on `ttyAMA0` in QEMU
+- **Objective:** Inspect `task-1107` boot log and adjust `pam_systemd` first-login timeout.
+- **Files changed:** `tests/qemu-archarm-test.sh`.
+- **Findings:** `task-1107` reached `Started Serial Getty on ttyAMA0`, printed `TB330FU-Linux (Arch Linux ARM aarch64) 6.6.118 (ttyAMA0)` and `tb330fu login:`, accepted `tb330fu` + `Password:`, and timed out at `30s` while `systemd-logind` / `user@1000.service` was starting under TCG.
+- **Next action:** Increase post-password prompt timeout to `120s` and re-run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 16:22 +05:30` — Increased `LOGIN_TIMEOUT` to `300s` for `pam_systemd` Under QEMU TCG
+- **Objective:** Resolve `login: timed out after 60 seconds` while `User Manager for UID 1000` (`user@1000.service`) starts during first login.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Findings:** `task-1156` authenticated `tb330fu` and triggered `User Manager for UID 1000`, which exceeded `util-linux` `login`'s default 60s `LOGIN_TIMEOUT` under TCG emulation.
+- **Resolution:** Set `LOGIN_TIMEOUT 300` in `/etc/login.defs`.
+- **Next action:** Rebuild `build/archarm-rootfs.ext4` and run `./tests/qemu-archarm-test.sh`.
+
+### `2026-12-13 16:35 +05:30` — First Interactive `tb330fu@tb330fu:~$` Shell Reached in Arch Linux ARM (`systemd` PID 1)
+- **Objective:** Inspect `task-1171` boot log and adjust command/poweroff wait timeouts in `tests/qemu-archarm-test.sh`.
+- **Files changed:** `tests/qemu-archarm-test.sh`.
+- **Findings:** `task-1171` booted `systemd` PID 1, started `serial-getty@ttyAMA0`, authenticated `tb330fu` + `Password:`, reached `tb330fu@tb330fu:~$`, printed `/etc/os-release` (`ID=tb330fu-linux`), and executed verification commands; only `proc.wait(timeout=30)` for `sudo poweroff` timed out under TCG.
+- **Next action:** Re-run `./tests/qemu-archarm-test.sh` with `120s` poweroff wait to capture full `ARCH_ARM_SYSTEMD_QEMU_TEST: VERIFIED`.
+
+### `2026-12-13 16:46 +05:30` — Verified Arch Linux ARM (`aarch64`) + `systemd` PID 1 Boot & Login in QEMU (`Stage 2/3/4`)
+- **Objective:** Record verified `systemd` PID 1 boot, `serial-getty@ttyAMA0` login, and interactive `tb330fu@tb330fu:~$` shell in QEMU `virt`.
+- **Files changed:** `tests/qemu-archarm-test.sh`, `ROADMAP.md`, `README.md`, `docs/journal.md`.
+- **Verification (`task-1182`, `build/tests/archarm-systemd.log`):**
+  - `systemd 262.2-1-arch` booted as PID 1 (`1 systemd`), `263` units loaded, `0` queued jobs.
+  - `tb330fu-devd`, `tb330fu-zram`, `tb330fu-firstboot`, `systemd-networkd`, `systemd-logind`, `sshd`, `getty@tty1`, and `serial-getty@ttyAMA0` started.
+  - Logged in as non-root user `tb330fu` at `tb330fu login:`, verified `/etc/os-release` (`ID=tb330fu-linux`, `PRETTY_NAME="TB330FU-Linux (Arch Linux ARM aarch64)"`), `ps -p 1 -o pid=,comm=` (`1 systemd`), and `systemctl status`.
+  - Fixed `tests/qemu-archarm-test.sh` marker echo (`"ARCH_SYSTEMD_""VERIFY_DONE"`) and clean `proc.terminate()`.
+- **Remaining:** Physical-device boot on `TB330FU` remains `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE`.
+- **Next action:** Commit Stage 2/3/4 Arch Linux ARM + `systemd` milestone, then proceed to Stage 8b/9/12 stock firmware forensics (`vendor_dlkm.img` / DTB / dual-boot feasibility).
