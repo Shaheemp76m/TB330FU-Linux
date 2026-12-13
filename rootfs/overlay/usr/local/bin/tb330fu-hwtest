@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# tb330fu-hwtest — Structured 17-subsystem hardware diagnostic tool for TB330FU-Linux.
+# Read-only inspection only; never modifies partitions, firmware, or hardware state.
+
+JSON_MODE=0
+if [ "${1:-}" = "--json" ]; then
+  JSON_MODE=1
+fi
+
+PASS_CNT=0
+WARN_CNT=0
+FAIL_CNT=0
+ROWS=()
+
+record() {
+  local idx="$1" name="$2" status="$3" detail="$4"
+  case "$status" in
+    PASS) PASS_CNT=$((PASS_CNT + 1)) ;;
+    WARN) WARN_CNT=$((WARN_CNT + 1)) ;;
+    FAIL) FAIL_CNT=$((FAIL_CNT + 1)) ;;
+  esac
+  if [ "$JSON_MODE" -eq 1 ]; then
+    detail="$(printf '%s' "$detail" | tr '\t\r\n' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+    ROWS+=("{\"id\":$idx,\"subsystem\":\"$name\",\"status\":\"$status\",\"detail\":\"$detail\"}")
+  else
+    printf "[%-4s] %2d. %-18s %s\n" "$status" "$idx" "$name" "$detail"
+  fi
+}
+
+check_cpu() {
+  local arch cpus model
+  arch="$(uname -m)"
+  cpus="$(nproc 2>/dev/null || echo '?')"
+  model="$(grep -m1 -E '^(Hardware|model name|CPU implementer)' /proc/cpuinfo 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$cpus" ]; then
+    record 1 "cpu-soc" "PASS" "arch=$arch cpus=$cpus ${model:-}"
+  else
+    record 1 "cpu-soc" "FAIL" "unable to read CPU count"
+  fi
+}
+
+check_mem() {
+  local mem_kb zram
+  mem_kb="$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+  zram="$(ls -d /sys/block/zram* 2>/dev/null | wc -l)"
+  if [ "$mem_kb" -gt 0 ]; then
+    record 2 "memory" "PASS" "MemTotal=$((mem_kb / 1024))MiB zram_devs=$zram"
+  else
+    record 2 "memory" "FAIL" "MemTotal unreadable"
+  fi
+}
+
+check_kernel() {
+  local rel mods
+  rel="$(uname -r)"
+  mods="$(wc -l < /proc/modules 2>/dev/null || echo 0)"
+  record 3 "kernel-abi" "PASS" "release=$rel loaded_modules=$mods"
+}
+
+check_emmc() {
+  if [ -d /sys/block/mmcblk0 ]; then
+    record 4 "emmc-storage" "PASS" "mmcblk0 present ($(cat /sys/block/mmcblk0/size 2>/dev/null || echo '?') sectors)"
+  elif [ -d /sys/block/vda ]; then
+    record 4 "emmc-storage" "WARN" "QEMU virtio-blk vda active (no physical mmcblk0)"
+  else
+    record 4 "emmc-storage" "WARN" "mmcblk0 not present"
+  fi
+}
+
+check_sd() {
+  if [ -d /sys/block/mmcblk1 ]; then
+    record 5 "microsd" "PASS" "mmcblk1 present"
+  else
+    record 5 "microsd" "WARN" "mmcblk1 not inserted/present"
+  fi
+}
+
+check_usb() {
+  local udcs usb_devs
+  udcs="$(ls /sys/class/udc 2>/dev/null | wc -l)"
+  usb_devs="$(ls /sys/bus/usb/devices 2>/dev/null | wc -l)"
+  if [ "$udcs" -gt 0 ] || [ "$usb_devs" -gt 0 ]; then
+    record 6 "usb-otg" "PASS" "udc=$udcs usb_devices=$usb_devs"
+  else
+    record 6 "usb-otg" "WARN" "no UDC or USB bus devices detected"
+  fi
+}
+
+check_drm() {
+  local cards bl
+  cards="$(ls -d /sys/class/drm/card* 2>/dev/null | wc -l)"
+  bl="$(ls /sys/class/backlight 2>/dev/null | wc -l)"
+  if [ "$cards" -gt 0 ]; then
+    record 7 "display-drm" "PASS" "drm_cards=$cards backlights=$bl"
+  else
+    record 7 "display-drm" "WARN" "no DRM card devices found"
+  fi
+}
+
+check_gpu() {
+  local renders mali
+  renders="$(ls /dev/dri/renderD* 2>/dev/null | wc -l)"
+  mali="$(ls -d /sys/devices/platform/*mali* 2>/dev/null | wc -l)"
+  if [ "$renders" -gt 0 ] || [ "$mali" -gt 0 ]; then
+    record 8 "gpu-mali" "PASS" "render_nodes=$renders mali_platform=$mali"
+  else
+    record 8 "gpu-mali" "WARN" "no Mali/renderD node detected"
+  fi
+}
+
+check_touch() {
+  local hits
+  hits="$(grep -iE 'Name=.*(touchscreen|himax|nvt|novatek|goodix|fts)' /proc/bus/input/devices 2>/dev/null | head -n1 || true)"
+  if [ -n "$hits" ]; then
+    record 9 "touchscreen" "PASS" "$hits"
+  else
+    record 9 "touchscreen" "WARN" "no touchscreen input device detected"
+  fi
+}
+
+check_hid() {
+  local hids
+  hids="$(ls /sys/bus/hid/devices 2>/dev/null | wc -l)"
+  if [ "$hids" -gt 0 ]; then
+    record 10 "keyboard-hid" "PASS" "hid_devices=$hids"
+  else
+    record 10 "keyboard-hid" "WARN" "no HID devices attached"
+  fi
+}
+
+check_wifi() {
+  local wlans
+  wlans="$(ls -d /sys/class/net/wl* 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$wlans" ]; then
+    record 11 "wifi" "PASS" "interfaces=$wlans"
+  else
+    record 11 "wifi" "WARN" "no wlan* wireless interface detected"
+  fi
+}
+
+check_bt() {
+  local hcis
+  hcis="$(ls /sys/class/bluetooth 2>/dev/null | wc -l)"
+  if [ "$hcis" -gt 0 ]; then
+    record 12 "bluetooth" "PASS" "hci_devices=$hcis"
+  else
+    record 12 "bluetooth" "WARN" "no Bluetooth HCI device detected"
+  fi
+}
+
+check_audio() {
+  local cards
+  cards="$(grep -c '^[[:space:]]*[0-9]' /proc/asound/cards 2>/dev/null || echo 0)"
+  if [ "$cards" -gt 0 ]; then
+    record 13 "audio" "PASS" "alsa_cards=$cards"
+  else
+    record 13 "audio" "WARN" "no ALSA sound cards detected"
+  fi
+}
+
+check_power() {
+  local ps
+  ps="$(ls /sys/class/power_supply 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$ps" ]; then
+    record 14 "battery-pmic" "PASS" "supplies=$ps"
+  else
+    record 14 "battery-pmic" "WARN" "no power_supply sysfs entries"
+  fi
+}
+
+check_thermal() {
+  local tz
+  tz="$(ls -d /sys/class/thermal/thermal_zone* 2>/dev/null | wc -l)"
+  if [ "$tz" -gt 0 ]; then
+    record 15 "thermal" "PASS" "thermal_zones=$tz"
+  else
+    record 15 "thermal" "WARN" "no thermal_zone entries"
+  fi
+}
+
+check_iio() {
+  local iio
+  iio="$(ls -d /sys/bus/iio/devices/iio:device* 2>/dev/null | wc -l)"
+  if [ "$iio" -gt 0 ]; then
+    record 16 "sensors-iio" "PASS" "iio_devices=$iio"
+  else
+    record 16 "sensors-iio" "WARN" "no IIO sensor devices detected"
+  fi
+}
+
+check_systemd() {
+  if command -v systemctl >/dev/null 2>&1; then
+    local state
+    state="$(systemctl is-system-running 2>/dev/null || true)"
+    case "$state" in
+      running|degraded|starting) record 17 "systemd-services" "PASS" "state=$state" ;;
+      *) record 17 "systemd-services" "WARN" "state=${state:-unavailable}" ;;
+    esac
+  else
+    record 17 "systemd-services" "WARN" "systemctl not installed"
+  fi
+}
+
+[ "$JSON_MODE" -eq 0 ] && echo "=== TB330FU-Linux 17-Subsystem Hardware Diagnostics ==="
+check_cpu
+check_mem
+check_kernel
+check_emmc
+check_sd
+check_usb
+check_drm
+check_gpu
+check_touch
+check_hid
+check_wifi
+check_bt
+check_audio
+check_power
+check_thermal
+check_iio
+check_systemd
+
+if [ "$JSON_MODE" -eq 1 ]; then
+  printf '{"summary":{"pass":%d,"warn":%d,"fail":%d},"subsystems":[%s]}\n' \
+    "$PASS_CNT" "$WARN_CNT" "$FAIL_CNT" "$(IFS=,; echo "${ROWS[*]}")"
+else
+  echo "=== Summary: PASS=$PASS_CNT WARN=$WARN_CNT FAIL=$FAIL_CNT (17 subsystems) ==="
+fi

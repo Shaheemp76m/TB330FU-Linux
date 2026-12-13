@@ -236,6 +236,14 @@ EOF
     install -d "$ROOTFS_DIR/usr/libexec"
     install -m 0755 "$ROOT_DIR/rootfs/overlay/usr/libexec/"* "$ROOTFS_DIR/usr/libexec/"
   fi
+  if [ -d "$ROOT_DIR/rootfs/overlay/usr/local/sbin" ]; then
+    install -d "$ROOTFS_DIR/usr/local/sbin"
+    install -m 0755 "$ROOT_DIR/rootfs/overlay/usr/local/sbin/"* "$ROOTFS_DIR/usr/local/sbin/"
+  fi
+  if [ -d "$ROOT_DIR/rootfs/overlay/usr/local/bin" ]; then
+    install -d "$ROOTFS_DIR/usr/local/bin"
+    install -m 0755 "$ROOT_DIR/rootfs/overlay/usr/local/bin/"* "$ROOTFS_DIR/usr/local/bin/"
+  fi
 
   install -d "$ROOTFS_DIR/etc/systemd/system" \
     "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants" \

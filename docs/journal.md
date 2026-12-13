@@ -673,3 +673,19 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Files changed:** Updated `ROADMAP.md` (Stages 2–6 status) and `docs/journal.md`.
 - **Remaining risks/notes:** All results above are on QEMU `virt` (`NOT TESTED ON PHYSICAL DEVICE`). Online `pacman -Syu` inside QEMU was not exercised in this automated test.
 - **Next logical task:** Stage 7 (`tb330fu-update` signed update system), Stage 10 (`tb330fu-hwtest`), or Android `boot.img` / `vendor_boot.img` v4 packaging & offline validation for `build/tb330fu-kernel/arch/arm64/boot/Image`.
+
+### `2026-12-14 00:54 +05:30` — Stage 7 (`tb330fu-update`), Stage 10 (`tb330fu-hwtest`), & Offline Boot v4 Packaging (`VERIFIED`)
+- **Objective:** Implement and test Stage 7 (`tb330fu-update` Ed25519-signed update & rollback manager), Stage 10 (`tb330fu-hwtest` 17-subsystem diagnostic tool), and offline Android Boot Image v4 packaging/validation for `build/tb330fu-kernel/arch/arm64/boot/Image`.
+- **Files created/modified:**
+  - `rootfs/overlay/usr/local/sbin/tb330fu-update` (pure Bash + OpenSSL Ed25519 + `sha256sum` + `tar`; verifies signatures, SHA-256, category separation, `--allow-boot-artifacts` guard, backup & rollback).
+  - `scripts/make-update-bundle.sh` & `tests/test-tb330fu-update.sh`.
+  - `rootfs/overlay/usr/local/bin/tb330fu-hwtest` (17-subsystem read-only diagnostic CLI with `--json` output).
+  - `scripts/build-archarm-rootfs.sh` (installs `rootfs/overlay/usr/local/{sbin,bin}/*` into rootfs builds).
+  - `scripts/pack-tb330fu-boot.sh` & `tests/validate-tb330fu-boot.sh`.
+  - Updated `ROADMAP.md` (Stages 7 & 10) and `docs/journal.md`.
+- **Verification results:**
+  - `./tests/test-tb330fu-update.sh` -> `TB330FU_UPDATE_SUITE: VERIFIED` (5/5: valid verify, tampered payload reject, tampered signature reject, apply+backup, rollback restore).
+  - `./rootfs/overlay/usr/local/bin/tb330fu-hwtest` & `--json | python3 -m json.tool` -> `PASS=13 WARN=4 FAIL=0 (17 subsystems)` (`HWTEST_VERIFIED`).
+  - `./scripts/pack-tb330fu-boot.sh` & `./tests/validate-tb330fu-boot.sh` -> `build/tb330fu-boot/boot.img` (`14,819,328` bytes, `ANDROID!` v4, `ramdisk size: 0`, unpacked `Image` SHA-256 `d0d372f3243a7e90b1226760a33026bb1f02afc1d23540a11ffb6b7e7495dd23` matches `build/tb330fu-kernel/arch/arm64/boot/Image`) -> `TB330FU_BOOT_PACK: VERIFIED`, `TB330FU_BOOT_VALIDATE: VERIFIED`.
+- **Safety:** Host-only artifacts in `build/tb330fu-boot/` and `build/tests/`; `firmware/` and physical tablet completely untouched (`NOT TESTED ON PHYSICAL DEVICE`).
+- **Next logical task:** Integrate `tb330fu-update` / `tb330fu-hwtest` into a fresh `build/archarm-rootfs.ext4` when ready, or research `vendor_boot` v4 `vendor_ramdisk02` (`init_boot`) packaging offline.

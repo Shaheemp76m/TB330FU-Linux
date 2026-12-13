@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# tb330fu-update — Category-separated, Ed25519-signed update & rollback manager for TB330FU-Linux.
+# Pure Bash + OpenSSL + sha256sum + tar (no Python/jq dependency on minimal Arch ARM rootfs).
+
+TARGET_ROOT="/"
+PUBKEY="/etc/tb330fu/update-signing.pub"
+STATE_SUBDIR="var/lib/tb330fu-update"
+ALLOW_BOOT_ARTIFACTS=0
+
+usage() {
+  cat <<'EOF'
+Usage:
+  tb330fu-update verify <bundle.tar.gz|dir> [--pubkey <pub.pem>]
+  tb330fu-update apply  <bundle.tar.gz|dir> [--root <dir>] [--pubkey <pub.pem>] [--allow-boot-artifacts]
+  tb330fu-update rollback [update-id]       [--root <dir>]
+  tb330fu-update status                     [--root <dir>]
+EOF
+}
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+valid_category() {
+  case "$1" in
+    userspace-overlay|kernel-modules|firmware-blobs|system-scripts|boot-artifacts) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+unpack_if_needed() {
+  local src="$1"
+  local work="$2"
+  if [ -d "$src" ]; then
+    cp -a "$src"/. "$work/"
+  elif [ -f "$src" ]; then
+    tar -xzf "$src" -C "$work"
+  else
+    die "Bundle not found: $src"
+  fi
+}
+
+parse_and_verify_bundle() {
+  local work="$1"
+  local pub="$2"
+  local manifest="$work/manifest.txt"
+  local sig="$work/manifest.sig"
+
+  [ -f "$manifest" ] || die "Missing manifest.txt in bundle"
+  [ -f "$sig" ] || die "Missing manifest.sig in bundle"
+  [ -f "$pub" ] || die "Missing public key: $pub"
+
+  openssl pkeyutl -verify -pubin -inkey "$pub" -rawin -in "$manifest" -sigfile "$sig" >/dev/null 2>&1 \
+    || die "Ed25519 signature verification FAILED for manifest.txt"
+
+  BUNDLE_DEVICE=""
+  BUNDLE_VERSION=""
+  BUNDLE_CATEGORY=""
+  BUNDLE_CREATED=""
+  FILE_COUNT=0
+
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    case "$line" in
+      \#*) continue ;;
+      DEVICE=*) BUNDLE_DEVICE="${line#DEVICE=}" ;;
+      VERSION=*) BUNDLE_VERSION="${line#VERSION=}" ;;
+      CATEGORY=*) BUNDLE_CATEGORY="${line#CATEGORY=}" ;;
+      CREATED_UTC=*) BUNDLE_CREATED="${line#CREATED_UTC=}" ;;
+      FILE\|*)
+        IFS='|' read -r _ expected_sha expected_mode relpath <<< "$line"
+        [ -n "$relpath" ] || die "Malformed FILE line in manifest"
+        case "$relpath" in
+          /*|*..*|*\\*) die "Unsafe path in manifest: $relpath" ;;
+        esac
+        local pfile="$work/payload/$relpath"
+        [ -f "$pfile" ] || die "Missing payload file: $relpath"
+        local actual_sha
+        actual_sha="$(sha256sum "$pfile" | awk '{print $1}')"
+        [ "$actual_sha" = "$expected_sha" ] || die "SHA-256 mismatch on $relpath (expected $expected_sha, got $actual_sha)"
+        FILE_COUNT=$((FILE_COUNT + 1))
+        ;;
+      *)
+        die "Unknown manifest directive: $line"
+        ;;
+    esac
+  done < "$manifest"
+
+  [ "$BUNDLE_DEVICE" = "TB330FU" ] || die "Device mismatch: expected TB330FU, got '$BUNDLE_DEVICE'"
+  [ -n "$BUNDLE_VERSION" ] || die "Missing VERSION in manifest"
+  valid_category "$BUNDLE_CATEGORY" || die "Invalid category: '$BUNDLE_CATEGORY'"
+  [ "$FILE_COUNT" -gt 0 ] || die "Bundle contains 0 payload files"
+}
+
+cmd_verify() {
+  local bundle="$1"
+  local work
+  work="$(mktemp -d)"
+  trap "rm -rf '$work'" RETURN
+  unpack_if_needed "$bundle" "$work"
+  parse_and_verify_bundle "$work" "$PUBKEY"
+  echo "VERIFY_OK device=$BUNDLE_DEVICE version=$BUNDLE_VERSION category=$BUNDLE_CATEGORY files=$FILE_COUNT"
+}
+
+cmd_apply() {
+  local bundle="$1"
+  local work
+  work="$(mktemp -d)"
+  trap "rm -rf '$work'" RETURN
+  unpack_if_needed "$bundle" "$work"
+  parse_and_verify_bundle "$work" "$PUBKEY"
+
+  if [ "$BUNDLE_CATEGORY" = "boot-artifacts" ] && [ "$ALLOW_BOOT_ARTIFACTS" -ne 1 ]; then
+    die "Category 'boot-artifacts' requires --allow-boot-artifacts (partition safety guard)"
+  fi
+
+  local state_dir="${TARGET_ROOT%/}/$STATE_SUBDIR"
+  local uid="${BUNDLE_VERSION}_$(date -u +%Y%m%dT%H%M%SZ)"
+  local bdir="$state_dir/backups/$uid"
+  mkdir -p "$bdir/files" "$state_dir"
+
+  : > "$bdir/added.list"
+  : > "$bdir/replaced.list"
+
+  while IFS= read -r line; do
+    case "$line" in
+      FILE\|*)
+        IFS='|' read -r _ _ expected_mode relpath <<< "$line"
+        local dst="${TARGET_ROOT%/}/$relpath"
+        local src="$work/payload/$relpath"
+        if [ -e "$dst" ] || [ -L "$dst" ]; then
+          mkdir -p "$bdir/files/$(dirname "$relpath")"
+          cp -a "$dst" "$bdir/files/$relpath"
+          echo "$relpath" >> "$bdir/replaced.list"
+        else
+          echo "$relpath" >> "$bdir/added.list"
+        fi
+        mkdir -p "$(dirname "$dst")"
+        install -m "$expected_mode" "$src" "$dst"
+        ;;
+    esac
+  done < "$work/manifest.txt"
+
+  printf "ID=%s\nVERSION=%s\nCATEGORY=%s\nCREATED_UTC=%s\nFILES=%s\nSTATUS=applied\n" \
+    "$uid" "$BUNDLE_VERSION" "$BUNDLE_CATEGORY" "$BUNDLE_CREATED" "$FILE_COUNT" > "$bdir/meta.env"
+  printf "%s\t%s\t%s\tapplied\t%s\n" "$uid" "$BUNDLE_VERSION" "$BUNDLE_CATEGORY" "$FILE_COUNT" >> "$state_dir/history.log"
+  echo "APPLY_OK id=$uid version=$BUNDLE_VERSION category=$BUNDLE_CATEGORY files=$FILE_COUNT"
+}
+
+cmd_rollback() {
+  local req_id="${1:-}"
+  local state_dir="${TARGET_ROOT%/}/$STATE_SUBDIR"
+  [ -f "$state_dir/history.log" ] || die "No update history found in $state_dir"
+
+  local uid="$req_id"
+  if [ -z "$uid" ]; then
+    uid="$(awk -F'\t' '$4=="applied"{id=$1} END{print id}' "$state_dir/history.log")"
+  fi
+  [ -n "$uid" ] || die "No applied update found to roll back"
+
+  local bdir="$state_dir/backups/$uid"
+  [ -d "$bdir" ] || die "Backup directory missing for $uid"
+
+  if [ -f "$bdir/replaced.list" ]; then
+    while IFS= read -r relpath; do
+      [ -n "$relpath" ] || continue
+      local dst="${TARGET_ROOT%/}/$relpath"
+      mkdir -p "$(dirname "$dst")"
+      cp -a "$bdir/files/$relpath" "$dst"
+    done < "$bdir/replaced.list"
+  fi
+
+  if [ -f "$bdir/added.list" ]; then
+    while IFS= read -r relpath; do
+      [ -n "$relpath" ] || continue
+      rm -f "${TARGET_ROOT%/}/$relpath"
+    done < "$bdir/added.list"
+  fi
+
+  sed -i 's/^STATUS=.*/STATUS=rolled_back/' "$bdir/meta.env"
+  printf "%s\t-\t-\trolled_back\t0\n" "$uid" >> "$state_dir/history.log"
+  echo "ROLLBACK_OK id=$uid"
+}
+
+cmd_status() {
+  local state_dir="${TARGET_ROOT%/}/$STATE_SUBDIR"
+  if [ ! -f "$state_dir/history.log" ]; then
+    echo "No updates applied yet."
+    return 0
+  fi
+  cat "$state_dir/history.log"
+}
+
+[ "$#" -ge 1 ] || { usage; exit 1; }
+SUBCMD="$1"
+shift
+
+POSITIONAL=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --root) TARGET_ROOT="$2"; shift 2 ;;
+    --pubkey) PUBKEY="$2"; shift 2 ;;
+    --allow-boot-artifacts) ALLOW_BOOT_ARTIFACTS=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) POSITIONAL+=("$1"); shift ;;
+  esac
+done
+
+case "$SUBCMD" in
+  verify)
+    [ "${#POSITIONAL[@]}" -eq 1 ] || die "verify requires <bundle>"
+    cmd_verify "${POSITIONAL[0]}"
+    ;;
+  apply)
+    [ "${#POSITIONAL[@]}" -eq 1 ] || die "apply requires <bundle>"
+    cmd_apply "${POSITIONAL[0]}"
+    ;;
+  rollback)
+    cmd_rollback "${POSITIONAL[0]:-}"
+    ;;
+  status)
+    cmd_status
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac
