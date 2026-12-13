@@ -612,3 +612,14 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Shallow-cloned `upstream/nevedoma-zverushka` and `upstream/tb330fu-ubuntu` for cross-reference.
 - **Safety:** Original `firmware/` symlink untouched; all work performed on SHA-256-verified copies.
 - **Next action:** Commit Priorities 1–4 reports/inventories, then complete Priorities 5–9 reports (DTB/DTBO, firmware blobs, Android init, Arch Linux ARM mapping, Kconfig diff, and dual-boot feasibility).
+
+### `2026-12-13 17:25 +05:30` — Stage 8B Complete: Priorities 5–9 (`DTB/DTBO`, Firmware Blobs, Android Init, Arch ARM Mapping, Kconfig Diff, Dual-Boot Feasibility)
+- **Objective:** Complete all remaining Stage 8B forensic analyses and map every stock subsystem to Arch Linux ARM (`aarch64`).
+- **Files changed:** Created `scripts/analyze-device-tree.py`, `firmware-analysis/inventory/{device-tree-nodes.json,firmware-blobs.json}`, `firmware-analysis/reports/{device-tree-deep-analysis.md,device-tree-driver-mapping.md,hardware-firmware-dependencies.md,android-hardware-initialization.md,arch-linux-hardware-integration.md,kernel-config-requirements.md,dual-boot-technical-feasibility.md}`; updated `ROADMAP.md`, `docs/journal.md`.
+- **Key verified findings:**
+  - `vendor_boot/dtb.dts` (`6,459` lines) + `dtbo/overlay_0.dts` (`1,914` lines) -> `548` parsed DT/DTBO nodes: `6×A55 + 2×A75`, `13040000.mali`, `11230000.mmc` (`eMMC`), `11240000.mmc` (`SD`, `status="okay"`), `11200000.usb0` (`musb` USB 2.0 ONLY — no USB 3.0 / DP Alt-Mode), `hx83102j`/`nt36523n` DSI panels, `himax,hxcommon`/`novatek,NVT-ts-spi` touch, `hid-over-i2c` `@60` keyboard, 4× `aw883xx_smartpa`, `mt6631`/`soc1_0` CONNSYS.
+  - Extracted & hashed `26` `/vendor/firmware/` blobs and linked them directly to `.ko` string references (`himax_mmi.ko`, `nvt_36523n.ko`, `snd-soc-aw883xx.ko`, `wlan_drv_gen4m_6768.ko`, `wmt_drv.ko`, `ccu_isp4.ko`, `fmradio_drv_mt6631.ko`).
+  - Verified `kernel/stock.config` lacks `CONFIG_FHANDLE`, `CONFIG_POSIX_MQUEUE`, `CONFIG_PID_NS`, `CONFIG_IPC_NS`, `CONFIG_USER_NS`, `CONFIG_TMPFS_POSIX_ACL`, `CONFIG_TMPFS_XATTR`, `CONFIG_DEVTMPFS` — confirming `tb330fu-ubuntu` `tb330fu.config` (`23` deltas) and proving a custom `6.6.118` kernel build (preserving `__kcrctab` CRCs) is required for `systemd` + stock modules.
+  - Verified `lk.img` loads boot images from eMMC only (not microSD/USB), and `userdata` (`mmcblk0p52`) is AES-256 `f2fs` `inlinecrypt` — making Slot `_b` (or `stage1` chainload) + microSD (`11240000.mmc` `mmcblk1p1`) the safest Android-preserving dual-boot target (`NOT TESTED ON PHYSICAL TABLET`).
+- **Safety:** Original `firmware/` symlink and physical tablet completely untouched; no binaries or blobs staged in Git.
+- **Next action:** Commit Priorities 5–9 reports/inventories (`master`), then proceed to Stage 7 (`tb330fu-update`) or Stage 9/Phase 3 CRC-preserving `TB330FU` `6.6.118` kernel build.

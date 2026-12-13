@@ -1,0 +1,6951 @@
+[
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mgm: mgm",
+    "path": "/mgm: mgm",
+    "props": {
+      "compatible": [
+        "arm,physical-memory-group-manager"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cm_mgr: cm_mgr@0c530000",
+    "path": "/soc/cm_mgr: cm_mgr@0c530000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-cm_mgr"
+      ],
+      "reg": "<0x00 0xc530000 0x00 0x9000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "eas_info: eas-info",
+    "path": "/soc/eas_info: eas-info",
+    "props": {
+      "compatible": [
+        "mediatek,eas-info"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "fpsgo: fpsgo",
+    "path": "/soc/fpsgo: fpsgo",
+    "props": {
+      "compatible": [
+        "mediatek,fpsgo"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_pwm: disp_pwm0@1100e000",
+    "path": "/soc/disp_pwm: disp_pwm0@1100e000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_pwm0",
+        "mediatek,mt6768-disp-pwm"
+      ],
+      "reg": "<0x00 0x1100e000 0x00 0x1000>",
+      "interrupts": "<0x00 0xcb 0x04 0x00>",
+      "clocks": "<0x07 0x31 0x08 0x63 0x08 0x30>",
+      "clock-names": "\"main\", \"mm\", \"pwm_src\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dispsys_config: dispsys_config@14000000",
+    "path": "/soc/dispsys_config: dispsys_config@14000000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mmsys"
+      ],
+      "reg": "<0x00 0x14000000 0x00 0x1000>",
+      "clocks": "<0x0b 0x1f 0x0b 0x1c 0x08 0x63>",
+      "power-domains": "<0x0c 0x03>",
+      "operating-points-v2": "<0x0d>",
+      "mmdvfs-dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_mtee_sec: disp_mtee_sec",
+    "path": "/soc/disp_mtee_sec: disp_mtee_sec",
+    "props": {
+      "compatible": [
+        "mediatek,disp_mtee"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_mutex0: disp_mutex0@14001000",
+    "path": "/soc/disp_mutex0: disp_mutex0@14001000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_mutex0",
+        "mediatek,mt6768-disp-mutex"
+      ],
+      "reg": "<0x00 0x14001000 0x00 0x1000>",
+      "interrupts": "<0x00 0xdf 0x04 0x00>",
+      "clocks": "<0x08 0x63>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_ovl0: disp_ovl0@1400b000",
+    "path": "/soc/disp_ovl0: disp_ovl0@1400b000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_ovl0",
+        "mediatek,mt6768-disp-ovl"
+      ],
+      "reg": "<0x00 0x1400b000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe6 0x04 0x00>",
+      "clocks": "<0x0b 0x07>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_ovl0_2l: disp_ovl0_2l@1400c000",
+    "path": "/soc/disp_ovl0_2l: disp_ovl0_2l@1400c000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_ovl0_2l",
+        "mediatek,mt6768-disp-ovl"
+      ],
+      "reg": "<0x00 0x1400c000 0x00 0x1000>",
+      "interrupts": "<0x00 0xf2 0x04 0x00>",
+      "clocks": "<0x0b 0x08>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_rsz0: disp_rsz0@14015000",
+    "path": "/soc/disp_rsz0: disp_rsz0@14015000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_rsz0",
+        "mediatek,mt6768-disp-rsz"
+      ],
+      "reg": "<0x00 0x14015000 0x00 0x1000>",
+      "interrupts": "<0x00 0x125 0x04 0x00>",
+      "clocks": "<0x0b 0x09>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_rdma0: disp_rdma0@1400d000",
+    "path": "/soc/disp_rdma0: disp_rdma0@1400d000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_rdma0",
+        "mediatek,mt6768-disp-rdma"
+      ],
+      "reg": "<0x00 0x1400d000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe7 0x04 0x00>",
+      "clocks": "<0x0b 0x0a>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_color0: disp_color0@1400f000",
+    "path": "/soc/disp_color0: disp_color0@1400f000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_color0",
+        "mediatek,mt6768-disp-color"
+      ],
+      "reg": "<0x00 0x1400f000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe9 0x04 0x00>",
+      "clocks": "<0x0b 0x0c>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_ccorr0: disp_ccorr0@14010000",
+    "path": "/soc/disp_ccorr0: disp_ccorr0@14010000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_ccorr0",
+        "mediatek,mt6768-disp-ccorr"
+      ],
+      "reg": "<0x00 0x14010000 0x00 0x1000>",
+      "interrupts": "<0x00 0xea 0x04 0x00>",
+      "clocks": "<0x0b 0x0d>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_aal0: disp_aal0@14011000",
+    "path": "/soc/disp_aal0: disp_aal0@14011000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_aal0",
+        "mediatek,mt6768-disp-aal"
+      ],
+      "reg": "<0x00 0x14011000 0x00 0x1000>",
+      "interrupts": "<0x00 0xeb 0x04 0x00>",
+      "clocks": "<0x0b 0x0e>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_gamma0: disp_gamma0@14012000",
+    "path": "/soc/disp_gamma0: disp_gamma0@14012000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_gamma0",
+        "mediatek,mt6768-disp-gamma"
+      ],
+      "reg": "<0x00 0x14012000 0x00 0x1000>",
+      "interrupts": "<0x00 0xec 0x04 0x00>",
+      "clocks": "<0x0b 0x0f>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_dither0: disp_dither0@14013000",
+    "path": "/soc/disp_dither0: disp_dither0@14013000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_dither0",
+        "mediatek,mt6768-disp-dither"
+      ],
+      "reg": "<0x00 0x14013000 0x00 0x1000>",
+      "interrupts": "<0x00 0xed 0x04 0x00>",
+      "clocks": "<0x0b 0x10>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_tx_config0: mipi_tx_config@11c80000",
+    "path": "/soc/mipi_tx_config0: mipi_tx_config@11c80000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_tx_config0",
+        "mediatek,mt6768-mipi-tx"
+      ],
+      "reg": "<0x00 0x11c80000 0x00 0x1000>",
+      "clocks": "<0x12>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dsi0: dsi@14014000",
+    "path": "/soc/dsi0: dsi@14014000",
+    "props": {
+      "compatible": [
+        "mediatek,dsi0",
+        "mediatek,mt6768-dsi"
+      ],
+      "reg": "<0x00 0x14014000 0x00 0x1000>",
+      "interrupts": "<0x00 0xee 0x04 0x00>",
+      "clocks": "<0x0b 0x11 0x0b 0x1e 0x13>",
+      "clock-names": "\"engine\", \"digital\", \"hs\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6382_eint: mt6382_eint",
+    "path": "/soc/mt6382_eint: mt6382_eint",
+    "props": {
+      "compatible": [
+        "mediatek, mt6382_eint"
+      ],
+      "interrupts": "<0x00 0x04 0x00 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bdg_support: bdg_support",
+    "path": "/soc/bdg_support: bdg_support",
+    "props": {
+      "compatible": [
+        "mediatek,disp,6382,bdg"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dsi_te: dsi_te",
+    "path": "/soc/dsi_te: dsi_te",
+    "props": {
+      "compatible": [
+        "mediatek, dsi_te-eint"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_wdma0: disp_wdma0@1400e000",
+    "path": "/soc/disp_wdma0: disp_wdma0@1400e000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_wdma0",
+        "mediatek,mt6768-disp-wdma"
+      ],
+      "reg": "<0x00 0x1400e000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe8 0x04 0x00>",
+      "clocks": "<0x0b 0x0b>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "soc",
+    "path": "/soc",
+    "props": {
+      "compatible": [
+        "simple-bus"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "chosen: chosen",
+    "path": "/chosen: chosen",
+    "props": {
+      "bootargs": "\"console=tty0 root=/dev/ram vmalloc=400M swiotlb=noforce 8250.nr_uarts=2 cgroup.memory=nosocket,nokmem firmware_class.path=/vendor/firmware loop.max_part=7 log_buf_len=2m initcall_debug=1 transparent_hugepage=never\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cluster0_opp: opp_table0",
+    "path": "/cluster0_opp: opp_table0",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cluster1_opp: opp_table1",
+    "path": "/cluster1_opp: opp_table1",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu0: cpu@000",
+    "path": "/cpus/cpu0: cpu@000",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x00>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu1: cpu@001",
+    "path": "/cpus/cpu1: cpu@001",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x100>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu2: cpu@002",
+    "path": "/cpus/cpu2: cpu@002",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x200>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu3: cpu@003",
+    "path": "/cpus/cpu3: cpu@003",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x300>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu4: cpu@100",
+    "path": "/cpus/cpu4: cpu@100",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x400>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu5: cpu@101",
+    "path": "/cpus/cpu5: cpu@101",
+    "props": {
+      "compatible": [
+        "arm,cortex-a55"
+      ],
+      "reg": "<0x500>",
+      "operating-points-v2": "<0x15>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu6: cpu@102",
+    "path": "/cpus/cpu6: cpu@102",
+    "props": {
+      "compatible": [
+        "arm,cortex-a75"
+      ],
+      "reg": "<0x600>",
+      "operating-points-v2": "<0x1d>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu7: cpu@103",
+    "path": "/cpus/cpu7: cpu@103",
+    "props": {
+      "compatible": [
+        "arm,cortex-a75"
+      ],
+      "reg": "<0x700>",
+      "operating-points-v2": "<0x1d>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "STANDBY: standby",
+    "path": "/cpus/idle-states/STANDBY: standby",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "MCDI_CPU: mcdi-cpu",
+    "path": "/cpus/idle-states/MCDI_CPU: mcdi-cpu",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "MCDI_CLUSTER: mcdi-cluster",
+    "path": "/cpus/idle-states/MCDI_CLUSTER: mcdi-cluster",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "idledram: idledram",
+    "path": "/cpus/idle-states/idledram: idledram",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "idlesyspll: idlesyspll",
+    "path": "/cpus/idle-states/idlesyspll: idlesyspll",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "idlebus26m: idlebus26m",
+    "path": "/cpus/idle-states/idlebus26m: idlebus26m",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "SUSPEND: suspend",
+    "path": "/cpus/idle-states/SUSPEND: suspend",
+    "props": {
+      "compatible": [
+        "arm,idle-state"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpus",
+    "path": "/cpus",
+    "props": {},
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cache_parity",
+    "path": "/cache_parity",
+    "props": {
+      "compatible": [
+        "mediatek,mt6785-cache-parity"
+      ],
+      "reg": "<0x00 0xc530000 0x00 0x10000>",
+      "interrupts": "<0x00 0x16 0x04 0x00 0x00 0x17 0x04 0x00 0x00 0x18 0x04 0x00 0x00 0x19 0x04 0x00 0x00 0x1a 0x04 0x00 0x00 0x1b 0x04 0x00 0x00 0x1c 0x04 0x00 0x00 0x1d 0x04 0x00 0x00 0x13 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "memory",
+    "path": "/memory",
+    "props": {
+      "reg": "<0x00 0x40000000 0x00 0x3e605000>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "psci",
+    "path": "/psci",
+    "props": {
+      "compatible": [
+        "arm,psci-1.0"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mobicore: mobicore",
+    "path": "/mobicore: mobicore",
+    "props": {
+      "compatible": [
+        "trustonic,mobicore"
+      ],
+      "interrupts": "<0x00 0x129 0x01 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tee_sanity",
+    "path": "/tee_sanity",
+    "props": {
+      "compatible": [
+        "mediatek,tee_sanity"
+      ],
+      "interrupts": "<0x00 0x12a 0x01 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "utos: utos",
+    "path": "/utos: utos",
+    "props": {
+      "compatible": [
+        "microtrust,utos"
+      ],
+      "interrupts": "<0x00 0x12b 0x01 0x00 0x00 0x12c 0x01 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "utos_tester",
+    "path": "/utos_tester",
+    "props": {
+      "compatible": [
+        "microtrust,tester-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pmu",
+    "path": "/pmu",
+    "props": {
+      "compatible": [
+        "arm,armv8-pmuv3"
+      ],
+      "interrupts": "<0x01 0x07 0x08 0x00>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dsu-pmu-0",
+    "path": "/dsu-pmu-0",
+    "props": {
+      "compatible": [
+        "arm,dsu-pmu"
+      ],
+      "interrupts": "<0x00 0x12 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ssmr_cma_mem: ssmr-reserved-cma_memory",
+    "path": "/reserved_memory: reserved-memory/ssmr_cma_mem: ssmr-reserved-cma_memory",
+    "props": {
+      "compatible": [
+        "shared-dma-pool"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "reserve-memory-sspm_share",
+    "path": "/reserved_memory: reserved-memory/reserve-memory-sspm_share",
+    "props": {
+      "compatible": [
+        "mediatek,reserve-memory-sspm_share"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "reserve-memory-scp_share",
+    "path": "/reserved_memory: reserved-memory/reserve-memory-scp_share",
+    "props": {
+      "compatible": [
+        "mediatek,reserve-memory-scp_share"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ion-carveout-heap",
+    "path": "/reserved_memory: reserved-memory/ion-carveout-heap",
+    "props": {
+      "compatible": [
+        "mediatek,ion-carveout-heap"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "consys_mem: consys-reserve-memory",
+    "path": "/reserved_memory: reserved-memory/consys_mem: consys-reserve-memory",
+    "props": {
+      "compatible": [
+        "mediatek,consys-reserve-memory"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "wifi_mem: wifi-reserve-memory",
+    "path": "/reserved_memory: reserved-memory/wifi_mem: wifi-reserve-memory",
+    "props": {
+      "compatible": [
+        "shared-dma-pool"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu_dbgapb: cpu_dbgapb@0e010000",
+    "path": "/cpu_dbgapb: cpu_dbgapb@0e010000",
+    "props": {
+      "compatible": [
+        "mediatek,hw_dbg"
+      ],
+      "reg": "<0x00 0xe010000 0x00 0x1000 0x00 0xe110000 0x00 0x1000 0x00 0xe210000 0x00 0x1000 0x00 0xe310000 0x00 0x1000 0x00 0xe410000 0x00 0x1000 0x00 0xe510000 0x00 0x1000 0x00 0xe610000 0x00 0x1000 0x00 0xe710000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gic: interrupt-controller",
+    "path": "/gic: interrupt-controller",
+    "props": {
+      "compatible": [
+        "arm,gic-v3"
+      ],
+      "reg": "<0x00 0xc000000 0x00 0x40000 0x00 0xc040000 0x00 0x200000 0x00 0xc53a650 0x00 0x50>",
+      "interrupts": "<0x01 0x09 0x04 0x00>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sysirq: intpol-controller@0",
+    "path": "/sysirq: intpol-controller@0",
+    "props": {
+      "compatible": [
+        "mediatek,mt6577-sysirq"
+      ],
+      "reg": "<0x00 0xc53a650 0x00 0x50>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "chipid@08000000",
+    "path": "/chipid@08000000",
+    "props": {
+      "compatible": [
+        "mediatek,chipid"
+      ],
+      "reg": "<0x00 0x8000000 0x00 0x04 0x00 0x8000004 0x00 0x04 0x00 0x8000008 0x00 0x04 0x00 0x800000c 0x00 0x04>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "timer: timer",
+    "path": "/timer: timer",
+    "props": {
+      "compatible": [
+        "arm,armv8-timer"
+      ],
+      "interrupts": "<0x01 0x0d 0x08 0x00 0x01 0x0e 0x08 0x00 0x01 0x0b 0x08 0x00 0x01 0x0a 0x08 0x00>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infracfg_ao: infracfg_ao@10001000",
+    "path": "/infracfg_ao: infracfg_ao@10001000",
+    "props": {
+      "compatible": [
+        "mediatek,infracfg_ao",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10001000 0x00 0x1000>",
+      "interrupts": "<0x00 0x47 0x01 0x00>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "low_battery_throttling",
+    "path": "/low_battery_throttling",
+    "props": {
+      "compatible": [
+        "mediatek,low_battery_throttling"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pbm: pbm",
+    "path": "/pbm: pbm",
+    "props": {
+      "compatible": [
+        "mediatek,pbm"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cpu_power_throttling: cpu_power_throttling",
+    "path": "/cpu_power_throttling: cpu_power_throttling",
+    "props": {
+      "compatible": [
+        "mediatek,cpu-power-throttling"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_power_throttling: md_power_throttling",
+    "path": "/md_power_throttling: md_power_throttling",
+    "props": {
+      "compatible": [
+        "mediatek,md-power-throttling"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bp_thl: bp-thl",
+    "path": "/bp_thl: bp-thl",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-bp-thl"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "hall: hall_detect@0",
+    "path": "/hall: hall_detect@0",
+    "props": {
+      "compatible": [
+        "mediatek,hall_detect"
+      ],
+      "interrupts": "<0x04 0x08>",
+      "hall,gpio_irq1": "<0x14 0x04 0x00>",
+      "pinctrl-names": "\"hall_active\"",
+      "pinctrl-0": "<0x28>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "swtp: swtp",
+    "path": "/swtp: swtp",
+    "props": {
+      "compatible": [
+        "mediatek, swtp-eint"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "scpsys: power-controller@10006000",
+    "path": "/scpsys: power-controller@10006000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-scpsys",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10006000 0x00 0x1000>",
+      "clocks": "<0x08 0x52 0x08 0x54 0x08 0x6f 0x08 0x6e 0x0b 0x13 0x0b 0x15 0x0b 0x16 0x0b 0x14 0x0b 0x17 0x0b 0x18 0x0b 0x19 0x29 0x00 0x29 0x01 0x29 0x02 0x29 0x03 0x2a 0x00 0x2a 0x01 0x2a 0x02 0x2a 0x08 0x2b 0x01 0x2c 0x00 0x2c 0x01 0x2c 0x02 0x2c 0x03",
+      "clock-names": "\"disp\", \"mfg\", \"cam\", \"venc\", \"disp-0\", \"disp-1\", \"disp-2\", \"disp-3\", \"disp-4\", \"isp-1\", \"cam-4\", \"isp-0\", \"isp-2\", \"isp-3\", \"isp-4\", \"cam-0\", \"cam-1\", \"cam-2\", \"cam-3\", \"venc-0\", \"vdec-0\", \"vdec-1\", \"vdec-2\", \"vdec-3\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "scpsys_clk: scpsys_clk@10001000",
+    "path": "/scpsys_clk: scpsys_clk@10001000",
+    "props": {
+      "compatible": [
+        "mediatek,scpsys-clk",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10001000 0x00 0x1000 0x00 0x10006000 0x00 0x1000 0x00 0x14002000 0x00 0x1000 0x00 0x1020e000 0x00 0x1000 0x00 0x18004000 0x00 0x1000 0x00 0x18002000 0x00 0x1000 0x00 0x10000000 0x00 0x1000 0x00 0x16000000 0x00 0x1000 0x00 0x16025000"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcdi: mcdi@00110100",
+    "path": "/mcdi: mcdi@00110100",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mcdi"
+      ],
+      "reg": "<0x00 0x110100 0x00 0x800 0x00 0xc53a000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "scp@10500000",
+    "path": "/scp@10500000",
+    "props": {
+      "compatible": [
+        "mediatek,scp"
+      ],
+      "status": "\"okay\"",
+      "reg": "<0x00 0x10500000 0x00 0x80000 0x00 0x105c0000 0x00 0x3000 0x00 0x105c4000 0x00 0x1000 0x00 0x105d4000 0x00 0x6000>",
+      "interrupts": "<0x00 0xcd 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "scp_dvfs",
+    "path": "/scp_dvfs",
+    "props": {
+      "compatible": [
+        "mediatek,scp_dvfs"
+      ],
+      "clocks": "<0x08 0x53 0x12 0x08 0x0e 0x08 0x1a 0x08 0x02 0x08 0x17 0x08 0x06 0x08 0x19>",
+      "clock-names": "\"clk_mux\", \"clk_pll_0\", \"clk_pll_1\", \"clk_pll_2\", \"clk_pll_3\", \"clk_pll_4\", \"clk_pll_5\", \"clk_pll_6\"",
+      "gpio": "<0x2f 0x01>",
+      "gpio-feature": "\"gpio-mode\"",
+      "gpio-feature-cfg": "<0x01>",
+      "gpio-mode-reg": "<0x430 0x07 0x08 0x01>",
+      "dvfsrc-vscp-supply": "<0x30>",
+      "sshub-vcore-supply": "<0x31>",
+      "sshub-vsram-supply": "<0x32>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "power_gs",
+    "path": "/power_gs",
+    "props": {
+      "compatible": [
+        "mediatek,power_gs"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "topckgen: topckgen@10000000",
+    "path": "/topckgen: topckgen@10000000",
+    "props": {
+      "compatible": [
+        "mediatek,topckgen",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10000000 0x00 0x1000>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_lt: iocfg_lt@10002000",
+    "path": "/iocfg_lt: iocfg_lt@10002000",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_lt"
+      ],
+      "reg": "<0x00 0x10002000 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_lm: iocfg_lm@10002200",
+    "path": "/iocfg_lm: iocfg_lm@10002200",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_lm"
+      ],
+      "reg": "<0x00 0x10002200 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_lb: iocfg_lb@10002400",
+    "path": "/iocfg_lb: iocfg_lb@10002400",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_lb"
+      ],
+      "reg": "<0x00 0x10002400 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_bl: iocfg_bl@10002600",
+    "path": "/iocfg_bl: iocfg_bl@10002600",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_bl"
+      ],
+      "reg": "<0x00 0x10002600 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_rm: iocfg_rm@10002800",
+    "path": "/iocfg_rm: iocfg_rm@10002800",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_rm"
+      ],
+      "reg": "<0x00 0x10002800 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_rb: iocfg_rb@10002a00",
+    "path": "/iocfg_rb: iocfg_rb@10002a00",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_rb"
+      ],
+      "reg": "<0x00 0x10002a00 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_rt: iocfg_rt@10002c00",
+    "path": "/iocfg_rt: iocfg_rt@10002c00",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_rt"
+      ],
+      "reg": "<0x00 0x10002c00 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_tl: iocfg_tl@10002e00",
+    "path": "/iocfg_tl: iocfg_tl@10002e00",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_tl"
+      ],
+      "reg": "<0x00 0x10002e00 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pericfg: pericfg@10003000",
+    "path": "/pericfg: pericfg@10003000",
+    "props": {
+      "compatible": [
+        "mediatek,pericfg",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10003000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "efuse_dbg@10004000",
+    "path": "/efuse_dbg@10004000",
+    "props": {
+      "compatible": [
+        "mediatek,efuse_dbg"
+      ],
+      "reg": "<0x00 0x10004000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpio: gpio@10005000",
+    "path": "/gpio: gpio@10005000",
+    "props": {
+      "compatible": [
+        "mediatek,gpio",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10005000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pio: pinctrl",
+    "path": "/pio: pinctrl",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-pinctrl"
+      ],
+      "reg": "<0x00 0x10005000 0x00 0x1000 0x00 0x10002000 0x00 0x200 0x00 0x10002200 0x00 0x200 0x00 0x10002400 0x00 0x200 0x00 0x10002600 0x00 0x200 0x00 0x10002800 0x00 0x200 0x00 0x10002a00 0x00 0x200 0x00 0x10002c00 0x00 0x200 0x00 0x10002e00 0x00 0",
+      "#gpio-cells": "<0x02>",
+      "gpio-ranges": "<0x14 0x00 0x00 0xba>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sleep: sleep@10006000",
+    "path": "/sleep: sleep@10006000",
+    "props": {
+      "compatible": [
+        "mediatek,sleep"
+      ],
+      "reg": "<0x00 0x10006000 0x00 0x1000>",
+      "interrupts": "<0x00 0xc3 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "reboot-mode",
+    "path": "/toprgu: toprgu@10007000/reboot-mode",
+    "props": {
+      "compatible": [
+        "syscon-reboot-mode"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "toprgu: toprgu@10007000",
+    "path": "/toprgu: toprgu@10007000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-wdt",
+        "mediatek,mt6589-wdt",
+        "mediatek,toprgu",
+        "syscon",
+        "simple-mfd"
+      ],
+      "reg": "<0x00 0x10007000 0x00 0x1000>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "clkchk",
+    "path": "/clkchk",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-clkchk"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pdchk",
+    "path": "/pdchk",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-pdchk"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "clk26m: clk26m",
+    "path": "/clocks/clk26m: clk26m",
+    "props": {
+      "compatible": [
+        "fixed-clock"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "clk13m: clk13m",
+    "path": "/clocks/clk13m: clk13m",
+    "props": {
+      "compatible": [
+        "fixed-clock"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "clk32k: clk32k",
+    "path": "/clocks/clk32k: clk32k",
+    "props": {
+      "compatible": [
+        "fixed-clock"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ulposc1: ulposc1",
+    "path": "/clocks/ulposc1: ulposc1",
+    "props": {
+      "compatible": [
+        "fixed-clock"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dcm: dcm@10001000",
+    "path": "/dcm: dcm@10001000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-dcm"
+      ],
+      "reg": "<0x00 0x10001000 0x00 0x1000 0x00 0xc538000 0x00 0x10000 0x00 0xc53a800 0x00 0x10000 0x00 0x10228000 0x00 0x2000 0x00 0x10230000 0x00 0x2000 0x00 0x1022a000 0x00 0x2000 0x00 0x10232000 0x00 0x2000 0x00 0x10219000 0x00 0x1000 0x00 0x1022d000"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "masp@1000a000",
+    "path": "/masp@1000a000",
+    "props": {
+      "compatible": [
+        "mediatek,masp"
+      ],
+      "reg": "<0x00 0x1000a000 0x00 0x1000>",
+      "interrupts": "<0x00 0xcb 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "eint: apirq@1000b000",
+    "path": "/eint: apirq@1000b000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6983-eint"
+      ],
+      "reg": "<0x00 0x1000b000 0x00 0x1000>",
+      "interrupts": "<0x00 0xba 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apmixed: apmixed@1000c000",
+    "path": "/apmixed: apmixed@1000c000",
+    "props": {
+      "compatible": [
+        "mediatek,apmixed",
+        "syscon"
+      ],
+      "reg": "<0x00 0x1000c000 0x00 0x1000>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "fhctl@1000ce00",
+    "path": "/fhctl@1000ce00",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-fhctl"
+      ],
+      "reg": "<0x00 0x1000ce00 0x00 0x200 0x00 0x1000c000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358rtc: mt6358rtc",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358rtc: mt6358rtc",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-rtc"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_gauge: mtk_gauge",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mtk_gauge: mtk_gauge",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-gauge"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pmic_efuse: mt6358-efuse",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/pmic_efuse: mt6358-efuse",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-efuse"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_ts_buck1: mt6358_ts_buck1",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_ts_buck1: mt6358_ts_buck1",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358_ts_buck1"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_ts_buck2: mt6358_ts_buck2",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_ts_buck2: mt6358_ts_buck2",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358_ts_buck2"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_ts_buck3: mt6358_ts_buck3",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_ts_buck3: mt6358_ts_buck3",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358_ts_buck3"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_ts_pmic: mtk_ts_pmic",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mtk_ts_pmic: mtk_ts_pmic",
+    "props": {
+      "compatible": [
+        "mediatek,mtk_ts_pmic"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pmic_auxadc: mt635x-auxadc",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/pmic_auxadc: mt635x-auxadc",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-auxadc"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358keys: mt6358keys",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358keys: mt6358keys",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-keys"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "accdet: accdet",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/accdet: accdet",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-accdet"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_clkbuf: mt6358-clkbuf",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_clkbuf: mt6358-clkbuf",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-clkbuf"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_dynamic_loading_throttling: mtk_dynamic_loading_throttling",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_dynamic_loading_throttling: mtk_dynamic_loading_throttling",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-dynamic_loading_throttling"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_lbat: pmic_lbat_service",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_lbat: pmic_lbat_service",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-lbat_service"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_batoc_throttle: mtk_battery_oc_throttling",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_batoc_throttle: mtk_battery_oc_throttling",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-battery_oc_throttling"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358regulator: mt6358regulator",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358regulator: mt6358regulator",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-regulator"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_rtc: mt6358_rtc",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_rtc: mt6358_rtc",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-rtc"
+      ],
+      "interrupts": "<0x40 0x00>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358codec: mt6358codec",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358codec: mt6358codec",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-sound"
+      ],
+      "reg-vaud28-supply": "<0x3a>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6358_consys: mt6358_consys",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt6358_consys: mt6358_consys",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-consys"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt63xx_debug",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mt63xx_debug",
+    "props": {
+      "compatible": [
+        "mediatek,mt63xx-debug"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_chrdet: mtk_chrdet",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic/mtk_chrdet: mtk_chrdet",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-chr-det"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "main_pmic: mt6358-pmic",
+    "path": "/pwrap: pwrap@1000d000/main_pmic: mt6358-pmic",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358"
+      ],
+      "interrupts": "<0x90 0x04 0x90 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwrap: pwrap@1000d000",
+    "path": "/pwrap: pwrap@1000d000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-pwrap"
+      ],
+      "reg": "<0x00 0x1000d000 0x00 0x1000>",
+      "interrupts": "<0x00 0xc2 0x04 0x00>",
+      "clocks": "<0x12 0x12>",
+      "clock-names": "\"spi\", \"wrap\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "battery_manager: battery-manager",
+    "path": "/battery_manager: battery-manager",
+    "props": {
+      "compatible": [
+        "mediatek,battery manager"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwraph: pwraphal@",
+    "path": "/pwraph: pwraphal@",
+    "props": {
+      "compatible": [
+        "mediatek,pwraph"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwrap_mpu@1000d000",
+    "path": "/pwrap_mpu@1000d000",
+    "props": {
+      "compatible": [
+        "mediatek,pwrap_mpu"
+      ],
+      "reg": "<0x00 0x1000d000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwrap_p2p@1005cb000",
+    "path": "/pwrap_p2p@1005cb000",
+    "props": {
+      "compatible": [
+        "mediatek,pwrap_p2p"
+      ],
+      "reg": "<0x00 0x105cb000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwrap_md32@10448000",
+    "path": "/pwrap_md32@10448000",
+    "props": {
+      "compatible": [
+        "mediatek,pwrap_md32"
+      ],
+      "reg": "<0x00 0x10448000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sleep_reg_md@1000f000",
+    "path": "/sleep_reg_md@1000f000",
+    "props": {
+      "compatible": [
+        "mediatek,sleep_reg_md"
+      ],
+      "reg": "<0x00 0x1000f000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "keypad: kp@10010000",
+    "path": "/keypad: kp@10010000",
+    "props": {
+      "compatible": [
+        "mediatek,kp"
+      ],
+      "reg": "<0x00 0x10010000 0x00 0x1000>",
+      "interrupts": "<0x00 0x49 0x01 0x00>",
+      "clocks": "<0x12>",
+      "clock-names": "\"kpd\""
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mrdump_ext_rst: mrdump_ext_rst",
+    "path": "/mrdump_ext_rst: mrdump_ext_rst",
+    "props": {
+      "compatible": [
+        "mediatek, mrdump_ext_disable"
+      ],
+      "status": "\"disable\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "topmisc@10011000",
+    "path": "/topmisc@10011000",
+    "props": {
+      "compatible": [
+        "mediatek,topmisc"
+      ],
+      "reg": "<0x00 0x10011000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dvfsrc-helper",
+    "path": "/dvfsrc: dvfsrc@10012000/dvfsrc-helper",
+    "props": {
+      "compatible": [
+        "mediatek,dvfsrc-helper"
+      ],
+      "rc-vcore-supply": "<0x0e>",
+      "rc-vscp-supply": "<0x30>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dvfsrc-met",
+    "path": "/dvfsrc: dvfsrc@10012000/dvfsrc-met",
+    "props": {
+      "compatible": [
+        "mediatek,dvfsrc-met"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dvfsrc: dvfsrc@10012000",
+    "path": "/dvfsrc: dvfsrc@10012000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-dvfsrc"
+      ],
+      "reg": "<0x00 0x10012000 0x00 0x1000 0x00 0x10006000 0x00 0x1000>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "qos@00110b80",
+    "path": "/qos@00110b80",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-qos"
+      ],
+      "reg": "<0x00 0x110b80 0x00 0x80>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mbist_ao@10013000",
+    "path": "/mbist_ao@10013000",
+    "props": {
+      "compatible": [
+        "mediatek,mbist_ao"
+      ],
+      "reg": "<0x00 0x10013000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmain_ao@10014000",
+    "path": "/apcldmain_ao@10014000",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmain_ao"
+      ],
+      "reg": "<0x00 0x10014000 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmaout_ao@10014400",
+    "path": "/apcldmaout_ao@10014400",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmaout_ao"
+      ],
+      "reg": "<0x00 0x10014400 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmamisc_ao@10014800",
+    "path": "/apcldmamisc_ao@10014800",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmamisc_ao"
+      ],
+      "reg": "<0x00 0x10014800 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmamisc_ao@10014c00",
+    "path": "/apcldmamisc_ao@10014c00",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmamisc_ao"
+      ],
+      "reg": "<0x00 0x10014c00 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ddrphy@10015000",
+    "path": "/ddrphy@10015000",
+    "props": {
+      "compatible": [
+        "mediatek,ddrphy"
+      ],
+      "reg": "<0x00 0x10015000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "aes_top0@10016000",
+    "path": "/aes_top0@10016000",
+    "props": {
+      "compatible": [
+        "mediatek,aes_top0"
+      ],
+      "reg": "<0x00 0x10016000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "systimer: systimer@10017000",
+    "path": "/systimer: systimer@10017000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-timer",
+        "mediatek,mt6765-timer",
+        "mediatek,sys_timer"
+      ],
+      "reg": "<0x00 0x10017000 0x00 0x1000>",
+      "interrupts": "<0x00 0xcf 0x04 0x00 0x00 0xd0 0x04 0x00 0x00 0xd1 0x04 0x00>",
+      "clocks": "<0x3c>"
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "modem_temp_share@10018000",
+    "path": "/modem_temp_share@10018000",
+    "props": {
+      "compatible": [
+        "mediatek,modem_temp_share"
+      ],
+      "reg": "<0x00 0x10018000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "security_ao@1001a000",
+    "path": "/security_ao@1001a000",
+    "props": {
+      "compatible": [
+        "mediatek,security_ao"
+      ],
+      "reg": "<0x00 0x1001a000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "topckgen_ao@1001b000",
+    "path": "/topckgen_ao@1001b000",
+    "props": {
+      "compatible": [
+        "mediatek,topckgen_ao"
+      ],
+      "reg": "<0x00 0x1001b000 0x00 0x1000>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_0@10002000",
+    "path": "/iocfg_0@10002000",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_0"
+      ],
+      "reg": "<0x00 0x10002000 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_1@10002200",
+    "path": "/iocfg_1@10002200",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_1"
+      ],
+      "reg": "<0x00 0x10002200 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_2@10002400",
+    "path": "/iocfg_2@10002400",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_2"
+      ],
+      "reg": "<0x00 0x10002400 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_3@10002600",
+    "path": "/iocfg_3@10002600",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_3"
+      ],
+      "reg": "<0x00 0x10002600 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_4@10002800",
+    "path": "/iocfg_4@10002800",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_4"
+      ],
+      "reg": "<0x00 0x10002800 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iocfg_5@10002a00",
+    "path": "/iocfg_5@10002a00",
+    "props": {
+      "compatible": [
+        "mediatek,iocfg_5"
+      ],
+      "reg": "<0x00 0x10002a00 0x00 0x200>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmain_ao@10015000",
+    "path": "/mdcldmain_ao@10015000",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmain_ao"
+      ],
+      "reg": "<0x00 0x10015000 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmaout_ao@10015400",
+    "path": "/mdcldmaout_ao@10015400",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmaout_ao"
+      ],
+      "reg": "<0x00 0x10015400 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmamisc_ao@10015800",
+    "path": "/mdcldmamisc_ao@10015800",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmamisc_ao"
+      ],
+      "reg": "<0x00 0x10015800 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sys_cirq@10204000",
+    "path": "/sys_cirq@10204000",
+    "props": {
+      "compatible": [
+        "mediatek,sys_cirq"
+      ],
+      "reg": "<0x00 0x10204000 0x00 0x1000>",
+      "interrupts": "<0x00 0x127 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcucfg_mp0_counter@0c530000",
+    "path": "/mcucfg_mp0_counter@0c530000",
+    "props": {
+      "compatible": [
+        "mediatek,mcucfg_mp0_counter"
+      ],
+      "reg": "<0x00 0xc530000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcucfg: mcucfg@0c530000",
+    "path": "/mcucfg: mcucfg@0c530000",
+    "props": {
+      "compatible": [
+        "mediatek,mcucfg"
+      ],
+      "reg": "<0x00 0xc530000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iommu: m4u@10205000",
+    "path": "/iommu: m4u@10205000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-m4u"
+      ],
+      "reg": "<0x00 0x10205000 0x00 0x1000>",
+      "interrupts": "<0x00 0xae 0x04 0x00>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iommu_mtee_pa_mode",
+    "path": "/iommu_mtee_pa_mode",
+    "props": {
+      "compatible": [
+        "mediatek,iommu_mtee_pa_mode"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_iommu_debug",
+    "path": "/mtk_iommu_debug",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-iommu-debug"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "secure_m4u",
+    "path": "/secure_m4u",
+    "props": {
+      "compatible": [
+        "mediatek,secure_m4u"
+      ],
+      "interrupts": "<0x00 0xae 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_iommu_tee_debug",
+    "path": "/mtk_iommu_tee_debug",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-iommu-tee-debug"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtkheap-region-prot",
+    "path": "/mtkheap-region-prot",
+    "props": {
+      "compatible": [
+        "mediatek,dmaheap-mtk-sec-region"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtkheap_region_svp: mtkheap-region-svp",
+    "path": "/mtkheap_region_svp: mtkheap-region-svp",
+    "props": {
+      "compatible": [
+        "mediatek,dmaheap-mtk-sec-region"
+      ],
+      "status": "\"ok\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtkheap_region_wfd: mtkheap-region-wfd",
+    "path": "/mtkheap_region_wfd: mtkheap-region-wfd",
+    "props": {
+      "compatible": [
+        "mediatek,dmaheap-mtk-sec-region"
+      ],
+      "status": "\"ok\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtkheap_region_tui: mtkheap-region-tui",
+    "path": "/mtkheap_region_tui: mtkheap-region-tui",
+    "props": {
+      "compatible": [
+        "mediatek,dmaheap-mtk-sec-region"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_dmabufheap_debug0: dmaheap_test0",
+    "path": "/mtk_dmabufheap_debug0: dmaheap_test0",
+    "props": {
+      "compatible": [
+        "mediatek, mtk_dmabufheap, iommu0"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_dmabufheap_debug1: dmaheap_test1",
+    "path": "/mtk_dmabufheap_debug1: dmaheap_test1",
+    "props": {
+      "compatible": [
+        "mediatek, mtk_dmabufheap, iommu1"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "iommu_test",
+    "path": "/iommu_test",
+    "props": {
+      "compatible": [
+        "mediatek,ktf-iommu-test"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "devapc@10207000",
+    "path": "/devapc@10207000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-devapc"
+      ],
+      "reg": "<0x00 0x10207000 0x00 0x1000 0x00 0x1000e000 0x00 0x1000 0x00 0x10033000 0x00 0x1000 0x00 0x10c000 0x00 0x1000>",
+      "interrupts": "<0x00 0x9f 0x04 0x00>",
+      "clocks": "<0x07 0x28>",
+      "clock-names": "\"devapc-infra-clock\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "hwrng: hwrng",
+    "path": "/hwrng: hwrng",
+    "props": {
+      "compatible": [
+        "arm,sec-rng"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bus_dbg@10208000",
+    "path": "/bus_dbg@10208000",
+    "props": {
+      "compatible": [
+        "mediatek,bus_dbg-v2"
+      ],
+      "reg": "<0x00 0x10208000 0x00 0x1000 0x00 0x10001000 0x00 0x1000>",
+      "interrupts": "<0x00 0x9e 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ap_ccif0@10209000",
+    "path": "/ap_ccif0@10209000",
+    "props": {
+      "compatible": [
+        "mediatek,ap_ccif0"
+      ],
+      "reg": "<0x00 0x10209000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa4 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_ccif0@1020a000",
+    "path": "/md_ccif0@1020a000",
+    "props": {
+      "compatible": [
+        "mediatek,md_ccif0"
+      ],
+      "reg": "<0x00 0x1020a000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ap_ccif1@1020b000",
+    "path": "/ap_ccif1@1020b000",
+    "props": {
+      "compatible": [
+        "mediatek,ap_ccif1"
+      ],
+      "reg": "<0x00 0x1020b000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa6 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_ccif1@1020c000",
+    "path": "/md_ccif1@1020c000",
+    "props": {
+      "compatible": [
+        "mediatek,md_ccif1"
+      ],
+      "reg": "<0x00 0x1020c000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_mbist@1020d000",
+    "path": "/infra_mbist@1020d000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_mbist"
+      ],
+      "reg": "<0x00 0x1020d000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infracfg@1020e000",
+    "path": "/infracfg@1020e000",
+    "props": {
+      "compatible": [
+        "mediatek,infracfg"
+      ],
+      "reg": "<0x00 0x1020e000 0x00 0x1000>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "efuse: efuse@11c10000",
+    "path": "/efuse: efuse@11c10000",
+    "props": {
+      "compatible": [
+        "mediatek,devinfo"
+      ],
+      "reg": "<0x00 0x11c10000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "trng@1020f000",
+    "path": "/trng@1020f000",
+    "props": {
+      "compatible": [
+        "mediatek,trng"
+      ],
+      "reg": "<0x00 0x1020f000 0x00 0x1000>",
+      "interrupts": "<0x00 0xb0 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dxcc_sec@10210000",
+    "path": "/dxcc_sec@10210000",
+    "props": {
+      "compatible": [
+        "mediatek,dxcc_sec"
+      ],
+      "reg": "<0x00 0x10210000 0x00 0x1000>",
+      "interrupts": "<0x00 0xb1 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcupm_sram2@10211000",
+    "path": "/mcupm_sram2@10211000",
+    "props": {
+      "compatible": [
+        "mediatek,mcupm_sram2"
+      ],
+      "reg": "<0x00 0x10211000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cqdma-controller@10212000",
+    "path": "/cqdma-controller@10212000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-cqdma"
+      ],
+      "reg": "<0x00 0x10212000 0x00 0x80 0x00 0x10212080 0x00 0x80 0x00 0x10212100 0x00 0x80>",
+      "interrupts": "<0x00 0x86 0x04 0x00 0x00 0x87 0x04 0x00 0x00 0x88 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcupm_sram3@10213000",
+    "path": "/mcupm_sram3@10213000",
+    "props": {
+      "compatible": [
+        "mediatek,mcupm_sram3"
+      ],
+      "reg": "<0x00 0x10213000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sramrom@10214000",
+    "path": "/sramrom@10214000",
+    "props": {
+      "compatible": [
+        "mediatek,sramrom"
+      ],
+      "reg": "<0x00 0x10214000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcupm_reg@10216000",
+    "path": "/mcupm_reg@10216000",
+    "props": {
+      "compatible": [
+        "mediatek,mcupm_reg"
+      ],
+      "reg": "<0x00 0x10216000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcupm_sram0@10217000",
+    "path": "/mcupm_sram0@10217000",
+    "props": {
+      "compatible": [
+        "mediatek,mcupm_sram0"
+      ],
+      "reg": "<0x00 0x10217000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mcupm_sram1@10218000",
+    "path": "/mcupm_sram1@10218000",
+    "props": {
+      "compatible": [
+        "mediatek,mcupm_sram1"
+      ],
+      "reg": "<0x00 0x10218000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "emichn: emichn@0x1022d000",
+    "path": "/emichn: emichn@0x1022d000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6779-emichn",
+        "mediatek,common-emichn"
+      ],
+      "reg": "<0x00 0x1022d000 0x00 0x1000 0x00 0x10235000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "emicen: emicen@10219000",
+    "path": "/emicen: emicen@10219000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6779-emicen",
+        "mediatek,common-emicen"
+      ],
+      "reg": "<0x00 0x10219000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "emiisu",
+    "path": "/emiisu",
+    "props": {
+      "compatible": [
+        "mediatek,mt6779-emiisu",
+        "mediatek,common-emiisu"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "emictrl",
+    "path": "/emictrl",
+    "props": {
+      "compatible": [
+        "mediatek,common-emictrl"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "emimpu@10226000",
+    "path": "/emimpu@10226000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6779-emimpu",
+        "mediatek,common-emimpu"
+      ],
+      "reg": "<0x00 0x10226000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa1 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "chn_emi@1021a000",
+    "path": "/chn_emi@1021a000",
+    "props": {
+      "compatible": [
+        "mediatek,chn_emi"
+      ],
+      "reg": "<0x00 0x1021a000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmain@1021b000",
+    "path": "/apcldmain@1021b000",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmain"
+      ],
+      "reg": "<0x00 0x1021b000 0x00 0x100>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmain@1021b100",
+    "path": "/apcldmain@1021b100",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmain"
+      ],
+      "reg": "<0x00 0x1021b100 0x00 0x100>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmaout@1021b400",
+    "path": "/apcldmaout@1021b400",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmaout"
+      ],
+      "reg": "<0x00 0x1021b400 0x00 0x100>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmaout@1021b500",
+    "path": "/apcldmaout@1021b500",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmaout"
+      ],
+      "reg": "<0x00 0x1021b500 0x00 0x100>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmamisc@1021b800",
+    "path": "/apcldmamisc@1021b800",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmamisc"
+      ],
+      "reg": "<0x00 0x1021b800 0x00 0x100>",
+      "interrupts": "<0x00 0xb4 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apcldmamisc@1021b900",
+    "path": "/apcldmamisc@1021b900",
+    "props": {
+      "compatible": [
+        "mediatek,apcldmamisc"
+      ],
+      "reg": "<0x00 0x1021b900 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmain@1021c000",
+    "path": "/mdcldmain@1021c000",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmain"
+      ],
+      "reg": "<0x00 0x1021c000 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmaout@1021c400",
+    "path": "/mdcldmaout@1021c400",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmaout"
+      ],
+      "reg": "<0x00 0x1021c400 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmamisc@1021c000",
+    "path": "/mdcldmamisc@1021c000",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmamisc"
+      ],
+      "reg": "<0x00 0x1021c000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdcldmamisc@1021c900",
+    "path": "/mdcldmamisc@1021c900",
+    "props": {
+      "compatible": [
+        "mediatek,mdcldmamisc"
+      ],
+      "reg": "<0x00 0x1021c900 0x00 0x400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ccifdriver: ccifdriver@10209000",
+    "path": "/ccifdriver: ccifdriver@10209000",
+    "props": {
+      "compatible": [
+        "mediatek,ccci_ccif"
+      ],
+      "reg": "<0x00 0x10209000 0x00 0x1000 0x00 0x1020a000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa4 0x04 0x00 0x00 0xa5 0x04 0x00>",
+      "clocks": "<0x07 0x29 0x07 0x2c 0x07 0x23 0x07 0x24 0x07 0x51 0x07 0x52>",
+      "clock-names": "\"infra-ccif-ap\", \"infra-ccif-md\", \"infra-ccif1-ap\", \"infra-ccif1-md\", \"infra-ccif2-ap\", \"infra-ccif2-md\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cldmadriver: cldmadriver@10014000",
+    "path": "/cldmadriver: cldmadriver@10014000",
+    "props": {
+      "compatible": [
+        "mediatek,ccci_cldma"
+      ],
+      "reg": "<0x00 0x10014000 0x00 0x1000 0x00 0x1021b000 0x00 0x1000>",
+      "interrupts": "<0x00 0xb4 0x04 0x00>",
+      "clocks": "<0x07 0x32>",
+      "clock-names": "\"infra-cldma-bclk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mddriver: mddriver",
+    "path": "/mddriver: mddriver",
+    "props": {
+      "compatible": [
+        "mediatek,mddriver",
+        "mediatek,mddriver-mt6768"
+      ],
+      "interrupts": "<0x00 0x4b 0x01 0x00 0x00 0xa4 0x04 0x00 0x00 0xa5 0x04 0x00>",
+      "clocks": "<0x43 0x00>",
+      "clock-names": "\"scp-sys-md1-main\"",
+      "dvfsrc-vcore-supply": "<0x0e>",
+      "md-vmodem-supply": "<0x44>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_auxadc: md-auxadc",
+    "path": "/md_auxadc: md-auxadc",
+    "props": {
+      "compatible": [
+        "mediatek,md_auxadc"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ccci_scp: ccci-scp",
+    "path": "/ccci_scp: ccci-scp",
+    "props": {
+      "compatible": [
+        "mediatek,ccci_md_scp"
+      ],
+      "reg": "<0x00 0x1023c000 0x00 0x1000 0x00 0x1023d000 0x00 0x1000>",
+      "clocks": "<0x07 0x51 0x07 0x52>",
+      "clock-names": "\"infra-ccif2-ap\", \"infra-ccif2-md\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bpi_bsi_slv0@1021e000",
+    "path": "/bpi_bsi_slv0@1021e000",
+    "props": {
+      "compatible": [
+        "mediatek,bpi_bsi_slv0"
+      ],
+      "reg": "<0x00 0x1021e000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bpi_bsi_slv1@1021f000",
+    "path": "/bpi_bsi_slv1@1021f000",
+    "props": {
+      "compatible": [
+        "mediatek,bpi_bsi_slv1"
+      ],
+      "reg": "<0x00 0x1021f000 0x00 0x6000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "bpi_bsi_slv2@10225000",
+    "path": "/bpi_bsi_slv2@10225000",
+    "props": {
+      "compatible": [
+        "mediatek,bpi_bsi_slv2"
+      ],
+      "reg": "<0x00 0x10225000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dvfsp@10227000",
+    "path": "/dvfsp@10227000",
+    "props": {
+      "compatible": [
+        "mediatek,dvfsp"
+      ],
+      "reg": "<0x00 0x10227000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dvfsp: dvfsp@00110c00",
+    "path": "/dvfsp: dvfsp@00110c00",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-dvfsp"
+      ],
+      "reg": "<0x00 0x110c00 0x00 0x1400 0x00 0x110c00 0x00 0x1400>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt_cpufreq: mt_cpufreq",
+    "path": "/mt_cpufreq: mt_cpufreq",
+    "props": {
+      "compatible": [
+        "mediatek,mt-cpufreq"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dramc@1022a000",
+    "path": "/dramc@1022a000",
+    "props": {
+      "compatible": [
+        "mediatek,common-dramc"
+      ],
+      "reg": "<0x00 0x1022a000 0x00 0x2000 0x00 0x10232000 0x00 0x2000 0x00 0x1022c000 0x00 0x1000 0x00 0x10234000 0x00 0x1000 0x00 0x10228000 0x00 0x2000 0x00 0x10230000 0x00 0x2000 0x00 0x1022e000 0x00 0x1000 0x00 0x10236000 0x00 0x1000 0x00 0x10006000",
+      "vdram2-supply": "<0x48>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdpsys_config: mdpsys_config@14000000",
+    "path": "/mdpsys_config: mdpsys_config@14000000",
+    "props": {
+      "compatible": [
+        "mediatek,mdpsys_config"
+      ],
+      "clocks": "<0x0b 0x17 0x0b 0x1c 0x0b 0x1d>",
+      "clock-names": "\"CAM_MDP\", \"IMG_DL_RELAY\", \"IMG_DL_ASYNC_TOP\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gce: gce@10238000",
+    "path": "/gce: gce@10238000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10238000 0x00 0x4000>",
+      "interrupts": "<0x00 0xaa 0x04 0x00>",
+      "clocks": "<0x07 0x09 0x07 0x18>",
+      "clock-names": "\"GCE\", \"GCE_TIMER\"",
+      "operating-points-v2": "<0x0d 0x0d>",
+      "mdp-dvfsrc-vcore-supply": "<0x0e>",
+      "isp-dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gce_mbox: gce_mbox@10238000",
+    "path": "/gce_mbox: gce_mbox@10238000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-gce"
+      ],
+      "reg": "<0x00 0x10238000 0x00 0x4000>",
+      "interrupts": "<0x00 0xaa 0x04 0x00>",
+      "clocks": "<0x07 0x09 0x07 0x18>",
+      "clock-names": "\"gce\", \"gce-timer\"",
+      "power-domains": "<0x0c 0x03>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gce_mbox_sec: gce_mbox_sec@10238000",
+    "path": "/gce_mbox_sec: gce_mbox_sec@10238000",
+    "props": {
+      "compatible": [
+        "mediatek,mailbox-gce-sec"
+      ],
+      "reg": "<0x00 0x10238000 0x00 0x4000>",
+      "clocks": "<0x07 0x09>",
+      "clock-names": "\"gce\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cmdq-test",
+    "path": "/cmdq-test",
+    "props": {
+      "compatible": [
+        "mediatek,cmdq-test"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gce_mbox_bdg: gce_mbox_bdg",
+    "path": "/gce_mbox_bdg: gce_mbox_bdg",
+    "props": {
+      "compatible": [
+        "mediatek,mailbox-gce-bdg"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cmdq-bdg-test",
+    "path": "/cmdq-bdg-test",
+    "props": {
+      "compatible": [
+        "mediatek,cmdq-bdg-test"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ktf-cmdq-test",
+    "path": "/ktf-cmdq-test",
+    "props": {
+      "compatible": [
+        "mediatek,ktf-cmdq-test"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ap_ccif2@1023c000",
+    "path": "/ap_ccif2@1023c000",
+    "props": {
+      "compatible": [
+        "mediatek,ap_ccif2"
+      ],
+      "reg": "<0x00 0x1023c000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa0 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_ccif2@1023d000",
+    "path": "/md_ccif2@1023d000",
+    "props": {
+      "compatible": [
+        "mediatek,md_ccif2"
+      ],
+      "reg": "<0x00 0x1023d000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ap_ccif3@1023e000",
+    "path": "/ap_ccif3@1023e000",
+    "props": {
+      "compatible": [
+        "mediatek,ap_ccif3"
+      ],
+      "reg": "<0x00 0x1023e000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa3 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "goodix_fp: fingerprint",
+    "path": "/goodix_fp: fingerprint",
+    "props": {
+      "compatible": [
+        "mediatek,goodix-fp"
+      ]
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "regulator_vibrator: regulator-vibrator",
+    "path": "/regulator_vibrator: regulator-vibrator",
+    "props": {
+      "compatible": [
+        "regulator-vibrator"
+      ],
+      "vib-supply": "<0x54>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "md_ccif3@1023f000",
+    "path": "/md_ccif3@1023f000",
+    "props": {
+      "compatible": [
+        "mediatek,md_ccif3"
+      ],
+      "reg": "<0x00 0x1023f000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sspm@10440000",
+    "path": "/sspm@10440000",
+    "props": {
+      "compatible": [
+        "mediatek,sspm"
+      ],
+      "reg": "<0x00 0x10400000 0x00 0x28000 0x00 0x10440000 0x00 0x10000 0x00 0x10450000 0x00 0x100 0x00 0x10451000 0x00 0x08 0x00 0x10460000 0x00 0x100 0x00 0x10461000 0x00 0x08 0x00 0x10470000 0x00 0x100 0x00 0x10471000 0x00 0x08 0x00 0x10480000 0x00 0",
+      "interrupts": "<0x00 0xd7 0x04 0x00 0x00 0xda 0x04 0x00 0x00 0xdb 0x04 0x00 0x00 0xdc 0x04 0x00 0x00 0xdd 0x04 0x00 0x00 0xde 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gic500@0c000000",
+    "path": "/gic500@0c000000",
+    "props": {
+      "compatible": [
+        "mediatek,gic500"
+      ],
+      "reg": "<0x00 0xc000000 0x00 0x400000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gic_cpu@0c400000",
+    "path": "/gic_cpu@0c400000",
+    "props": {
+      "compatible": [
+        "mediatek,gic_cpu"
+      ],
+      "reg": "<0x00 0xc400000 0x00 0x40000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "lastbus@10001000",
+    "path": "/lastbus@10001000",
+    "props": {
+      "compatible": [
+        "mediatek,lastbus-v1"
+      ],
+      "reg": "<0x00 0x10001000 0x00 0x1000 0x00 0x10003000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "scp_infra: scp_infra@10001000",
+    "path": "/scp_infra: scp_infra@10001000",
+    "props": {
+      "compatible": [
+        "mediatek,scpinfra"
+      ],
+      "reg": "<0x00 0x10001000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dfd@10200b00",
+    "path": "/dfd@10200b00",
+    "props": {
+      "compatible": [
+        "mediatek,dfd"
+      ],
+      "reg": "<0x00 0x10200b00 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dfd_cache: dfd_cache",
+    "path": "/dfd_cache: dfd_cache",
+    "props": {
+      "compatible": [
+        "mediatek,dfd_cache"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_cti@0d020000",
+    "path": "/dbg_cti@0d020000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_cti"
+      ],
+      "reg": "<0x00 0xd020000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_etr@0d030000",
+    "path": "/dbg_etr@0d030000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_etr"
+      ],
+      "reg": "<0x00 0xd030000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_funnel@0d040000",
+    "path": "/dbg_funnel@0d040000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_funnel"
+      ],
+      "reg": "<0x00 0xd040000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_dem@0d0a0000",
+    "path": "/dbg_dem@0d0a0000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_dem"
+      ],
+      "reg": "<0x00 0xd0a0000 0x00 0x10000>",
+      "interrupts": "<0x00 0x9d 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_mdsys1@0d0c0000",
+    "path": "/dbg_mdsys1@0d0c0000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_mdsys1"
+      ],
+      "reg": "<0x00 0xd0c0000 0x00 0x40000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d400000",
+    "path": "/dbg_apmcu_mp0@0d400000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd400000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d410000",
+    "path": "/dbg_apmcu_mp0@0d410000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd410000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d420000",
+    "path": "/dbg_apmcu_mp0@0d420000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd420000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d430000",
+    "path": "/dbg_apmcu_mp0@0d430000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd430000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d440000",
+    "path": "/dbg_apmcu_mp0@0d440000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd440000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d510000",
+    "path": "/dbg_apmcu_mp0@0d510000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd510000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d520000",
+    "path": "/dbg_apmcu_mp0@0d520000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd520000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d530000",
+    "path": "/dbg_apmcu_mp0@0d530000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd530000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d540000",
+    "path": "/dbg_apmcu_mp0@0d540000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd540000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d610000",
+    "path": "/dbg_apmcu_mp0@0d610000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd610000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d620000",
+    "path": "/dbg_apmcu_mp0@0d620000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd620000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d630000",
+    "path": "/dbg_apmcu_mp0@0d630000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd630000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d640000",
+    "path": "/dbg_apmcu_mp0@0d640000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd640000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d710000",
+    "path": "/dbg_apmcu_mp0@0d710000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd710000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d720000",
+    "path": "/dbg_apmcu_mp0@0d720000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd720000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d730000",
+    "path": "/dbg_apmcu_mp0@0d730000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd730000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp0@0d740000",
+    "path": "/dbg_apmcu_mp0@0d740000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp0"
+      ],
+      "reg": "<0x00 0xd740000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d800000",
+    "path": "/dbg_apmcu_mp1@0d800000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd800000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d810000",
+    "path": "/dbg_apmcu_mp1@0d810000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd810000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d820000",
+    "path": "/dbg_apmcu_mp1@0d820000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd820000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d830000",
+    "path": "/dbg_apmcu_mp1@0d830000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd830000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d840000",
+    "path": "/dbg_apmcu_mp1@0d840000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd840000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d910000",
+    "path": "/dbg_apmcu_mp1@0d910000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd910000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d920000",
+    "path": "/dbg_apmcu_mp1@0d920000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd920000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d930000",
+    "path": "/dbg_apmcu_mp1@0d930000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd930000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0d940000",
+    "path": "/dbg_apmcu_mp1@0d940000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xd940000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0da10000",
+    "path": "/dbg_apmcu_mp1@0da10000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xda10000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0da20000",
+    "path": "/dbg_apmcu_mp1@0da20000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xda20000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0da30000",
+    "path": "/dbg_apmcu_mp1@0da30000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xda30000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0da40000",
+    "path": "/dbg_apmcu_mp1@0da40000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xda40000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0db10000",
+    "path": "/dbg_apmcu_mp1@0db10000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xdb10000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0db20000",
+    "path": "/dbg_apmcu_mp1@0db20000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xdb20000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0db30000",
+    "path": "/dbg_apmcu_mp1@0db30000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xdb30000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dbg_apmcu_mp1@0db40000",
+    "path": "/dbg_apmcu_mp1@0db40000",
+    "props": {
+      "compatible": [
+        "mediatek,dbg_apmcu_mp1"
+      ],
+      "reg": "<0x00 0xdb40000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu0@0e000000",
+    "path": "/infra_dbgsystop_cpu0@0e000000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu0"
+      ],
+      "reg": "<0x00 0xe000000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu1@0e100000",
+    "path": "/infra_dbgsystop_cpu1@0e100000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu1"
+      ],
+      "reg": "<0x00 0xe100000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu2@0e200000",
+    "path": "/infra_dbgsystop_cpu2@0e200000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu2"
+      ],
+      "reg": "<0x00 0xe200000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu3@0e300000",
+    "path": "/infra_dbgsystop_cpu3@0e300000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu3"
+      ],
+      "reg": "<0x00 0xe300000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu4@0e400000",
+    "path": "/infra_dbgsystop_cpu4@0e400000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu4"
+      ],
+      "reg": "<0x00 0xe400000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu5@0e500000",
+    "path": "/infra_dbgsystop_cpu5@0e500000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu5"
+      ],
+      "reg": "<0x00 0xe500000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu6@0e600000",
+    "path": "/infra_dbgsystop_cpu6@0e600000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu6"
+      ],
+      "reg": "<0x00 0xe600000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "infra_dbgsystop_cpu7@0e700000",
+    "path": "/infra_dbgsystop_cpu7@0e700000",
+    "props": {
+      "compatible": [
+        "mediatek,infra_dbgsystop_cpu7"
+      ],
+      "reg": "<0x00 0xe700000 0x00 0x100000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ap_dma@11000000",
+    "path": "/ap_dma@11000000",
+    "props": {
+      "compatible": [
+        "mediatek,ap_dma"
+      ],
+      "reg": "<0x00 0x11000000 0x00 0x1000>",
+      "interrupts": "<0x00 0x66 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "auxadc: auxadc@11001000",
+    "path": "/auxadc: auxadc@11001000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-auxadc"
+      ],
+      "reg": "<0x00 0x11001000 0x00 0x1000>",
+      "interrupts": "<0x00 0x42 0x01 0x00>",
+      "clocks": "<0x07 0x21>",
+      "clock-names": "\"main\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apdma: dma-controller@11000980",
+    "path": "/apdma: dma-controller@11000980",
+    "props": {
+      "compatible": [
+        "mediatek,mt6779-uart-dma"
+      ],
+      "reg": "<0x00 0x11000980 0x00 0x80 0x00 0x11000a00 0x00 0x80 0x00 0x11000a80 0x00 0x80 0x00 0x11000b00 0x00 0x80>",
+      "interrupts": "<0x00 0x66 0x04 0x00 0x00 0x67 0x04 0x00 0x00 0x68 0x04 0x00 0x00 0x72 0x04 0x00>",
+      "clocks": "<0x07 0x26>",
+      "clock-names": "\"apdma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apuart0: serial@11002000",
+    "path": "/apuart0: serial@11002000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6577-uart"
+      ],
+      "reg": "<0x00 0x11002000 0x00 0x1000>",
+      "interrupts": "<0x00 0x70 0x04 0x00>",
+      "clocks": "<0x12 0x07 0x16>",
+      "clock-names": "\"baud\", \"bus\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "apuart1: serial@11003000",
+    "path": "/apuart1: serial@11003000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6577-uart"
+      ],
+      "reg": "<0x00 0x11003000 0x00 0x1000>",
+      "interrupts": "<0x00 0x71 0x04 0x00>",
+      "clocks": "<0x12 0x07 0x17>",
+      "clock-names": "\"baud\", \"bus\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pwm@11006000",
+    "path": "/pwm@11006000",
+    "props": {
+      "compatible": [
+        "mediatek,pwm"
+      ],
+      "reg": "<0x00 0x11006000 0x00 0x1000>",
+      "interrupts": "<0x00 0x62 0x04 0x00>",
+      "clocks": "<0x07 0x10 0x07 0x11 0x07 0x12 0x07 0x13 0x07 0x14 0x07 0x30 0x07 0x0f 0x07 0x15>",
+      "clock-names": "\"PWM1-main\", \"PWM2-main\", \"PWM3-main\", \"PWM4-main\", \"PWM5-main\", \"PWM6-main\", \"PWM-HCLK-main\", \"PWM-main\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c0: i2c@11007000",
+    "path": "/i2c0: i2c@11007000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11007000 0x00 0x1000 0x00 0x11000080 0x00 0x80>",
+      "interrupts": "<0x00 0x69 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c1: i2c@11008000",
+    "path": "/i2c1: i2c@11008000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11008000 0x00 0x1000 0x00 0x11000100 0x00 0x80>",
+      "interrupts": "<0x00 0x6a 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c2: i2c@11009000",
+    "path": "/i2c2: i2c@11009000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11009000 0x00 0x1000 0x00 0x11000180 0x00 0x180>",
+      "interrupts": "<0x00 0x6b 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c3: i2c@1100f000",
+    "path": "/i2c3: i2c@1100f000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x1100f000 0x00 0x1000 0x00 0x11000300 0x00 0x100>",
+      "interrupts": "<0x00 0x6c 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c4: i2c@11011000",
+    "path": "/i2c4: i2c@11011000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11011000 0x00 0x1000 0x00 0x11000400 0x00 0x180>",
+      "interrupts": "<0x00 0x6d 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6370_adc: adc",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/mt6370_adc: adc",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370-adc"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6370_chg: charger",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/mt6370_chg: charger",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370-charger"
+      ],
+      "interrupts": "<0x30 0x44 0x06 0x04 0x0f 0x1b 0x20 0x23 0x25 0x27 0x37>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6370_typec: tcpc",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/mt6370_typec: tcpc",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370-tcpc"
+      ],
+      "mt6370pd-intr-gpios": "<0x14 0x29 0x00>",
+      "tcpc,vconn-supply": "<0x01>"
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6370_backlight: backlight",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/mt6370_backlight: backlight",
+    "props": {
+      "compatible": [
+        "mediatek,mt6372-backlight"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "indicator",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/indicator",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370-indicator"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "flashlight",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34/flashlight",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370-flashlight"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt6370: mt6370@34",
+    "path": "/i2c5: i2c@11016000/mt6370: mt6370@34",
+    "props": {
+      "compatible": [
+        "mediatek,mt6370"
+      ],
+      "reg": "<0x34>",
+      "status": "\"okay\"",
+      "interrupts": "<0x14 0x08 0x14 0x00>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c5: i2c@11016000",
+    "path": "/i2c5: i2c@11016000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11016000 0x00 0x1000 0x00 0x11000580 0x00 0x80>",
+      "interrupts": "<0x00 0x93 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "aw35615@22",
+    "path": "/i2c6: i2c@1100d000/aw35615@22",
+    "props": {
+      "compatible": [
+        "awinic,aw35615"
+      ],
+      "reg": "<0x22>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "rt1711h: rt1711_type_c_port0@4e",
+    "path": "/i2c6: i2c@1100d000/rt1711h: rt1711_type_c_port0@4e",
+    "props": {
+      "compatible": [
+        "cps,cps8851"
+      ],
+      "reg": "<0x4e>",
+      "status": "\"okay\"",
+      "rt1711pd,intr_gpio": "<0x14 0x29 0x00>",
+      "rt1711pd,intr_gpio_num": "<0x29>"
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c6: i2c@1100d000",
+    "path": "/i2c6: i2c@1100d000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x1100d000 0x00 0x1000 0x00 0x11000600 0x00 0x80>",
+      "interrupts": "<0x00 0x94 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\"",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mm8013: mm8013@55",
+    "path": "/i2c7: i2c@11004000/mm8013: mm8013@55",
+    "props": {
+      "compatible": [
+        "mediatek,mm8013"
+      ],
+      "reg": "<0x55>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sc8989x_charger: chg@6A",
+    "path": "/i2c7: i2c@11004000/sc8989x_charger: chg@6A",
+    "props": {
+      "status": "\"okay\"",
+      "compatible": [
+        "southchip,sc89890h"
+      ],
+      "reg": "<0x6a>",
+      "sc,intr-gpio": "<0x14 0x14 0x02>"
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sgm4154x: sgm4154x@3B",
+    "path": "/i2c7: i2c@11004000/sgm4154x: sgm4154x@3B",
+    "props": {
+      "status": "\"okay\"",
+      "compatible": [
+        "sgm,sgm41542"
+      ],
+      "reg": "<0x3b>",
+      "interrupts": "<0x00 0x00>",
+      "sgm,irq-gpio": "<0x14 0x14 0x00>",
+      "sgm,chg-en-gpio": "<0x14 0x00 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c7: i2c@11004000",
+    "path": "/i2c7: i2c@11004000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11004000 0x00 0x1000 0x00 0x11000680 0x00 0x180>",
+      "interrupts": "<0x00 0x6e 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "i2c8: i2c@11005000",
+    "path": "/i2c8: i2c@11005000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-i2c"
+      ],
+      "reg": "<0x00 0x11005000 0x00 0x1000 0x00 0x11000800 0x00 0x180>",
+      "interrupts": "<0x00 0x6f 0x04 0x00>",
+      "clocks": "<0x07 0x0b 0x07 0x26>",
+      "clock-names": "\"main\", \"dma\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi0: spi0@1100a000",
+    "path": "/spi0: spi0@1100a000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x1100a000 0x00 0x1000>",
+      "interrupts": "<0x00 0x8a 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x1b>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "eem_fsm: eem-fsm@1100b000",
+    "path": "/eem_fsm: eem-fsm@1100b000",
+    "props": {
+      "compatible": [
+        "mediatek,eem_fsm"
+      ],
+      "reg": "<0x00 0x1100b000 0x00 0x1000>",
+      "interrupts": "<0x00 0x8e 0x04 0x00>",
+      "proc11-supply": "<0x5d>",
+      "proc12-supply": "<0x5e>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "thermal_ctrl@1100b000",
+    "path": "/thermal_ctrl@1100b000",
+    "props": {
+      "compatible": [
+        "mediatek,therm_ctrl"
+      ],
+      "reg": "<0x00 0x1100b000 0x00 0x1000>",
+      "interrupts": "<0x00 0x63 0x04 0x00>",
+      "clocks": "<0x07 0x0a 0x07 0x21>",
+      "clock-names": "\"therm-main\", \"auxadc-main\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "drcc: drcc",
+    "path": "/drcc: drcc",
+    "props": {
+      "compatible": [
+        "mediatek,drcc"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "btif@1100c000",
+    "path": "/btif@1100c000",
+    "props": {
+      "compatible": [
+        "mediatek,btif"
+      ],
+      "reg": "<0x00 0x1100c000 0x00 0x1000 0x00 0x11000b80 0x00 0x80 0x00 0x11000c00 0x00 0x80>",
+      "interrupts": "<0x00 0x85 0x04 0x00 0x00 0x73 0x04 0x00 0x00 0x8d 0x04 0x00>",
+      "clocks": "<0x07 0x1a 0x07 0x26>",
+      "clock-names": "\"btifc\", \"apdmac\""
+    },
+    "subsystem": "Wireless (Wi-Fi / BT / CONNSYS)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmc0: mmc@11230000",
+    "path": "/mmc0: mmc@11230000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mmc"
+      ],
+      "reg": "<0x00 0x11230000 0x00 0x10000 0x00 0x11cd0000 0x00 0x1000>",
+      "interrupts": "<0x00 0x64 0x04 0x00>",
+      "clocks": "<0x08 0x3c 0x07 0x1c 0x07 0x4c 0x07 0x44>",
+      "clock-names": "\"source\", \"hclk\", \"source_cg\", \"crypto_clk\"",
+      "status": "\"okay\"",
+      "pinctrl-names": "\"default\", \"state_uhs\", \"pull_down\"",
+      "pinctrl-0": "<0x60>",
+      "pinctrl-1": "<0x61>",
+      "pinctrl-2": "<0x62>",
+      "bus-width": "<0x08>",
+      "max-frequency": "<0xbebc200>",
+      "cap-mmc-highspeed": true,
+      "mmc-ddr-1_8v": true,
+      "mmc-hs200-1_8v": true,
+      "mmc-hs400-1_8v": true,
+      "no-sdio": true,
+      "no-sd": true,
+      "vmmc-supply": "<0x63>",
+      "dvfsrc-vcore-supply": "<0x0e>",
+      "dump-gpio-start": "<0x7a>",
+      "dump-gpio-end": "<0x85>"
+    },
+    "subsystem": "Storage (eMMC / SD)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmc1: mmc@11240000",
+    "path": "/mmc1: mmc@11240000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mmc"
+      ],
+      "reg": "<0x00 0x11240000 0x00 0x10000 0x00 0x11c90000 0x00 0x1000>",
+      "interrupts": "<0x00 0x65 0x04 0x00>",
+      "clocks": "<0x08 0x3d 0x07 0x1d 0x07 0x4d>",
+      "clock-names": "\"source\", \"hclk\", \"source_cg\"",
+      "status": "\"okay\"",
+      "pinctrl-names": "\"default\", \"state_uhs\", \"pull_down\"",
+      "pinctrl-0": "<0x64>",
+      "pinctrl-1": "<0x65>",
+      "pinctrl-2": "<0x66>",
+      "bus-width": "<0x04>",
+      "max-frequency": "<0xbebc200>",
+      "cap-sd-highspeed": true,
+      "cd-gpios": "<0x14 0x12 0x00>",
+      "vmmc-supply": "<0x67>",
+      "vqmmc-supply": "<0x68>",
+      "no-mmc": true,
+      "no-sdio": true,
+      "dvfsrc-vcore-supply": "<0x0e>",
+      "dump-gpio-start": "<0xa1>",
+      "dump-gpio-end": "<0xab>"
+    },
+    "subsystem": "Storage (eMMC / SD)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "consys: consys@18002000",
+    "path": "/consys: consys@18002000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-consys"
+      ],
+      "reg": "<0x00 0x18002000 0x00 0x1000 0x00 0x10007000 0x00 0x100 0x00 0x10001000 0x00 0x1000 0x00 0x10006000 0x00 0x1000 0x00 0x18007000 0x00 0x1000 0x00 0x180b1000 0x00 0x1000 0x00 0x180a3000 0x00 0x1000 0x00 0x180a5000 0x00 0x800 0x00 0x180c1000 0",
+      "interrupts": "<0x00 0x11c 0x04 0x00 0x00 0x4e 0x04 0x00 0x00 0x11f 0x01 0x00>",
+      "power-domains": "<0x0c 0x01>",
+      "wifi_ant_swap_gpio": "<0x14 0x6c 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "disp_pwm@1100e000",
+    "path": "/disp_pwm@1100e000",
+    "props": {
+      "compatible": [
+        "mediatek,disp_pwm"
+      ],
+      "reg": "<0x00 0x1100e000 0x00 0x1000>"
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi1: spi1@11010000",
+    "path": "/spi1: spi1@11010000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x11010000 0x00 0x1000>",
+      "interrupts": "<0x00 0x8b 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x34>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi2: spi2@11012000",
+    "path": "/spi2: spi2@11012000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x11012000 0x00 0x1000>",
+      "interrupts": "<0x00 0x91 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x37>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi3: spi3@11013000",
+    "path": "/spi3: spi3@11013000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x11013000 0x00 0x1000>",
+      "interrupts": "<0x00 0x92 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x38>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi4: spi4@11014000",
+    "path": "/spi4: spi4@11014000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x11014000 0x00 0x1000>",
+      "interrupts": "<0x00 0x74 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x41>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "spi5: spi5@11015000",
+    "path": "/spi5: spi5@11015000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6765-spi"
+      ],
+      "reg": "<0x00 0x11015000 0x00 0x1000>",
+      "interrupts": "<0x00 0x75 0x04 0x00>",
+      "clocks": "<0x08 0x0b 0x08 0x5b 0x07 0x42>",
+      "clock-names": "\"parent-clk\", \"sel-clk\", \"spi-clk\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "imp_iic@11017000",
+    "path": "/imp_iic@11017000",
+    "props": {
+      "compatible": [
+        "mediatek,imp_iic"
+      ],
+      "reg": "<0x00 0x11017000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nfi@11018000",
+    "path": "/nfi@11018000",
+    "props": {
+      "compatible": [
+        "mediatek,nfi"
+      ],
+      "reg": "<0x00 0x11018000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nfiecc@11019000",
+    "path": "/nfiecc@11019000",
+    "props": {
+      "compatible": [
+        "mediatek,nfiecc"
+      ],
+      "reg": "<0x00 0x11019000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "usb: usb0@11200000",
+    "path": "/usb: usb0@11200000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-usb20"
+      ],
+      "reg": "<0x00 0x11200000 0x00 0x10000 0x00 0x11cc0000 0x00 0x10000>",
+      "interrupts": "<0x00 0x61 0x04 0x00>",
+      "clocks": "<0x07 0x08 0x08 0x66 0x08 0x20>",
+      "clock-names": "\"sys_clk\", \"ref_clk\", \"src_clk\"",
+      "dr_mode": "\"otg\""
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "u2phy0: usb-phy@11cc0000",
+    "path": "/u2phy0: usb-phy@11cc0000",
+    "props": {
+      "compatible": [
+        "mediatek,generic-tphy-v1"
+      ],
+      "reg": "<0x00 0x11cc0000 0x00 0x800>",
+      "status": "\"okay\""
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "usb_meta: usb_meta",
+    "path": "/usb_meta: usb_meta",
+    "props": {
+      "compatible": [
+        "mediatek,usb-meta"
+      ]
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "usb_boost: usb-boost-manager",
+    "path": "/usb_boost: usb-boost-manager",
+    "props": {
+      "compatible": [
+        "mediatek,usb-boost",
+        "mediatek,mt6768-usb-boost"
+      ]
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "msdc0_top@11cd0000",
+    "path": "/msdc0_top@11cd0000",
+    "props": {
+      "compatible": [
+        "mediatek,msdc0_top"
+      ],
+      "reg": "<0x00 0x11cd0000 0x00 0x1000>"
+    },
+    "subsystem": "Storage (eMMC / SD)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "msdc1_top@11c90000",
+    "path": "/msdc1_top@11c90000",
+    "props": {
+      "compatible": [
+        "mediatek,msdc1_top"
+      ],
+      "reg": "<0x00 0x11c90000 0x00 0x1000>"
+    },
+    "subsystem": "Storage (eMMC / SD)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "usb1p_sif@11210000",
+    "path": "/usb1p_sif@11210000",
+    "props": {
+      "compatible": [
+        "mediatek,usb1p_sif"
+      ],
+      "reg": "<0x00 0x11210000 0x00 0x10000>"
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "audio: audio@11220000",
+    "path": "/audio: audio@11220000",
+    "props": {
+      "compatible": [
+        "mediatek,audio",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11220000 0x00 0x1000>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "afe: mt6768-afe-pcm@11220000",
+    "path": "/afe: mt6768-afe-pcm@11220000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-sound"
+      ],
+      "reg": "<0x00 0x11220000 0x00 0x1000>",
+      "interrupts": "<0x00 0xa9 0x04 0x00>",
+      "clocks": "<0x6e 0x00 0x6e 0x05 0x6e 0x06 0x6e 0x04 0x6e 0x01 0x6e 0x02 0x6e 0x03 0x6e 0x07 0x07 0x2b 0x07 0x33 0x08 0x5f 0x08 0x60 0x08 0x03 0x08 0x61 0x08 0x29 0x08 0x62 0x08 0x2c 0x08 0x82 0x08 0x83 0x08 0x84 0x08 0x85 0x08 0x70 0x08 0x71 0x08 0x72",
+      "clock-names": "\"aud_afe_clk\", \"aud_dac_clk\", \"aud_dac_predis_clk\", \"aud_adc_clk\", \"aud_apll22m_clk\", \"aud_apll24m_clk\", \"aud_apll1_tuner_clk\", \"aud_tml_clk\", \"aud_infra_axi_clk\", \"aud_infra_26m_clk\", \"top_mux_audio\", \"top_mux_audio_int\", \"top_sys_pll1_d4\"",
+      "pinctrl-names": "\"aud_clk_mosi_off\", \"aud_clk_mosi_on\", \"aud_clk_miso_off\", \"aud_clk_miso_on\", \"aud_dat_mosi_off\", \"aud_dat_mosi_on\", \"aud_dat_miso_off\", \"aud_dat_miso_on\", \"aud_gpio_i2s0_off\", \"aud_gpio_i2s0_on\", \"aud_gpio_i2s1_off\", \"aud_gpio_i2s1_on\", \"a",
+      "pinctrl-0": "<0x6f>",
+      "pinctrl-1": "<0x70>",
+      "pinctrl-2": "<0x71>",
+      "pinctrl-3": "<0x72>",
+      "pinctrl-4": "<0x73>",
+      "pinctrl-5": "<0x74>",
+      "pinctrl-6": "<0x75>",
+      "pinctrl-7": "<0x76>",
+      "pinctrl-8": "<0x77>",
+      "pinctrl-9": "<0x78>",
+      "pinctrl-10": "<0x79>",
+      "pinctrl-11": "<0x7a>",
+      "pinctrl-12": "<0x7b>",
+      "pinctrl-13": "<0x7c>",
+      "pinctrl-14": "<0x7d>",
+      "pinctrl-15": "<0x7e>",
+      "pinctrl-16": "<0x7f>",
+      "pinctrl-17": "<0x80>",
+      "pinctrl-18": "<0x81>",
+      "pinctrl-19": "<0x82>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "sound: sound",
+    "path": "/sound: sound",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mt6358-sound"
+      ]
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "snd_scp_spk: snd_scp_spk",
+    "path": "/snd_scp_spk: snd_scp_spk",
+    "props": {
+      "compatible": [
+        "mediatek,snd_scp_spk"
+      ]
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "audio_sram@11221000",
+    "path": "/audio_sram@11221000",
+    "props": {
+      "compatible": [
+        "mediatek,audio_sram"
+      ],
+      "reg": "<0x00 0x11221000 0x00 0x9000>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk-btcvsd-snd@18050000",
+    "path": "/mtk-btcvsd-snd@18050000",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-btcvsd-snd"
+      ],
+      "reg": "<0x00 0x18050000 0x00 0x1000 0x00 0x18080000 0x00 0x10000>",
+      "interrupts": "<0x00 0x11b 0x04 0x00>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi0a: mipi_rx_ana_csi0a@11c10000",
+    "path": "/mipi_rx_ana_csi0a: mipi_rx_ana_csi0a@11c10000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi0a",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c10000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi0b: mipi_rx_ana_csi0b@11c11000",
+    "path": "/mipi_rx_ana_csi0b: mipi_rx_ana_csi0b@11c11000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi0b",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c11000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi1a: mipi_rx_ana_csi1a@11c12000",
+    "path": "/mipi_rx_ana_csi1a: mipi_rx_ana_csi1a@11c12000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi1a",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c12000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi1b: mipi_rx_ana_csi1b@11c13000",
+    "path": "/mipi_rx_ana_csi1b: mipi_rx_ana_csi1b@11c13000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi1b",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c13000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi2a: mipi_rx_ana_csi2a@11c14000",
+    "path": "/mipi_rx_ana_csi2a: mipi_rx_ana_csi2a@11c14000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi2a",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c14000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mipi_rx_ana_csi2b: mipi_rx_ana_csi2b@11c15000",
+    "path": "/mipi_rx_ana_csi2b: mipi_rx_ana_csi2b@11c15000",
+    "props": {
+      "compatible": [
+        "mediatek,mipi_rx_ana_csi2b",
+        "syscon"
+      ],
+      "reg": "<0x00 0x11c15000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "efusec@11ce0000",
+    "path": "/efusec@11ce0000",
+    "props": {
+      "compatible": [
+        "mediatek,efusec"
+      ],
+      "reg": "<0x00 0x11ce0000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mfg_cfg: mfg_cfg@13000000",
+    "path": "/mfg_cfg: mfg_cfg@13000000",
+    "props": {
+      "compatible": [
+        "mediatek,mfgcfg",
+        "syscon"
+      ],
+      "reg": "<0x00 0x13000000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mali: mali@13040000",
+    "path": "/mali: mali@13040000",
+    "props": {
+      "compatible": [
+        "mediatek,mali",
+        "arm,mali-valhall"
+      ],
+      "reg": "<0x00 0x13040000 0x00 0x4000>",
+      "interrupts": "<0x00 0x112 0x04 0x00 0x00 0x113 0x04 0x00 0x00 0x114 0x04 0x00 0x00 0x115 0x04 0x00 0x00 0x116 0x04 0x00>",
+      "operating-points-v2": "<0x85>",
+      "ged-supply": "<0x86>"
+    },
+    "subsystem": "GPU (Mali-G52 MC2)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpu_dvfs_prefence: gpu-prefence",
+    "path": "/gpu_dvfs_prefence: gpu-prefence",
+    "props": {
+      "compatible": [
+        "mediatek,gpu_prefence"
+      ]
+    },
+    "subsystem": "GPU (Mali-G52 MC2)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpufreq: gpufreq",
+    "path": "/gpufreq: gpufreq",
+    "props": {
+      "compatible": [
+        "mediatek,gpufreq"
+      ],
+      "clocks": "<0x08 0x54 0x08 0x26 0x08 0x06 0x87 0x00 0x43 0x09 0x43 0x04 0x43 0x07 0x43 0x08>",
+      "clock-names": "\"clk_mux\", \"clk_main_parent\", \"clk_sub_parent\", \"subsys_mfg_cg\", \"mtcmos_mfg_async\", \"mtcmos_mfg\", \"mtcmos_mfg_core0\", \"mtcmos_mfg_core1\""
+    },
+    "subsystem": "GPU (Mali-G52 MC2)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpufreq_wrapper: gpufreq_wrapper",
+    "path": "/gpufreq_wrapper: gpufreq_wrapper",
+    "props": {
+      "compatible": [
+        "mediatek,gpufreq_wrapper"
+      ]
+    },
+    "subsystem": "GPU (Mali-G52 MC2)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ged: ged",
+    "path": "/ged: ged",
+    "props": {
+      "compatible": [
+        "mediatek,ged"
+      ],
+      "gpufreq-supply": "<0x88>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpu_mali_opp: opp-table0",
+    "path": "/gpu_mali_opp: opp-table0",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "GPU (Mali-G52 MC2)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmsys_config: mmsys_config@14000000",
+    "path": "/mmsys_config: mmsys_config@14000000",
+    "props": {
+      "compatible": [
+        "mediatek,mmsys_config",
+        "syscon"
+      ],
+      "reg": "<0x00 0x14000000 0x00 0x1000>",
+      "interrupts": "<0x00 0xf0 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_bwc",
+    "path": "/smi_bwc",
+    "props": {
+      "compatible": [
+        "mediatek,smi-legacy-bwc",
+        "mediatek,mt6768-smi-bwc"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_common: smi_common@14002000",
+    "path": "/smi_common: smi_common@14002000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-smi-common",
+        "mediatek,smi-common",
+        "syscon"
+      ],
+      "reg": "<0x00 0x14002000 0x00 0x1000>",
+      "operating-points-v2": "<0x0d>",
+      "power-domains": "<0x0c 0x03>",
+      "clocks": "<0x0b 0x15 0x0b 0x16 0x0b 0x13 0x0b 0x13>",
+      "clock-names": "\"apb\", \"smi\", \"gals0\", \"gals1\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "opp_table_mm: opp-table-mm",
+    "path": "/opp_table_mm: opp-table-mm",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "opp_table_venc: opp-table-venc",
+    "path": "/opp_table_venc: opp-table-venc",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "opp_table_cam: opp-table-cam",
+    "path": "/opp_table_cam: opp-table-cam",
+    "props": {
+      "compatible": [
+        "operating-points-v2"
+      ]
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmdvfs-debug",
+    "path": "/mmdvfs-debug",
+    "props": {
+      "compatible": [
+        "mediatek,mmdvfs-debug"
+      ],
+      "dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmdvfs",
+    "path": "/mmdvfs",
+    "props": {
+      "compatible": [
+        "mediatek,mmdvfs"
+      ],
+      "operating-points-v2": "<0x0d>",
+      "dvfsrc-vcore-supply": "<0x0e>",
+      "_vcore-supply": "<0x31>",
+      "clocks": "<0x08 0x52 0x08 0x6e 0x08 0x6f 0x08 0x21 0x08 0x17 0x08 0x22 0x08 0x19 0x08 0x01>",
+      "clock-names": "\"mm\", \"venc\", \"cam\", \"TOP_MMPLL\", \"TOP_UNIVPLL1_D2\", \"TOP_MMPLL_D2\", \"TOP_UNIVPLL_D3\", \"TOP_SYSPLL_D2\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmqos_wrapper",
+    "path": "/mmqos_wrapper",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mmqos-wrapper"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mmqos: interconnect",
+    "path": "/mmqos: interconnect",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-mmqos"
+      ],
+      "mediatek,larbs-supply": "<0x09 0x3d 0x3e 0x3f 0x40>",
+      "mediatek,commons-supply": "<0x2d>",
+      "clocks": "<0x08 0x52>",
+      "clock-names": "\"mm\""
+    },
+    "subsystem": "Wireless (Wi-Fi / BT / CONNSYS)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_larb0: smi_larb0@14003000",
+    "path": "/smi_larb0: smi_larb0@14003000",
+    "props": {
+      "compatible": [
+        "mediatek,smi_larb0",
+        "mediatek,mt6768-smi-larb",
+        "mediatek,smi-larb"
+      ],
+      "reg": "<0x00 0x14003000 0x00 0x1000>",
+      "mediatek,smi-supply": "<0x2d 0x00>",
+      "power-domains": "<0x0c 0x03>",
+      "clocks": "<0x0b 0x14 0x0b 0x14>",
+      "clock-names": "\"apb\", \"smi\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_rdma0: mdp_rdma0@14004000",
+    "path": "/mdp_rdma0: mdp_rdma0@14004000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_rdma0"
+      ],
+      "reg": "<0x00 0x14004000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe0 0x04 0x00>",
+      "clocks": "<0x0b 0x00>",
+      "clock-names": "\"MDP_RDMA0\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_ccorr: mdp_ccorr0@14005000",
+    "path": "/mdp_ccorr: mdp_ccorr0@14005000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_ccorr0"
+      ],
+      "reg": "<0x00 0x14005000 0x00 0x1000>",
+      "interrupts": "<0x00 0xef 0x04 0x00>",
+      "clocks": "<0x0b 0x01>",
+      "clock-names": "\"MDP_CCORR\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_rsz0: mdp_rsz0@14006000",
+    "path": "/mdp_rsz0: mdp_rsz0@14006000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_rsz0"
+      ],
+      "reg": "<0x00 0x14006000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe1 0x04 0x00>",
+      "clocks": "<0x0b 0x02>",
+      "clock-names": "\"MDP_RSZ0\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_rsz1: mdp_rsz1@14007000",
+    "path": "/mdp_rsz1: mdp_rsz1@14007000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_rsz1"
+      ],
+      "reg": "<0x00 0x14007000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe2 0x04 0x00>",
+      "clocks": "<0x0b 0x03>",
+      "clock-names": "\"MDP_RSZ1\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_wdma0: mdp_wdma0@14008000",
+    "path": "/mdp_wdma0: mdp_wdma0@14008000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_wdma0"
+      ],
+      "reg": "<0x00 0x14008000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe5 0x04 0x00>",
+      "clocks": "<0x0b 0x06>",
+      "clock-names": "\"MDP_WDMA\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_wrot0: mdp_wrot0@14009000",
+    "path": "/mdp_wrot0: mdp_wrot0@14009000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_wrot0"
+      ],
+      "reg": "<0x00 0x14009000 0x00 0x1000>",
+      "interrupts": "<0x00 0xe4 0x04 0x00>",
+      "clocks": "<0x0b 0x05>",
+      "clock-names": "\"MDP_WROT0\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mdp_tdshp0: mdp_tdshp0@1400a000",
+    "path": "/mdp_tdshp0: mdp_tdshp0@1400a000",
+    "props": {
+      "compatible": [
+        "mediatek,mdp_tdshp0"
+      ],
+      "reg": "<0x00 0x1400a000 0x00 0x1000>",
+      "clocks": "<0x0b 0x04>",
+      "clock-names": "\"MDP_TDSHP\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtkfb: mtkfb@0",
+    "path": "/mtkfb: mtkfb@0",
+    "props": {
+      "compatible": [
+        "mediatek,mtkfb"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dispsys",
+    "path": "/dispsys",
+    "props": {
+      "compatible": [
+        "mediatek,dispsys"
+      ],
+      "power-domains": "<0x0c 0x03>",
+      "clocks": "<0x0b 0x13 0x0b 0x14 0x0b 0x15 0x0b 0x16 0x0b 0x07 0x0b 0x08 0x0b 0x0a 0x0b 0x0b 0x0b 0x0c 0x0b 0x0d 0x0b 0x0e 0x0b 0x0f 0x0b 0x10 0x0b 0x11 0x0b 0x1e 0x0b 0x1c 0x0b 0x1f 0x0b 0x09 0x6d 0x15 0x08 0x63 0x07 0x31 0x12 0x08 0x1b 0x08 0x2e 0x08",
+      "clock-names": "\"MMSYS_SMI_COMMON\", \"MMSYS_SMI_LARB0\", \"MMSYS_GALS_COMM0\", \"MMSYS_GALS_COMM1\", \"MMSYS_DISP_OVL0\", \"MMSYS_DISP_OVL0_2L\", \"MMSYS_DISP_RDMA0\", \"MMSYS_DISP_WDMA0\", \"MMSYS_DISP_COLOR0\", \"MMSYS_DISP_CCORR0\", \"MMSYS_DISP_AAL0\", \"MMSYS_DISP_GAMMA0\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mm_mutex@14016000",
+    "path": "/mm_mutex@14016000",
+    "props": {
+      "compatible": [
+        "mediatek,mm_mutex"
+      ],
+      "reg": "<0x00 0x14016000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "imgsys: syscon@15020000",
+    "path": "/imgsys: syscon@15020000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-imgsys",
+        "syscon"
+      ],
+      "reg": "<0x00 0x15020000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gce_clk: gce_clk@10238000",
+    "path": "/gce_clk: gce_clk@10238000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-gceclk",
+        "syscon"
+      ],
+      "reg": "<0x00 0x10238000 0x00 0x4000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "imgsys_config: imgsys_config@15020000",
+    "path": "/imgsys_config: imgsys_config@15020000",
+    "props": {
+      "compatible": [
+        "mediatek,imgsys",
+        "syscon"
+      ],
+      "reg": "<0x00 0x15020000 0x00 0x1000>",
+      "power-domains": "<0x0c 0x03 0x0c 0x05 0x0c 0x0a>",
+      "clocks": "<0x29 0x01 0x2a 0x02 0x2a 0x03 0x2a 0x04 0x2a 0x05 0x2a 0x06 0x2a 0x07>",
+      "clock-names": "\"ISP_CLK_IMG_DIP\", \"ISP_CLK_CAM\", \"ISP_CLK_CAMTG\", \"ISP_CLK_CAM_SENINF\", \"ISP_CLK_CAMSV0\", \"ISP_CLK_CAMSV1\", \"ISP_CLK_CAMSV2\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dip1@15022000",
+    "path": "/dip1@15022000",
+    "props": {
+      "compatible": [
+        "mediatek,dip1"
+      ],
+      "reg": "<0x00 0x15022000 0x00 0x3000>",
+      "interrupts": "<0x00 0x10e 0x08 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "fdvt@1502b000",
+    "path": "/fdvt@1502b000",
+    "props": {
+      "compatible": [
+        "mediatek,fdvt"
+      ],
+      "reg": "<0x00 0x1502b000 0x00 0x1000>",
+      "interrupts": "<0x00 0x111 0x04 0x00>",
+      "power-domains": "<0x0c 0x03 0x0c 0x05>",
+      "clocks": "<0x29 0x02>",
+      "clock-names": "\"FD_CLK_IMG_FDVT\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "dpe@15028000",
+    "path": "/dpe@15028000",
+    "props": {
+      "compatible": [
+        "mediatek,dpe"
+      ],
+      "reg": "<0x00 0x15028000 0x00 0x1000>",
+      "interrupts": "<0x00 0x10f 0x04 0x00>",
+      "power-domains": "<0x0c 0x03 0x0c 0x05>",
+      "clocks": "<0x29 0x03>",
+      "clock-names": "\"DPE_CG_IMG_DPE\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi-dbg",
+    "path": "/smi-dbg",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-smi-dbg"
+      ],
+      "mediatek-larb-supply": "<0x09 0x3d 0x3e 0x3f 0x40>",
+      "mediatek-common-supply": "<0x2d>"
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi-test",
+    "path": "/smi-test",
+    "props": {
+      "compatible": [
+        "mediatek,smi-testcase"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_larb2: smi_larb2@15021000",
+    "path": "/smi_larb2: smi_larb2@15021000",
+    "props": {
+      "compatible": [
+        "mediatek,smi_larb2",
+        "mediatek,mt6768-smi-larb",
+        "mediatek,smi-larb"
+      ],
+      "reg": "<0x00 0x15021000 0x00 0x1000>",
+      "mediatek,smi-supply": "<0x2d 0x00>",
+      "power-domains": "<0x0c 0x05>",
+      "clocks": "<0x0b 0x18 0x29 0x00>",
+      "clock-names": "\"apb\", \"smi\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vcu: vcu@16000000",
+    "path": "/vcu: vcu@16000000",
+    "props": {
+      "compatible": [
+        "mediatek-vcu"
+      ],
+      "reg": "<0x00 0x16000000 0x00 0x40000 0x00 0x17020000 0x00 0x10000 0x00 0x19002000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vcu_iommu_venc",
+    "path": "/vcu_iommu_venc",
+    "props": {
+      "compatible": [
+        "mediatek,vcu-io-venc"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vcodec_dec: vcodec_dec@16000000",
+    "path": "/vcodec_dec: vcodec_dec@16000000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-vcodec-dec"
+      ],
+      "reg": "<0x00 0x16000000 0x00 0x1000 0x00 0x16020000 0x00 0x400 0x00 0x16025000 0x00 0x1000>",
+      "interrupts": "<0x00 0xf6 0x04 0x00>",
+      "clocks": "<0x2c 0x00>",
+      "clock-names": "\"CORE_MT_CG_VDEC\"",
+      "operating-points-v2": "<0x0d>",
+      "mmdvfs-dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vdec_gcon: vdec_gcon@16000000",
+    "path": "/vdec_gcon: vdec_gcon@16000000",
+    "props": {
+      "compatible": [
+        "mediatek,vdec_gcon",
+        "syscon"
+      ],
+      "reg": "<0x00 0x16000000 0x00 0x1000 0x00 0x16020000 0x00 0x400 0x00 0x16025000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_larb1: smi_larb1@16010000",
+    "path": "/smi_larb1: smi_larb1@16010000",
+    "props": {
+      "compatible": [
+        "mediatek,smi_larb1",
+        "mediatek,mt6768-smi-larb",
+        "mediatek,smi-larb"
+      ],
+      "reg": "<0x00 0x16010000 0x00 0x1000>",
+      "mediatek,smi-supply": "<0x2d 0x00>",
+      "interrupts": "<0x00 0xf7 0x04 0x00>",
+      "power-domains": "<0x0c 0x0c>",
+      "clocks": "<0x0b 0x1b 0x2c 0x03>",
+      "clock-names": "\"apb\", \"smi\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vdec@16020000",
+    "path": "/vdec@16020000",
+    "props": {
+      "compatible": [
+        "mediatek,vdec"
+      ],
+      "reg": "<0x00 0x16020000 0x00 0x10000>",
+      "interrupts": "<0x00 0xf6 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "reserve@16030000",
+    "path": "/reserve@16030000",
+    "props": {
+      "compatible": [
+        "mediatek,reserve"
+      ],
+      "reg": "<0x00 0x16030000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vdec_mbist_ctrl@16001000",
+    "path": "/vdec_mbist_ctrl@16001000",
+    "props": {
+      "compatible": [
+        "mediatek,vdec_mbist_ctrl"
+      ],
+      "reg": "<0x00 0x16001000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "vcodec_enc: vcodec_enc@17000000",
+    "path": "/vcodec_enc: vcodec_enc@17000000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-vcodec-enc"
+      ],
+      "reg": "<0x00 0x17020000 0x00 0x2000>",
+      "interrupts": "<0x00 0xf3 0x04 0x00>",
+      "clocks": "<0x2b 0x01>",
+      "clock-names": "\"MT_CG_VENC\"",
+      "operating-points-v2": "<0x8a>",
+      "mmdvfs-dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "venc_gcon: venc_gcon@17000000",
+    "path": "/venc_gcon: venc_gcon@17000000",
+    "props": {
+      "compatible": [
+        "mediatek,venc_gcon",
+        "syscon"
+      ],
+      "reg": "<0x00 0x17000000 0x00 0x1000 0x00 0x17020000 0x00 0x1000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_larb4: smi_larb4@17010000",
+    "path": "/smi_larb4: smi_larb4@17010000",
+    "props": {
+      "compatible": [
+        "mediatek,smi_larb4",
+        "mediatek,mt6768-smi-larb",
+        "mediatek,smi-larb"
+      ],
+      "reg": "<0x00 0x17010000 0x00 0x1000>",
+      "mediatek,smi-supply": "<0x2d 0x00>",
+      "power-domains": "<0x0c 0x0b>",
+      "clocks": "<0x0b 0x1a 0x2b 0x01 0x2b 0x02>",
+      "clock-names": "\"apb\", \"smi\", \"gals\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "venc@17020000",
+    "path": "/venc@17020000",
+    "props": {
+      "compatible": [
+        "mediatek,venc"
+      ],
+      "reg": "<0x00 0x17020000 0x00 0x10000>",
+      "interrupts": "<0x00 0xf3 0x04 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "venc_jpg@17030000",
+    "path": "/venc_jpg@17030000",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-jpgenc"
+      ],
+      "reg": "<0x00 0x17030000 0x00 0x10000>",
+      "interrupts": "<0x00 0xf5 0x04 0x00>",
+      "clocks": "<0x2b 0x02>",
+      "clock-names": "\"jpgenc\"",
+      "operating-points-v2": "<0x8a>",
+      "mmdvfs-dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mbist@17040000",
+    "path": "/mbist@17040000",
+    "props": {
+      "compatible": [
+        "mediatek,mbist"
+      ],
+      "reg": "<0x00 0x17040000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mbist@17050000",
+    "path": "/mbist@17050000",
+    "props": {
+      "compatible": [
+        "mediatek,mbist"
+      ],
+      "reg": "<0x00 0x17050000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mbist@17060000",
+    "path": "/mbist@17060000",
+    "props": {
+      "compatible": [
+        "mediatek,mbist"
+      ],
+      "reg": "<0x00 0x17060000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mbist@17070000",
+    "path": "/mbist@17070000",
+    "props": {
+      "compatible": [
+        "mediatek,mbist"
+      ],
+      "reg": "<0x00 0x17070000 0x00 0x10000>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "wifi: wifi@18000000",
+    "path": "/wifi: wifi@18000000",
+    "props": {
+      "compatible": [
+        "mediatek,wifi"
+      ],
+      "reg": "<0x00 0x18000000 0x00 0x100000>",
+      "interrupts": "<0x00 0x11d 0x04 0x00>"
+    },
+    "subsystem": "Wireless (Wi-Fi / BT / CONNSYS)"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsys: camsys@1a000000",
+    "path": "/camsys: camsys@1a000000",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-camsys",
+        "syscon"
+      ],
+      "reg": "<0x00 0x1a000000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam_qos_legacy",
+    "path": "/cam_qos_legacy",
+    "props": {
+      "compatible": [
+        "mediatek,cam_qos_legacy"
+      ],
+      "operating-points-v2": "<0x8c>",
+      "dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam_mem",
+    "path": "/cam_mem",
+    "props": {
+      "compatible": [
+        "mediatek,cam_mem"
+      ]
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsys1: camsysisp@1a000000",
+    "path": "/camsys1: camsysisp@1a000000",
+    "props": {
+      "compatible": [
+        "mediatek,camsys",
+        "syscon"
+      ],
+      "reg": "<0x00 0x1a000000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "smi_larb3: smi_larb3@1a002000",
+    "path": "/smi_larb3: smi_larb3@1a002000",
+    "props": {
+      "compatible": [
+        "mediatek,smi_larb3",
+        "mediatek,mt6768-smi-larb",
+        "mediatek,smi-larb"
+      ],
+      "reg": "<0x00 0x1a002000 0x00 0x1000>",
+      "mediatek,smi-supply": "<0x2d 0x00>",
+      "power-domains": "<0x0c 0x0a>",
+      "clocks": "<0x0b 0x19 0x2a 0x00>",
+      "clock-names": "\"apb\", \"smi\""
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam1@1a003000",
+    "path": "/cam1@1a003000",
+    "props": {
+      "compatible": [
+        "mediatek,cam1"
+      ],
+      "reg": "<0x00 0x1a003000 0x00 0x1000>",
+      "interrupts": "<0x00 0xfa 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam2@1a004000",
+    "path": "/cam2@1a004000",
+    "props": {
+      "compatible": [
+        "mediatek,cam2"
+      ],
+      "reg": "<0x00 0x1a004000 0x00 0x1000>",
+      "interrupts": "<0x00 0xfb 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam3@1a005000",
+    "path": "/cam3@1a005000",
+    "props": {
+      "compatible": [
+        "mediatek,cam3"
+      ],
+      "reg": "<0x00 0x1a005000 0x00 0x1000>",
+      "interrupts": "<0x00 0xfc 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam_set@1a00b000",
+    "path": "/cam_set@1a00b000",
+    "props": {
+      "compatible": [
+        "mediatek,cam_set"
+      ],
+      "reg": "<0x00 0x1a00b000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cama_set@1a00c000",
+    "path": "/cama_set@1a00c000",
+    "props": {
+      "compatible": [
+        "mediatek,cama_set"
+      ],
+      "reg": "<0x00 0x1a00c000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camb_set@1a00d000",
+    "path": "/camb_set@1a00d000",
+    "props": {
+      "compatible": [
+        "mediatek,camb_set"
+      ],
+      "reg": "<0x00 0x1a00d000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam_inner@1a013000",
+    "path": "/cam_inner@1a013000",
+    "props": {
+      "compatible": [
+        "mediatek,cam_inner"
+      ],
+      "reg": "<0x00 0x1a013000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cama_inner@1a014000",
+    "path": "/cama_inner@1a014000",
+    "props": {
+      "compatible": [
+        "mediatek,cama_inner"
+      ],
+      "reg": "<0x00 0x1a014000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camb_inner@1a015000",
+    "path": "/camb_inner@1a015000",
+    "props": {
+      "compatible": [
+        "mediatek,camb_inner"
+      ],
+      "reg": "<0x00 0x1a015000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cam_clear@1a01b000",
+    "path": "/cam_clear@1a01b000",
+    "props": {
+      "compatible": [
+        "mediatek,cam_clear"
+      ],
+      "reg": "<0x00 0x1a01b000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cama_clear@1a01c000",
+    "path": "/cama_clear@1a01c000",
+    "props": {
+      "compatible": [
+        "mediatek,cama_clear"
+      ],
+      "reg": "<0x00 0x1a01c000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camb_clear@1a01d000",
+    "path": "/camb_clear@1a01d000",
+    "props": {
+      "compatible": [
+        "mediatek,camb_clear"
+      ],
+      "reg": "<0x00 0x1a01d000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "cama_ext@1a024000",
+    "path": "/cama_ext@1a024000",
+    "props": {
+      "compatible": [
+        "mediatek,cama_ext"
+      ],
+      "reg": "<0x00 0x1a024000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camb_ext@1a025000",
+    "path": "/camb_ext@1a025000",
+    "props": {
+      "compatible": [
+        "mediatek,camb_ext"
+      ],
+      "reg": "<0x00 0x1a025000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "seninf1@1a040000",
+    "path": "/seninf1@1a040000",
+    "props": {
+      "compatible": [
+        "mediatek,seninf1"
+      ],
+      "reg": "<0x00 0x1a040000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "seninf2@1a041000",
+    "path": "/seninf2@1a041000",
+    "props": {
+      "compatible": [
+        "mediatek,seninf2"
+      ],
+      "reg": "<0x00 0x1a041000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "seninf3@1a042000",
+    "path": "/seninf3@1a042000",
+    "props": {
+      "compatible": [
+        "mediatek,seninf3"
+      ],
+      "reg": "<0x00 0x1a042000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "seninf4@1a043000",
+    "path": "/seninf4@1a043000",
+    "props": {
+      "compatible": [
+        "mediatek,seninf4"
+      ],
+      "reg": "<0x00 0x1a043000 0x00 0x1000>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "kd_camera_hw1: kd_camera_hw1@1a040000",
+    "path": "/kd_camera_hw1: kd_camera_hw1@1a040000",
+    "props": {
+      "compatible": [
+        "mediatek,camera_hw"
+      ],
+      "reg": "<0x00 0x1a040000 0x00 0x1000>",
+      "power-domains": "<0x0c 0x0a>",
+      "clocks": "<0x08 0x56 0x08 0x57 0x08 0x58 0x08 0x59 0x08 0x14 0x08 0x13 0x08 0x1d 0x08 0x11 0x08 0x1c 0x08 0x12 0x12 0x2a 0x04 0x6d 0x0e 0x6d 0x12 0x8d 0x00 0x8e 0x00 0x8f 0x00 0x90 0x00 0x91 0x00 0x92 0x00 0x08 0x6d 0x08 0x1a>",
+      "clock-names": "\"CLK_TOP_CAMTG_SEL\", \"CLK_TOP_CAMTG1_SEL\", \"CLK_TOP_CAMTG2_SEL\", \"CLK_TOP_CAMTG3_SEL\", \"CLK_MCLK_6M\", \"CLK_MCLK_12M\", \"CLK_MCLK_13M\", \"CLK_MCLK_48M\", \"CLK_MCLK_52M\", \"CLK_MCLK_24M\", \"CLK_MCLK_26M\", \"CLK_CAM_SENINF_CG\", \"CLK_MIPI_C0_26M_CG\",",
+      "operating-points-v2": "<0x8c>",
+      "dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "flashlight_core: flashlight_core",
+    "path": "/flashlight_core: flashlight_core",
+    "props": {
+      "compatible": [
+        "mediatek,flashlight_core"
+      ]
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "flashlights_mt6370: flashlights_mt6370",
+    "path": "/flashlights_mt6370: flashlights_mt6370",
+    "props": {
+      "compatible": [
+        "mediatek,flashlights_mt6370"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camera_af_hw_node: camera_af_hw_node",
+    "path": "/camera_af_hw_node: camera_af_hw_node",
+    "props": {
+      "compatible": [
+        "mediatek,camera_af_lens"
+      ]
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_composite_v4l2_1: mtk_composite_v4l2_1",
+    "path": "/mtk_composite_v4l2_1: mtk_composite_v4l2_1",
+    "props": {
+      "compatible": [
+        "mediatek,mtk_composite_v4l2_1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "aw3641e: aw3641e",
+    "path": "/aw3641e: aw3641e",
+    "props": {
+      "compatible": [
+        "awinic,aw3641e"
+      ],
+      "flash-en-gpio": "<0x14 0x98 0x00>",
+      "flash-sel-gpio": "<0x14 0x99 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsv1@1a050000",
+    "path": "/camsv1@1a050000",
+    "props": {
+      "compatible": [
+        "mediatek,camsv1"
+      ],
+      "reg": "<0x00 0x1a050000 0x00 0x1000>",
+      "interrupts": "<0x00 0x102 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsv2@1a051000",
+    "path": "/camsv2@1a051000",
+    "props": {
+      "compatible": [
+        "mediatek,camsv2"
+      ],
+      "reg": "<0x00 0x1a051000 0x00 0x1000>",
+      "interrupts": "<0x00 0x103 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsv3@1a052000",
+    "path": "/camsv3@1a052000",
+    "props": {
+      "compatible": [
+        "mediatek,camsv3"
+      ],
+      "reg": "<0x00 0x1a052000 0x00 0x1000>",
+      "interrupts": "<0x00 0x100 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "camsv4@1a053000",
+    "path": "/camsv4@1a053000",
+    "props": {
+      "compatible": [
+        "mediatek,camsv4"
+      ],
+      "reg": "<0x00 0x1a053000 0x00 0x1000>",
+      "interrupts": "<0x00 0x101 0x04 0x00>"
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ccu@1a0b1000",
+    "path": "/ccu@1a0b1000",
+    "props": {
+      "compatible": [
+        "mediatek,ccu"
+      ],
+      "power-domains": "<0x0c 0x0a>",
+      "reg": "<0x00 0x1a0b1000 0x00 0x10000>",
+      "interrupts": "<0x00 0x105 0x04 0x00>",
+      "clocks": "<0x08 0x49 0x2a 0x02 0x2a 0x00 0x2a 0x08>",
+      "clock-names": "\"TOP_CAM_CLK\", \"CCU_CLK_CAM_CAM\", \"CCU_CLK_CAM_CCU_LARB3\", \"CCU_CLK_CAM_CCU\"",
+      "operating-points-v2": "<0x8c>",
+      "dvfsrc-vcore-supply": "<0x0e>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "atf_logger",
+    "path": "/atf_logger",
+    "props": {
+      "compatible": [
+        "mediatek,atf_logger"
+      ],
+      "interrupts": "<0x00 0x128 0x01 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "amms_control",
+    "path": "/amms_control",
+    "props": {
+      "compatible": [
+        "mediatek,amms"
+      ],
+      "interrupts": "<0x00 0x131 0x01 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "odm: odm",
+    "path": "/odm: odm",
+    "props": {
+      "compatible": [
+        "simple-bus"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "memory_ssmr_features: memory-ssmr-features",
+    "path": "/memory_ssmr_features: memory-ssmr-features",
+    "props": {
+      "compatible": [
+        "mediatek,memory-ssmr-features"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "ssmr",
+    "path": "/ssmr",
+    "props": {
+      "compatible": [
+        "mediatek,trusted_mem"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "radio_md_cfg: radio_md_cfg",
+    "path": "/radio_md_cfg: radio_md_cfg",
+    "props": {
+      "compatible": [
+        "mediatek,radio_md_cfg"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mt_charger: mt_charger",
+    "path": "/mt_charger: mt_charger",
+    "props": {
+      "compatible": [
+        "mediatek,mt-charger"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "lk_charger: lk_charger",
+    "path": "/lk_charger: lk_charger",
+    "props": {
+      "compatible": [
+        "mediatek,lk_charger"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pe: pe",
+    "path": "/pe: pe",
+    "props": {
+      "compatible": [
+        "mediatek,charger,pe"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pe2: pe2",
+    "path": "/pe2: pe2",
+    "props": {
+      "compatible": [
+        "mediatek,charger,pe2"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pdc: pdc",
+    "path": "/pdc: pdc",
+    "props": {
+      "compatible": [
+        "mediatek,charger,pd"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pe4: pe4",
+    "path": "/pe4: pe4",
+    "props": {
+      "compatible": [
+        "mediatek,charger,pe4"
+      ],
+      "status": "\"disabled\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "charger: charger",
+    "path": "/charger: charger",
+    "props": {
+      "compatible": [
+        "mediatek,charger"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtk_ctd: mtk_ctd",
+    "path": "/mtk_ctd: mtk_ctd",
+    "props": {
+      "compatible": [
+        "mediatek,mtk_ctd"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pd_adapter: pd_adapter",
+    "path": "/pd_adapter: pd_adapter",
+    "props": {
+      "compatible": [
+        "mediatek,pd_adapter"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "extcon_usb: extcon_usb",
+    "path": "/extcon_usb: extcon_usb",
+    "props": {
+      "compatible": [
+        "mediatek,extcon-usb"
+      ]
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "rt9465_slave_chr: rt9465_slave_chr",
+    "path": "/rt9465_slave_chr: rt9465_slave_chr",
+    "props": {
+      "compatible": [
+        "richtek,rt9465"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "rt-pd-manager",
+    "path": "/rt-pd-manager",
+    "props": {
+      "compatible": [
+        "mediatek,rt-pd-manager"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "irtx_pwm: irtx_pwm",
+    "path": "/irtx_pwm: irtx_pwm",
+    "props": {
+      "compatible": [
+        "mediatek,irtx-pwm"
+      ],
+      "pwm-supply": "\"vio28\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "pmic_clock_buffer_ctrl: clkbuf-ctrl",
+    "path": "/pmic_clock_buffer_ctrl: clkbuf-ctrl",
+    "props": {
+      "compatible": [
+        "mediatek,mt6768-clkbuf"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "touch: touch",
+    "path": "/touch: touch",
+    "props": {
+      "compatible": [
+        "himax,hxcommon",
+        "novatek,NVT-ts-spi"
+      ]
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "touch_tui0: touch-tui0",
+    "path": "/touch_tui0: touch-tui0",
+    "props": {
+      "compatible": [
+        "mediatek,tui_common"
+      ]
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nfc: nfc",
+    "path": "/nfc: nfc",
+    "props": {
+      "compatible": [
+        "mediatek,nfc-gpio-v2"
+      ],
+      "gpio-rst": "<0x9f>",
+      "gpio-rst-std": "<0x14 0x9f 0x00>",
+      "gpio-irq": "<0x09>",
+      "gpio-irq-std": "<0x14 0x09 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "irq_nfc: irq_nfc",
+    "path": "/irq_nfc: irq_nfc",
+    "props": {
+      "compatible": [
+        "mediatek,irq_nfc-eint"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "gpio_usage_mapping: gpio",
+    "path": "/gpio_usage_mapping: gpio",
+    "props": {
+      "compatible": [
+        "mediatek,gpio_usage_mapping"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "drm_wv: drm_wv",
+    "path": "/drm_wv: drm_wv",
+    "props": {
+      "compatible": [
+        "mediatek,drm_wv"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "svp_on_mtee: MTEE",
+    "path": "/mtee_svp: mtee_svp/svp_on_mtee: MTEE",
+    "props": {
+      "compatible": [
+        "mediatek,mtk_svp_on_mtee_support"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "svp: SecureVideoPath",
+    "path": "/mtee_svp: mtee_svp/svp: SecureVideoPath",
+    "props": {
+      "compatible": [
+        "mediatek,mtk_sec_video_path_support"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtee_svp: mtee_svp",
+    "path": "/mtee_svp: mtee_svp",
+    "props": {
+      "compatible": [
+        "medaitek,svp"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "met_emi: met-emi",
+    "path": "/met/met_emi: met-emi",
+    "props": {
+      "compatible": [
+        "mediatek,met_emi"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "met-res-ram",
+    "path": "/met/met-res-ram",
+    "props": {
+      "compatible": [
+        "mediatek,met_res_ram"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "trusty_virtio: trusty-virtio",
+    "path": "/trusty: trusty/trusty_virtio: trusty-virtio",
+    "props": {
+      "compatible": [
+        "android,trusty-virtio-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "trusty_irq: trusty-irq",
+    "path": "/trusty: trusty/trusty_irq: trusty-irq",
+    "props": {
+      "compatible": [
+        "android,trusty-irq-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tz_system: tz-system",
+    "path": "/trusty: trusty/tz_system: tz-system",
+    "props": {
+      "compatible": [
+        "mediatek,trusty-tz"
+      ],
+      "virtio-supply": "<0x99>",
+      "irq-supply": "<0x9a>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "mtee: mtee",
+    "path": "/trusty: trusty/mtee: mtee",
+    "props": {
+      "compatible": [
+        "mediatek,trusty-mtee-v1"
+      ],
+      "tz-supply": "<0x9b>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "trusty-gz-log",
+    "path": "/trusty: trusty/trusty-gz-log",
+    "props": {
+      "compatible": [
+        "android,trusty-gz-log-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "trusty: trusty",
+    "path": "/trusty: trusty",
+    "props": {
+      "compatible": [
+        "android,trusty-smc-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nebula-virtio",
+    "path": "/nebula: nebula/nebula-virtio",
+    "props": {
+      "compatible": [
+        "android,nebula-virtio-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nebula-irq",
+    "path": "/nebula: nebula/nebula-irq",
+    "props": {
+      "compatible": [
+        "android,nebula-irq-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nebula-gz-log",
+    "path": "/nebula: nebula/nebula-gz-log",
+    "props": {
+      "compatible": [
+        "android,nebula-gz-log-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "nebula: nebula",
+    "path": "/nebula: nebula",
+    "props": {
+      "compatible": [
+        "android,nebula-smc-v1"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "hypervisor: hypervisor",
+    "path": "/hypervisor: hypervisor",
+    "props": {
+      "compatible": [
+        "mediatek,geniezone-hyp",
+        "mediatek,geniezone"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tboard_thermistor1: thermal-sensor1",
+    "path": "/tboard_thermistor1: thermal-sensor1",
+    "props": {
+      "compatible": [
+        "mediatek,mtboard-thermistor1"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tboard_thermistor2: thermal-sensor2",
+    "path": "/tboard_thermistor2: thermal-sensor2",
+    "props": {
+      "compatible": [
+        "mediatek,mtboard-thermistor2"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tboard_thermistor3: thermal-sensor3",
+    "path": "/tboard_thermistor3: thermal-sensor3",
+    "props": {
+      "compatible": [
+        "mediatek,mtboard-thermistor3"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tboard_thermistor4: thermal-sensor4",
+    "path": "/tboard_thermistor4: thermal-sensor4",
+    "props": {
+      "compatible": [
+        "mediatek,mtboard-thermistor4"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "tboard_thermistor5: thermal-sensor5",
+    "path": "/tboard_thermistor5: thermal-sensor5",
+    "props": {
+      "compatible": [
+        "mediatek,mtboard-thermistor5"
+      ]
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "__symbols__",
+    "path": "/__symbols__",
+    "props": {
+      "gpio": "\"/gpio@10005000\"",
+      "aud_gpio_i2s0_off": "\"/pinctrl/aud_gpio_i2s0_off\"",
+      "aud_gpio_i2s0_on": "\"/pinctrl/aud_gpio_i2s0_on\"",
+      "aud_gpio_i2s1_off": "\"/pinctrl/aud_gpio_i2s1_off\"",
+      "aud_gpio_i2s1_on": "\"/pinctrl/aud_gpio_i2s1_on\"",
+      "aud_gpio_i2s2_off": "\"/pinctrl/aud_gpio_i2s2_off\"",
+      "aud_gpio_i2s2_on": "\"/pinctrl/aud_gpio_i2s2_on\"",
+      "aud_gpio_i2s3_off": "\"/pinctrl/aud_gpio_i2s3_off\"",
+      "aud_gpio_i2s3_on": "\"/pinctrl/aud_gpio_i2s3_on\"",
+      "gpio_usage_mapping": "\"/gpio\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "vendor_boot_dtb",
+    "name": "/",
+    "path": "/",
+    "props": {
+      "model": "\"MT6768\"",
+      "compatible": [
+        "mediatek,MT6768"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "reserve-memory-scp_share",
+    "path": "/fragment@0/__overlay__/reserve-memory-scp_share",
+    "props": {
+      "compatible": [
+        "mediatek,reserve-memory-scp_share"
+      ]
+    },
+    "subsystem": "SoC and CPU"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@2/__overlay__",
+    "props": {
+      "compatible": [
+        "mediatek,pwm-leds"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@3/__overlay__",
+    "props": {
+      "compatible": [
+        "mediatek,mt8786-clkbuf"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@4/__overlay__",
+    "props": {
+      "compatible": [
+        "mediatek,mt6358-tb-clkbuf"
+      ]
+    },
+    "subsystem": "Clocks / Pinctrl / Power Domains"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led0: led@0",
+    "path": "/fragment@6/__overlay__/led0: led@0",
+    "props": {
+      "compatible": [
+        "mediatek,red"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led1: led@1",
+    "path": "/fragment@6/__overlay__/led1: led@1",
+    "props": {
+      "compatible": [
+        "mediatek,green"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led2: led@2",
+    "path": "/fragment@6/__overlay__/led2: led@2",
+    "props": {
+      "compatible": [
+        "mediatek,blue"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led3: led@3",
+    "path": "/fragment@6/__overlay__/led3: led@3",
+    "props": {
+      "compatible": [
+        "mediatek,jogball-backlight"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led4: led@4",
+    "path": "/fragment@6/__overlay__/led4: led@4",
+    "props": {
+      "compatible": [
+        "mediatek,keyboard-backlight"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led5: led@5",
+    "path": "/fragment@6/__overlay__/led5: led@5",
+    "props": {
+      "compatible": [
+        "mediatek,button-backlight"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "led6: led@6",
+    "path": "/fragment@6/__overlay__/led6: led@6",
+    "props": {
+      "compatible": [
+        "mediatek,lcd-backlight"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "vibrator0: vibrator@0",
+    "path": "/fragment@6/__overlay__/vibrator0: vibrator@0",
+    "props": {
+      "compatible": [
+        "mediatek,vibrator"
+      ]
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "keyboard@60",
+    "path": "/fragment@7/__overlay__/keyboard@60",
+    "props": {
+      "compatible": [
+        "hid-over-i2c"
+      ],
+      "reg": "<0x60>",
+      "mcu_en_gpio": "<&pio>, <0x9f 0x00>",
+      "mcu_resume_gpio": "<&pio>, <0x07 0x00>",
+      "mcu_rst_gpio": "<&pio>, <0x1c 0x00>",
+      "interrupts": "<0x05 0x08 0x05 0x00>"
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "mtk-usb@60",
+    "path": "/fragment@8/__overlay__/mtk-usb@60",
+    "props": {
+      "compatible": [
+        "mediatek,mtk-usb"
+      ],
+      "reg": "<0x60>",
+      "status": "\"okay\""
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@13/__overlay__",
+    "props": {
+      "mt6370pd-intr-gpios": "<&pio>, <0x29 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "lcm_bias@11",
+    "path": "/fragment@19/__overlay__/lcm_bias@11",
+    "props": {
+      "compatible": [
+        "ktz8866,bias,backlight"
+      ],
+      "reg": "<0x11>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "tps65132@3e",
+    "path": "/fragment@19/__overlay__/tps65132@3e",
+    "props": {
+      "compatible": [
+        "tps65132,bias"
+      ],
+      "reg": "<0x3e>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "bdg: bridge",
+    "path": "/fragment@21/__overlay__/bdg: bridge",
+    "props": {
+      "compatible": [
+        "mediatek,disp,bdg_enabled"
+      ]
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "panel1@0",
+    "path": "/fragment@22/__overlay__/panel1@0",
+    "props": {
+      "compatible": [
+        "hx83102j_dsi_vdo_boe_drv,lcm"
+      ],
+      "reg": "<0x00>",
+      "reset-gpios": "<&pio>, <0x2d 0x00>",
+      "avee-gpios": "<&pio>, <0xa5 0x00>",
+      "avdd-gpios": "<&pio>, <0xa9 0x00>",
+      "pinctrl-names": "\"default\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "panel2@1",
+    "path": "/fragment@22/__overlay__/panel2@1",
+    "props": {
+      "compatible": [
+        "nt36523n_dsi_vdo_boe_drv,lcm"
+      ],
+      "reg": "<0x01>",
+      "reset-gpios": "<&pio>, <0x2d 0x00>",
+      "avee-gpios": "<&pio>, <0xa5 0x00>",
+      "avdd-gpios": "<&pio>, <0xa9 0x00>",
+      "pinctrl-names": "\"default\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "panel3@2",
+    "path": "/fragment@22/__overlay__/panel3@2",
+    "props": {
+      "compatible": [
+        "nt36523n_dsi_vdo_tcl_drv,lcm"
+      ],
+      "reg": "<0x02>",
+      "reset-gpios": "<&pio>, <0x2d 0x00>",
+      "avee-gpios": "<&pio>, <0xa5 0x00>",
+      "avdd-gpios": "<&pio>, <0xa9 0x00>",
+      "pinctrl-names": "\"default\""
+    },
+    "subsystem": "Display and Backlight"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@22/__overlay__",
+    "props": {
+      "status": "\"okay\"",
+      "pinctrl-names": "\"disp_pwm_out1_gpio\", \"disp_pwm_out0_gpio\"",
+      "pinctrl-0": "<&mtkfb_pins_disp_pwm_out1_gpio>",
+      "pinctrl-1": "<&mtkfb_pins_disp_pwm_out0_gpio>",
+      "bdg-gpios": "<&pio>, <0x97 0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "mt6660: mt6660@34",
+    "path": "/fragment@24/__overlay__/mt6660: mt6660@34",
+    "props": {
+      "compatible": [
+        "mediatek,mt6660"
+      ],
+      "reg": "<0x34>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Wireless (Wi-Fi / BT / CONNSYS)"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "spislv@0",
+    "path": "/fragment@26/__overlay__/spislv@0",
+    "props": {
+      "compatible": [
+        "mediatek,spi_slave"
+      ],
+      "reg": "<0x00>"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "adc_channel@",
+    "path": "/fragment@29/__overlay__/adc_channel@",
+    "props": {
+      "compatible": [
+        "mediatek,adc_channel"
+      ],
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_main_mtk: camera_main@1a",
+    "path": "/fragment@34/__overlay__/camera_main_mtk: camera_main@1a",
+    "props": {
+      "compatible": [
+        "mediatek,camera_main"
+      ],
+      "reg": "<0x1a>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_main_eeprom_mtk: camera_main_eeprom@50",
+    "path": "/fragment@34/__overlay__/camera_main_eeprom_mtk: camera_main_eeprom@50",
+    "props": {
+      "compatible": [
+        "mediatek,camera_main_eeprom"
+      ],
+      "reg": "<0x50>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_main_af_mtk: camera_main_af@0c",
+    "path": "/fragment@34/__overlay__/camera_main_af_mtk: camera_main_af@0c",
+    "props": {
+      "compatible": [
+        "mediatek,camera_main_af"
+      ],
+      "reg": "<0x0c>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "ccu_sensor_i2c_2_hw_mtk: ccu_sensor_i2c_2_hw@11",
+    "path": "/fragment@34/__overlay__/ccu_sensor_i2c_2_hw_mtk: ccu_sensor_i2c_2_hw@11",
+    "props": {
+      "compatible": [
+        "mediatek,ccu_sensor_i2c_2_hw"
+      ],
+      "reg": "<0x11>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "nfc_mtk: nfc@08",
+    "path": "/fragment@35/__overlay__/nfc_mtk: nfc@08",
+    "props": {
+      "compatible": [
+        "mediatek,nfc"
+      ],
+      "reg": "<0x08>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_main_two_mtk: camera_main_two@10",
+    "path": "/fragment@35/__overlay__/camera_main_two_mtk: camera_main_two@10",
+    "props": {
+      "compatible": [
+        "mediatek,camera_main_two"
+      ],
+      "reg": "<0x10>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_main_two_eeprom_mtk: camera_main_two_eeprom@50",
+    "path": "/fragment@35/__overlay__/camera_main_two_eeprom_mtk: camera_main_two_eeprom@50",
+    "props": {
+      "compatible": [
+        "mediatek,camera_main_two_eeprom"
+      ],
+      "reg": "<0x50>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_sub_mtk: camera_sub@2d",
+    "path": "/fragment@36/__overlay__/camera_sub_mtk: camera_sub@2d",
+    "props": {
+      "compatible": [
+        "mediatek,camera_sub"
+      ],
+      "reg": "<0x2d>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "camera_sub_eeprom_mtk: camera_sub_eeprom@52",
+    "path": "/fragment@36/__overlay__/camera_sub_eeprom_mtk: camera_sub_eeprom@52",
+    "props": {
+      "compatible": [
+        "mediatek,camera_sub_eeprom"
+      ],
+      "reg": "<0x52>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "ccu_sensor_i2c_4_hw_mtk: ccu_sensor_i2c_4_hw@12",
+    "path": "/fragment@36/__overlay__/ccu_sensor_i2c_4_hw_mtk: ccu_sensor_i2c_4_hw@12",
+    "props": {
+      "compatible": [
+        "mediatek,ccu_sensor_i2c_4_hw"
+      ],
+      "reg": "<0x12>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "subpmic_pmu_mtk: subpmic_pmu@34",
+    "path": "/fragment@37/__overlay__/subpmic_pmu_mtk: subpmic_pmu@34",
+    "props": {
+      "compatible": [
+        "mediatek,subpmic_pmu"
+      ],
+      "reg": "<0x34>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "usb_type_c_mtk: usb_type_c@4e",
+    "path": "/fragment@37/__overlay__/usb_type_c_mtk: usb_type_c@4e",
+    "props": {
+      "compatible": [
+        "mediatek,usb_type_c"
+      ],
+      "reg": "<0x4e>",
+      "status": "\"okay\""
+    },
+    "subsystem": "USB-C and PHY"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "slave_charger_mtk: slave_charger@4b",
+    "path": "/fragment@39/__overlay__/slave_charger_mtk: slave_charger@4b",
+    "props": {
+      "compatible": [
+        "mediatek,slave_charger"
+      ],
+      "reg": "<0x4b>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Power / PMIC / Thermal"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@42/__overlay__",
+    "props": {
+      "gpio_init_default": "<0x00 0x00 0x00 0x00 0x01 0x00 0x00 0x01 0x00 0x00 0x00 0x01 0x01 0x01 0x02 0x00 0x00 0x00 0x01 0x00 0x01 0x03 0x00 0x00 0x00 0x01 0x00 0x01 0x04 0x00 0x00 0x00 0x01 0x00 0x00 0x05 0x00 0x00 0x00 0x01 0x00 0x01 0x06 0x00 0x00 0x00 0x01 0x00"
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@51/__overlay__",
+    "props": {
+      "compatible": [
+        "mediatek,md1_sim1_hot_plug_eint-eint"
+      ],
+      "interrupts": "<0x00 0x08>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@52/__overlay__",
+    "props": {
+      "compatible": [
+        "mediatek,md1_sim2_hot_plug_eint-eint"
+      ],
+      "interrupts": "<0x01 0x08>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@60/__overlay__",
+    "props": {
+      "vcama-supply": "<&mt_pmic_vcama1_ldo_reg>",
+      "vcama_sub-supply": "<&mt_pmic_vcama2_ldo_reg>",
+      "vcamd_main2-supply": "<&mt_pmic_vcamd_ldo_reg>",
+      "vcamio-supply": "<&mt_pmic_vcamio_ldo_reg>",
+      "vcamio_sub-supply": "<&mt_pmic_vcamio_ldo_reg>",
+      "vcamio_main2-supply": "<&mt_pmic_vcamio_ldo_reg>",
+      "vcamaf-supply": "<&mt_pmic_vldo28_ldo_reg>",
+      "vcamaf_sub-supply": "<&mt_pmic_vldo28_ldo_reg>",
+      "vcamaf_main2-supply": "<&mt_pmic_vldo28_ldo_reg>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@61/__overlay__",
+    "props": {
+      "vtouch-supply": "<&mt_pmic_vldo28_ldo_reg>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@62/__overlay__",
+    "props": {
+      "mediatek,kpd-pwrkey-eint-gpio": "<0x00>",
+      "mediatek,kpd-pwkey-gpio-din": "<0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "aw883xx_smartpa_0: aw883xx@34",
+    "path": "/fragment@63/__overlay__/aw883xx_smartpa_0: aw883xx@34",
+    "props": {
+      "compatible": [
+        "awinic,aw883xx_smartpa"
+      ],
+      "reg": "<0x34>",
+      "reset-gpio": "<&pio>, <0x16 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "aw883xx_smartpa_1: aw883xx@35",
+    "path": "/fragment@63/__overlay__/aw883xx_smartpa_1: aw883xx@35",
+    "props": {
+      "compatible": [
+        "awinic,aw883xx_smartpa"
+      ],
+      "reg": "<0x35>",
+      "reset-gpio": "<&pio>, <0x18 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "aw883xx_smartpa_2: aw883xx@36",
+    "path": "/fragment@63/__overlay__/aw883xx_smartpa_2: aw883xx@36",
+    "props": {
+      "compatible": [
+        "awinic,aw883xx_smartpa"
+      ],
+      "reg": "<0x36>",
+      "reset-gpio": "<&pio>, <0x2a 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "aw883xx_smartpa_3: aw883xx@37",
+    "path": "/fragment@63/__overlay__/aw883xx_smartpa_3: aw883xx@37",
+    "props": {
+      "compatible": [
+        "awinic,aw883xx_smartpa"
+      ],
+      "reg": "<0x37>",
+      "reset-gpio": "<&pio>, <0x27 0x00>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Audio"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__overlay__",
+    "path": "/fragment@67/__overlay__",
+    "props": {
+      "pinctrl-names": "\"default\", \"cam0_rst0\", \"cam0_rst1\", \"cam1_rst0\", \"cam1_rst1\", \"cam0_mclk_off\", \"cam0_mclk_2mA\", \"cam0_mclk_4mA\", \"cam0_mclk_6mA\", \"cam0_mclk_8mA\", \"cam1_mclk_off\", \"cam1_mclk_2mA\", \"cam1_mclk_4mA\", \"cam1_mclk_6mA\", \"cam1_mclk_8mA\"",
+      "pinctrl-0": "<&camera_pins_default>",
+      "pinctrl-1": "<&camera0_rst_low>",
+      "pinctrl-2": "<&camera0_rst_high>",
+      "pinctrl-3": "<&camera1_rst_low>",
+      "pinctrl-4": "<&camera1_rst_high>",
+      "pinctrl-5": "<&camera0_mclk_off>",
+      "pinctrl-6": "<&camera0_mclk_2mA>",
+      "pinctrl-7": "<&camera0_mclk_4mA>",
+      "pinctrl-8": "<&camera0_mclk_6mA>",
+      "pinctrl-9": "<&camera0_mclk_8mA>",
+      "pinctrl-10": "<&camera1_mclk_off>",
+      "pinctrl-11": "<&camera1_mclk_2mA>",
+      "pinctrl-12": "<&camera1_mclk_4mA>",
+      "pinctrl-13": "<&camera1_mclk_6mA>",
+      "pinctrl-14": "<&camera1_mclk_8mA>",
+      "cam1_vcama-supply": "<&mt_pmic_vcama2_ldo_reg>",
+      "cam1_vcamd-supply": "<&mt_pmic_vcamd_ldo_reg>",
+      "cam1_vcamio-supply": "<&mt_pmic_vcamio_ldo_reg>",
+      "cam0_vcama-supply": "<&mt_pmic_vcama1_ldo_reg>",
+      "cam0_vcamio-supply": "<&mt_pmic_vcamio_ldo_reg>",
+      "cam0_vcamd-supply": "<&mt_pmic_vcamd_ldo_reg>",
+      "cam0_vcamaf-supply": "<&mt_pmic_vldo28_ldo_reg>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "mtk_camera_eeprom1: camera_eeprom1@50",
+    "path": "/fragment@68/__overlay__/mtk_camera_eeprom1: camera_eeprom1@50",
+    "props": {
+      "compatible": [
+        "mediatek,camera_eeprom"
+      ],
+      "reg": "<0x50>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "mtk_camera_eeprom0: camera_eeprom0@50",
+    "path": "/fragment@69/__overlay__/mtk_camera_eeprom0: camera_eeprom0@50",
+    "props": {
+      "compatible": [
+        "mediatek,camera_eeprom"
+      ],
+      "reg": "<0x50>",
+      "status": "\"okay\""
+    },
+    "subsystem": "Cameras and Sensors"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "novatek-mp-criteria-6071@0",
+    "path": "/fragment@70/__overlay__/touch@0/novatek-mp-criteria-6071@0",
+    "props": {
+      "compatible": [
+        "novatek-mp-criteria-6071"
+      ]
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "novatek-mp-criteria-6084@0",
+    "path": "/fragment@70/__overlay__/touch@0/novatek-mp-criteria-6084@0",
+    "props": {
+      "compatible": [
+        "novatek-mp-criteria-6084"
+      ]
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "touch@0",
+    "path": "/fragment@70/__overlay__/touch@0",
+    "props": {
+      "compatible": [
+        "himax,hxcommon",
+        "novatek,NVT-ts-spi"
+      ],
+      "reg": "<0x00>",
+      "himax,irq-gpio": "<&pio>, <0x01 0x2008>",
+      "himax,rst-gpio": "<&pio>, <0x5c 0x00>",
+      "novatek,reset-gpio": "<&pio>, <0x5c 0x00>",
+      "novatek,irq-gpio": "<&pio>, <0x01 0x2008>"
+    },
+    "subsystem": "Touchscreen and Input"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__symbols__",
+    "path": "/__symbols__",
+    "props": {
+      "irtx_gpio_led_default": "\"/fragment@17/__overlay__/irtx_gpio_led_def@gpio12\"",
+      "irtx_gpio_led_set": "\"/fragment@17/__overlay__/irtx_gpio_led_set@gpio12\"",
+      "mtkfb_pins_lcm_rst_out1_gpio": "\"/fragment@18/__overlay__/lcm_rst_out1_gpio\"",
+      "mtkfb_pins_lcm_rst_out0_gpio": "\"/fragment@18/__overlay__/lcm_rst_out0_gpio\"",
+      "mtkfb_pins_6382_rst_out1_gpio": "\"/fragment@18/__overlay__/6382_rst_out1_gpio\"",
+      "mtkfb_pins_6382_rst_out0_gpio": "\"/fragment@18/__overlay__/6382_rst_out0_gpio\"",
+      "mtkfb_pins_disp_pwm_out1_gpio": "\"/fragment@18/__overlay__/disp_pwm_out1_gpio\"",
+      "mtkfb_pins_disp_pwm_out0_gpio": "\"/fragment@18/__overlay__/disp_pwm_out0_gpio\"",
+      "camera_flashlight_gpio_low": "\"/fragment@65/__overlay__/camera_flashlight_gpio_low@gpio153\"",
+      "camera_flashlight_gpio_high": "\"/fragment@65/__overlay__/camera_flashlight_gpio_high@gpio153\"",
+      "camera_flashlight_gpio_low_152": "\"/fragment@65/__overlay__/camera_flashlight_gpio_low@gpio152\"",
+      "camera_flashlight_gpio_high_152": "\"/fragment@65/__overlay__/camera_flashlight_gpio_high@gpio152\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "__fixups__",
+    "path": "/__fixups__",
+    "props": {
+      "gpio_usage_mapping": "\"/fragment@41:target:0\"",
+      "gpio": "\"/fragment@42:target:0\""
+    },
+    "subsystem": "Other SoC / Bus"
+  },
+  {
+    "source": "dtbo_overlay_0",
+    "name": "/",
+    "path": "/",
+    "props": {},
+    "subsystem": "SoC and CPU"
+  }
+]

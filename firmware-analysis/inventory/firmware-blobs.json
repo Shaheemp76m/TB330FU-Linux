@@ -1,0 +1,344 @@
+[
+  {
+    "filename": "BT_FW.cfg",
+    "vendor_path": "/vendor/firmware/BT_FW.cfg",
+    "size_bytes": 999,
+    "sha256": "e82b75ebf0dc2fc1e9f46079f933a0d3d10fe8aae57b262c179ed21348bc3d3d",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "Himax_firmware_boe.bin",
+    "vendor_path": "/vendor/firmware/Himax_firmware_boe.bin",
+    "size_bytes": 261120,
+    "sha256": "58ae7d487ef16a43de068a85ded0913e471f4ab806c053ea76611e3b1b21353d",
+    "hardware_subsystem": "Touchscreen (Himax HX83102J BOE)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/hid/himax driver",
+    "referenced_in_stock_ko": [
+      "himax_mmi.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "Himax_mpfw_boe.bin",
+    "vendor_path": "/vendor/firmware/Himax_mpfw_boe.bin",
+    "size_bytes": 261120,
+    "sha256": "5a9dd8a9d4c4576390f6ab741e219b5231cea1ccf5cf8348e4f749c7f8bfe1fd",
+    "hardware_subsystem": "Touchscreen (Himax HX83102J BOE)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/hid/himax driver",
+    "referenced_in_stock_ko": [
+      "himax_mmi.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "WIFI_RAM_CODE_soc1_0_1a_1.bin",
+    "vendor_path": "/vendor/firmware/WIFI_RAM_CODE_soc1_0_1a_1.bin",
+    "size_bytes": 649992,
+    "sha256": "5606e72e76d4e16e5035db54d45e662996831679658d395548f6b30c2fcd7935",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "WMT_SOC.cfg",
+    "vendor_path": "/vendor/firmware/WMT_SOC.cfg",
+    "size_bytes": 165,
+    "sha256": "d4e247ef16956a5185a14b11ba0fc1039db486912df9077a2f2a5ecc224c29b7",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "wmt_drv.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "aw883xx_acf.bin",
+    "vendor_path": "/vendor/firmware/aw883xx_acf.bin",
+    "size_bytes": 433824,
+    "sha256": "157de3a369b5d9fd58c22e901057435602fffbf07f425729024aae01b7b54932",
+    "hardware_subsystem": "Audio SmartPA Amplifier (Awinic AW883xx / FourSemi FS1801)",
+    "loading_mechanism_and_notes": "Proprietary DSP tuning/ACF params; loaded by snd_soc_aw883xx / smartpa driver",
+    "referenced_in_stock_ko": [
+      "snd-soc-aw883xx.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "awinic_params.bin",
+    "vendor_path": "/vendor/firmware/awinic_params.bin",
+    "size_bytes": 16416,
+    "sha256": "b6e2874e45c85138b498e9314a81cd8a0776c58ce2ef9e55753fe521fa705742",
+    "hardware_subsystem": "Audio SmartPA Amplifier (Awinic AW883xx / FourSemi FS1801)",
+    "loading_mechanism_and_notes": "Proprietary DSP tuning/ACF params; loaded by snd_soc_aw883xx / smartpa driver",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "connfem.cfg",
+    "vendor_path": "/vendor/firmware/connfem.cfg",
+    "size_bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "fm_cust.cfg",
+    "vendor_path": "/vendor/firmware/fm_cust.cfg",
+    "size_bytes": 304,
+    "sha256": "0f24efadab3d3e8286774cb50495f65d26ed96b280d9d684f54fdd1d4f6c72d7",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "fmradio_drv_mt6631.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "fs1801.fsm",
+    "vendor_path": "/vendor/firmware/fs1801.fsm",
+    "size_bytes": 7816,
+    "sha256": "ac7edb5aa19a55cada31991837e7ac21f7cb848db2a783ef75390c218a78de58",
+    "hardware_subsystem": "Audio SmartPA Amplifier (Awinic AW883xx / FourSemi FS1801)",
+    "loading_mechanism_and_notes": "Proprietary DSP tuning/ACF params; loaded by snd_soc_aw883xx / smartpa driver",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "gt1151_default_firmware2.img",
+    "vendor_path": "/vendor/firmware/gt1151_default_firmware2.img",
+    "size_bytes": 63616,
+    "sha256": "d2a6e1c2e1e350d940fad41991900fcfc4c81b3e786068560fe4f554602c3688",
+    "hardware_subsystem": "Touchscreen (Goodix GT1151 legacy/alt)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; Goodix GT1151 fallback entry",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "hx_criteria_Barley_boe.csv",
+    "vendor_path": "/vendor/firmware/hx_criteria_Barley_boe.csv",
+    "size_bytes": 44496,
+    "sha256": "a529856692cf590e8e66c8ee8e566084e7d8760094426c06a8e46bfe6736e6b6",
+    "hardware_subsystem": "Touchscreen (Himax HX83102J BOE)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/hid/himax driver",
+    "referenced_in_stock_ko": [
+      "himax_mmi.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "lib3a.ccu",
+    "vendor_path": "/vendor/firmware/lib3a.ccu",
+    "size_bytes": 38400,
+    "sha256": "e4c1f1ffe30f2ac4fade34c3ce97a8e47da9e20ee7545769f735aec34514653c",
+    "hardware_subsystem": "Camera CCU / SCP Coprocessor",
+    "loading_mechanism_and_notes": "Proprietary coprocessor firmware; loaded via remoteproc / ccu driver",
+    "referenced_in_stock_ko": [
+      "ccu_isp4.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "mt6631_fm_v1_coeff.bin",
+    "vendor_path": "/vendor/firmware/mt6631_fm_v1_coeff.bin",
+    "size_bytes": 1092,
+    "sha256": "d32f4a16b35f950ed1a57f2ae88f77ac4b5674d5c4210b65f6fe7912901fd8db",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "fmradio_drv_mt6631.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "mt6631_fm_v1_patch.bin",
+    "vendor_path": "/vendor/firmware/mt6631_fm_v1_patch.bin",
+    "size_bytes": 1028,
+    "sha256": "ba35c74d26660729caf83b41a567e700f633b6c99384dfa6cbb3c17ceb767e26",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "fmradio_drv_mt6631.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "novatek_ts_fw.bin",
+    "vendor_path": "/vendor/firmware/novatek_ts_fw.bin",
+    "size_bytes": 196608,
+    "sha256": "b6c8bced19139c2a3b63d3c6c05612040517e987055e80f0b69e46b6e1cd8d1c",
+    "hardware_subsystem": "Touchscreen (Novatek NT36523N BOE/TCL)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/novatek driver",
+    "referenced_in_stock_ko": [
+      "nvt_36523n.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "novatek_ts_mp.bin",
+    "vendor_path": "/vendor/firmware/novatek_ts_mp.bin",
+    "size_bytes": 196608,
+    "sha256": "b2260202a755847468d6fa2937df01e1091733f5aa053085307f9cfc35f1cd77",
+    "hardware_subsystem": "Touchscreen (Novatek NT36523N BOE/TCL)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/novatek driver",
+    "referenced_in_stock_ko": [
+      "nvt_36523n.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "novatek_ts_tcl_fw.bin",
+    "vendor_path": "/vendor/firmware/novatek_ts_tcl_fw.bin",
+    "size_bytes": 196608,
+    "sha256": "f94f60e04480b26cc95d03b706e2985a30fd4a8a0f24513da8415e0e5ae353dd",
+    "hardware_subsystem": "Touchscreen (Novatek NT36523N BOE/TCL)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/novatek driver",
+    "referenced_in_stock_ko": [
+      "nvt_36523n.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "novatek_ts_tcl_mp.bin",
+    "vendor_path": "/vendor/firmware/novatek_ts_tcl_mp.bin",
+    "size_bytes": 196608,
+    "sha256": "1982617e2bf94156b4a7bab5cc53e4309e6f680232460d3617edd79dc88588a3",
+    "hardware_subsystem": "Touchscreen (Novatek NT36523N BOE/TCL)",
+    "loading_mechanism_and_notes": "Proprietary touchscreen firmware; loaded by touch/novatek driver",
+    "referenced_in_stock_ko": [
+      "nvt_36523n.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "remoteproc_scp",
+    "vendor_path": "/vendor/firmware/remoteproc_scp",
+    "size_bytes": 32,
+    "sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+    "hardware_subsystem": "Camera CCU / SCP Coprocessor",
+    "loading_mechanism_and_notes": "Proprietary coprocessor firmware; loaded via remoteproc / ccu driver",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "soc1_0_patch_mcu_1a_1_hdr.bin",
+    "vendor_path": "/vendor/firmware/soc1_0_patch_mcu_1a_1_hdr.bin",
+    "size_bytes": 25806,
+    "sha256": "7741573b8836409e2b4ccb655a4a9394eea0e79af64a9af215ec621c116f536a",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "soc1_0_ram_bt_1a_1_hdr.bin",
+    "vendor_path": "/vendor/firmware/soc1_0_ram_bt_1a_1_hdr.bin",
+    "size_bytes": 571221,
+    "sha256": "c1daba778387bef0bea9cbac787078df44dd90a6d6bcb9de09ea63f896a79c0b",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "soc1_0_ram_mcu_1a_1_hdr.bin",
+    "vendor_path": "/vendor/firmware/soc1_0_ram_mcu_1a_1_hdr.bin",
+    "size_bytes": 105440,
+    "sha256": "084cfec0a88bfdf9d665713219163f21fa9bf55591a3ca346bb0b0f1e6549a6d",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "soc1_0_ram_wifi_1a_1_hdr.bin",
+    "vendor_path": "/vendor/firmware/soc1_0_ram_wifi_1a_1_hdr.bin",
+    "size_bytes": 197596,
+    "sha256": "a33269f99b38634858ccf77c03b64a055cd398604958b669ae906dd58e6776b0",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "txpowerctrl.cfg",
+    "vendor_path": "/vendor/firmware/txpowerctrl.cfg",
+    "size_bytes": 1355,
+    "sha256": "8375dedab313b10e51fad3843b7d349ee62e52ebdf57d04c3fc6270d167ea81a",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "wlan_drv_gen4m_6768.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  },
+  {
+    "filename": "wifi.cfg",
+    "vendor_path": "/vendor/firmware/wifi.cfg",
+    "size_bytes": 193,
+    "sha256": "dc713aa8b7f0a093668f405634bec9bf2016274fefd4524fe0ba1856b248255a",
+    "hardware_subsystem": "Wi-Fi / Bluetooth / FM / CONNSYS",
+    "loading_mechanism_and_notes": "Proprietary MediaTek firmware; loaded by wmt_drv / wlan_drv_gen4m / btmtk / conninfra",
+    "referenced_in_stock_ko": [
+      "wlan_drv_gen4m_6768.ko"
+    ],
+    "proprietary": true,
+    "redistribution_note": "Proprietary OEM/MediaTek binary; must be extracted from device/stock firmware, not committed to repo",
+    "status": "ANALYSED"
+  }
+]
