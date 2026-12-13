@@ -408,6 +408,7 @@ attempt_boot() {
 	set_stage "09_SWITCH_ROOT"
 	log_boot "RECOVERY_STATUS=NONE"
 	if [ -d /newroot/run ] || bb mkdir -p /newroot/run 2>/dev/null; then
+		bb mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run 2>/dev/null || true
 		bb cp "$BOOT_LOG" /newroot/run/tb330fu-boot.log 2>/dev/null || true
 	fi
 	con "[ OK ] Initramfs started"

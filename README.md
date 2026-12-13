@@ -5,16 +5,18 @@ An independent, reproducible, terminal-first **ARM64 Linux** operating system an
 > [!IMPORTANT]
 > **Project Status (Evidence-Based):**
 > - **Stage 1 (Repo & Immutable Firmware Audit):** `VERIFIED` (`firmware` symlink `11G` verified read-only)
-> - **Stage 2–4 (Arch Linux ARM Rootfs, `systemd` PID 1, Terminal Login):** `VERIFIED` in QEMU (`systemd 262.2-1-arch` PID 1, `263` units, `tb330fu-devd`, `networkd`, `sshd`, `serial-getty@ttyAMA0`)
-> - **Stage 8 (Stock Firmware Forensics):** `IN PROGRESS` (`110` files inventoried; `boot`/`vendor_boot` v4 & `MT6768` DTB unpacked & `VERIFIED` as `S2003138_261010_ROW`)
-> - **Stage 11 (`stage1` Failure-Injection Suite):** `VERIFIED` in QEMU (`tests/qemu-boot-test.sh` 5/5 scenarios; `panfrost.ko` `6.6.118` compile-only `VERIFIED`)
+> - **Stage 2–6 (Arch Linux ARM Rootfs, `systemd` PID 1, Terminal, `pacman`, `sshd`):** `VERIFIED IN QEMU` (`systemd 262.2-1` PID 1, `tb330fu-devd`, `networkd`, `sshd`, `serial-getty@ttyAMA0`)
+> - **Stage 7 (`tb330fu-update` Signed Updater & Rollback):** `VERIFIED ON HOST` (Ed25519 + SHA-256 + category guard + rollback)
+> - **Stage 8–9 (Stock Firmware Forensics & CRC-Preserving `6.6.118` Kernel):** `VERIFIED ON HOST` (`422` `.ko`s analyzed; `build/tb330fu-kernel/arch/arm64/boot/Image` compiled with `0` CRC mismatches vs `boot.img` & `0` broken imports across `344` vendor `.ko`s)
+> - **Stage 10 (`tb330fu-hwtest` 17-Subsystem Diagnostics):** `VERIFIED ON HOST` (`--json` + evidence-based statuses; `NOT TESTED ON PHYSICAL DEVICE`)
+> - **Stage 11 (First-Boot, `UUID=`/`LABEL=` Initramfs, Recovery, Boot v4 Packager):** `VERIFIED IN QEMU` / `VERIFIED ON HOST` (`qemu-boot-test.sh`, `test-initramfs.sh`, `test-recovery.sh`, `test-update-recovery.sh`, `validate-tb330fu-boot.sh`)
 > - **Physical Tablet Boot / Flashing:** `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE` (bootloader locked; requires verified recovery & explicit user approval)
 
 ---
 
 ## Project Vision
 
-`TB330FU-Linux` is **not** Termux, a chroot, or an Android launcher. The goal is a genuinely native, maintainable ARM64 Linux distribution for the Lenovo Tab M11 (`TB330FU`) that boots directly into `systemd`, Pacman, and a lightweight Wayland tablet/cyberdeck environment—while preserving full reproducibility and a verified restoration path back to stock Android 15.
+`TB330FU-Linux` is **not** Termux, a chroot, or an Android launcher. The final installation philosophy is **Full Android Replacement** on internal eMMC (`mmcblk0p52`): a native, maintainable ARM64 Linux distribution booting directly into `systemd`, Pacman, and eventually a lightweight Wayland tablet/cyberdeck environment—while preserving full reproducibility and a verified restoration path back to stock Android 15 before any device experiment.
 
 ---
 
@@ -23,7 +25,7 @@ An independent, reproducible, terminal-first **ARM64 Linux** operating system an
 | Layer | Design |
 |---|---|
 | **Boot & Recovery (`boot/`)** | Custom diagnostic `stage1` initramfs (`boot/init` + `boot/stage1.sh` + static BusyBox) with boot-stage tracking, rootfs validation, and interactive **RECOVERY MODE** shell on mount/init failures. |
-| **Kernel (`upstream/kernel-common`)** | Android 15 GKI `6.6.118` (`clang-r510928`) matching target `vermagic`, symbol CRCs, and split-BTF requirements (`kernel/stock.config`). Currently tested via a minimal QEMU `virt` `6.6.118` kernel (`build/qemu-kernel/`). |
+| **Kernel (`upstream/kernel-common`)** | Android 15 GKI `6.6.118` (`clang-r510928`) built via `scripts/build-tb330fu-kernel.sh` (`kernel/stock.config` + `kernel/tb330fu-arch.fragment`), preserving `CONFIG_MODVERSIONS`/`kCFI`/`MODULE_SIG_PROTECT` (`0` broken imports across `344` vendor `.ko`s). QEMU tests use a separate minimal `virt` kernel (`build/qemu-kernel/`). |
 | **Userspace (`scripts/build-archarm-rootfs.sh`)** | Minimal **Arch Linux ARM (`aarch64`)** rootfs (`149` packages, `systemd` PID 1, `bash`, `openssh`, `sudo`, `pacman` with `IgnorePkg = linux-aarch64*` kernel protection). |
 | **Device & System Services (`src/devd/`, `systemd/`)** | `tb330fu-devd` (static ARM64 uevent/node manager), `tb330fu-zram` (2 GiB lz4 swap), `tb330fu-usb-ncm` (`usb0` gadget SSH), `systemd-networkd`, `systemd-resolved`, `sshd`. |
 | **Graphics (Future Stage 13)** | Deferred until terminal-first OS and hardware support are validated; targets DRM/KMS + Mesa/Panfrost (`Mali-G52 MC2`) + Wayland. |

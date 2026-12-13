@@ -702,3 +702,19 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `./tests/test-recovery.sh` -> `TEST_RECOVERY_SUITE: VERIFIED` (`ERR_UNSUPPORTED_FS`, `ERR_INVALID_ROOT_META`, `ERR_MISSING_SHLIB`, interactive poweroff).
 - **Safety:** Host/QEMU `virt` verification only (`NOT TESTED ON PHYSICAL DEVICE`).
 - **Next action:** Batch 2 — upgrade `tb330fu-hwtest` (Stage 11F evidence-based status categories) and `tests/test-update-recovery.sh` + `tests/test-firstboot.sh` (Stage 11G/H).
+
+### `2026-12-14 01:30 +05:30` — Stage 11 Complete: First-Boot, `tb330fu-hwtest`, `tb330fu-update` Recovery, & Documentation (`VERIFIED IN QEMU` / `VERIFIED ON HOST`)
+- **Objective:** Complete Stage 11F (`tb330fu-hwtest` evidence-based statuses), Stage 11G/H (`test-update-recovery.sh`, `test-firstboot.sh` with `-nic none`), `/run/tb330fu-boot.log` `systemd` handoff fix, and all 9 Stage 11 `docs/` specifications + `README.md` / `ROADMAP.md` / `journal.md`.
+- **Root cause & fix during `test-firstboot.sh`:**
+  - `systemd` mounts a fresh `tmpfs` over `/run`, hiding `/newroot/run/tb330fu-boot.log` written on ext4.
+  - Fixed `boot/stage1.sh` to mount `tmpfs` on `/newroot/run` before writing `/newroot/run/tb330fu-boot.log` (standard initramfs practice so `systemd` reuses `/run`).
+- **Verification results:**
+  - `./rootfs/overlay/usr/local/bin/tb330fu-hwtest --json | python3 -m json.tool` -> valid JSON, 17 subsystems with `NOT_PRESENT` / `DETECTED` / `DRIVER_LOADED` / `FUNCTIONAL` / `FAILED` / `UNTESTED` statuses.
+  - `./tests/test-update-recovery.sh` -> `TEST_UPDATE_RECOVERY_SUITE: VERIFIED` (incomplete bundle rejection, `boot-artifacts` guard, rollback).
+  - `./tests/test-initramfs.sh` -> `TEST_INITRAMFS_SUITE: VERIFIED` (`UUID=`, `LABEL=`, `ERR_ROOT_NOT_FOUND`, `/run/tb330fu-boot.log`).
+  - `./tests/test-firstboot.sh` -> `TEST_FIRSTBOOT_SUITE: VERIFIED` (`-nic none`, `/run/tb330fu-boot.log` handoff `RECOVERY_STATUS=NONE`, `systemd` PID 1, non-root `tb330fu` login + `sudo id`).
+- **Files created/modified:**
+  - Modified `boot/stage1.sh`, `rootfs/overlay/usr/local/bin/tb330fu-hwtest`, `README.md`, `ROADMAP.md`, `docs/journal.md`.
+  - Created `tests/test-update-recovery.sh`, `tests/test-firstboot.sh`, and 9 docs under `docs/` (`first-boot-architecture.md`, `initramfs-design.md`, `emergency-recovery.md`, `systemd-integration.md`, `remote-recovery.md`, `boot-failure-testing.md`, `storage-architecture.md`, `boot-image-integration.md`, `installation-readiness.md`).
+- **Physical device status:** `NOT TESTED ON PHYSICAL DEVICE` (`BLOCKED` until stock firmware recovery is verified and device testing is approved).
+- **Next logical milestone:** Offline `vendor_boot.img` v4 repacking/validation (`vendor_ramdisk02` swap in a working copy) + securing verified stock firmware restoration path before any physical tablet test.
