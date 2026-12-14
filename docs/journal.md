@@ -882,3 +882,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-14 14:52 +05:30` — Stage 19 BROM Detection & Read-Only Backups (`VERIFIED`)
 - **Result:** Successfully entered BROM mode (`0e8d:0003`) while `mtkclient` was listening (`HW code: 0x707`, `HW subcode: 0x8a00`, `MT6768/MT6769`, `Target config: 0xe7`), printed full GPT table, and completed read-only backups of all 13 critical partitions (`seccfg`, `proinfo`, `nvdata`, `nvram`, `persist`, `lk_a/b`, `vbmeta_a/b`, `boot_a/b`, `vendor_boot_a/b`) to `build/mtkclient-backups/`.
 - **Integrity:** Verified with `sha256sum -c build/mtkclient-backups/SHA256SUMS`. Tablet remains unmodified.
+
+### `2026-12-14 15:02 +05:30` — Stage 20 Bootloader Unlock Preparation (`VERIFIED / READY FOR APPROVAL`)
+- **Verified:** `sha256sum -c build/mtkclient-backups/SHA256SUMS` (`13/13 OK`); read-only inspection of `seccfg.bin` (`8,388,608` B) confirmed `0x4D4D4D4D` (`MMMM`) `SecCfgV4` locked (`0x01`) structure, matching `mtkclient` `xflash.seccfg()` (`SecCfgV4`) and `Grohle/de-roo-m11`.
+- **Documented:** Exact `mtk.py da seccfg unlock` + `mtk.py reset` sequence, `userdata` wipe, `ORANGE` state consequences, and stock-only relock/recovery requirements in `docs/stage-20-unlock-preparation.md`. No unlock or write executed.
