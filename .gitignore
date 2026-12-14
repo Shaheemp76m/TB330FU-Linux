@@ -18,6 +18,8 @@ out/
 Module.symvers
 .modules.order.cmd
 *.cmd
+kernel-modules/simpledrm/sd_main.c
+kernel-modules/simpledrm/drm_*.c
 
 # External toolchains & upstream checkouts
 toolchains/

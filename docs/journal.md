@@ -1155,3 +1155,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Inspected live tablet via SSH (`192.168.7.2`), `dtb.dts`, `boot-debug` Kconfig, and `vendor_dlkm` modules.
 - Confirmed display pipeline (`nt36523n_dsi_vdo_tcl_drv`, `fb_base=0x7bce0000`, `1200x1920@90Hz`, `disp_pwm0@1100e000`) and touchscreen DT node (`/spi0@1100a000/touch@0`, `novatek,NVT-ts-spi`, `nvt_36523n.ko` + 7-module closure `56/56` `0` `loadsim` failures, firmware `novatek_ts_tcl_fw.bin` / `novatek_ts_fw.bin`).
 - Created [stage-24-display-touchscreen-plan.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-24-display-touchscreen-plan.md) with compatibility report and SSH-based isolated test plan (`tb330fu_fb` + `simpledrm` first, then `nvt_36523n`).
+
+### `2026-12-15 01:04 +05:30` — Stage 25 Host Build & Validation (`tb330fu_fb.ko`, `simpledrm.ko`, `tb330fu-tty`)
+- Inspected live tablet via SSH (`192.168.7.2`): confirmed `6.6.118-android15-8-g0393b5aebcd1-4k` lacks `CONFIG_VT`/`CONFIG_FB` (`/dev/tty0` absent, `getty@tty1` skipped) and verified `mblock-17-framebuffer` (`0x7bce0000`, `0x1f20000`, `no-map`) in live DT.
+- Ported `kernel-modules/fb/` (`fb_base=0x7bce0000UL`) and `kernel-modules/simpledrm/` (`buf1=0x7c5c8000UL`, `buf2=0x7ceb0000UL`), built both against `build/tb330fu-kernel` (`LOADSIM_SUMMARY: modules=2 failures=0`, `btf=True`).
+- Built `src/tb330fu-tty.c` (`aarch64` static KMS/DRM dumb-buffer PTY `/bin/login` terminal, `TB330FU_TTY_HEADLESS_TEST: PASS (120x37 cells)`).
+- Documented diagnosis, validation, and `/tmp/` SSH test plan in [stage-25-native-tty-display.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-25-native-tty-display.md). Awaiting user approval before copying to tablet.
