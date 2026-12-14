@@ -952,3 +952,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Flash (`boot_a` ONLY):** `fastboot flash boot_a build/mtkclient-backups/boot_a.bin` (`307712f0...`, `32 MiB`) → `OKAY` (`1.143s`), `fastboot reboot` → `OKAY`.
 - **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` still show **no USB gadget enumerated**.
 - **Conclusion:** Proves the hang/lack of USB is **not** caused by our custom `boot.img` kernel compilation — it is inside `vendor_boot_a` (`lk` → `vendor_boot` DTB/`stage1`/USB-UDC bring-up).
+
+### `2026-12-14 16:36 +05:30` — Option 1 Post-Stock-Boot `userdata` Superblock Check (`VERIFIED`)
+- **Read-only BROM dump:** `build/mtkclient-diag/userdata_1m_post_stock_boot.bin` (`8f22eb66bf9d0a637e67c53df14ab3cd5dc6d28823a4d0dd5a26d9f9dccbbac5`) — **byte-for-byte identical** to `userdata_1m.bin`.
+- **Metadata:** `TB330FU_ROOT`, `UUID=7b330f01-a111-4000-8000-000000000001`, `Block count: 655360` (`2.5 GiB`), `Mount count: 0`, `Last mount time: n/a`.
+- **Conclusion:** Even with 100% stock `boot_a.bin`, `stage1` never reached `userdata` `resize2fs`/`mount` and never brought up USB-NCM. All 13 BROM backups remain intact.
