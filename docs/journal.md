@@ -1005,3 +1005,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-14 17:16 +05:30` — Stock Android 15 Boot Verified (`RECOVERED`)
 - **Result:** User confirmed the `TB330FU` booted cleanly into fresh stock Android 15 and all functionality works.
 - **State:** Bootloader remains unlocked (`seccfg`), all 13 original BROM backups and custom TB330FU-Linux build artifacts remain intact for future debugging.
+
+### `2026-12-14 17:24 +05:30` — Stage 22 Reference Architecture Analysis (`VERIFIED RESEARCH`)
+- **Reference repo inspected:** `https://github.com/Barley-Project/tb330fu-ubuntu` (`main` @ `684d207fbe7fc3b8a3d7c704c949055f8787daf9`, GPLv3) cloned to isolated `research/reference-tb330fu-ubuntu/` (gitignored).
+- **Key architectural findings:**
+  - Uses `rdinit=/tb330fu-init` in `vendor_cmdline`, strips `dvfsrc-vcore-supply`/`req-vcore` from `mmc@11230000`, sets `ldo_vdram2` `regulator-always-on`, programs `INT_POL` (`0x0c53a650`) before `i2c-mt65xx`, loads `extcon-mtk-usb` before `tcpci_late_sync` with no sleep, and uses `tb330fu_con`/`simpledrm`/`tb330fu_blklog` for display and `expdb` logging.
+- **Deliverables:** Created `docs/STAGE-22-REFERENCE-ARCHITECTURE-ANALYSIS.md` and `docs/STAGE-22-NEXT-STEPS.md`; updated `.gitignore`. No production boot artifacts, firmware, or backups modified.
