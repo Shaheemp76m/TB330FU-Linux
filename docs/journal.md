@@ -787,3 +787,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `dumpsys usb`: `supported_modes=dual`, `current_mode=ufp`, `power_role=sink`, `data_role=device`.
 - **Files changed:** Updated `docs/usb-c-physical-validation.md`, `docs/journal.md`.
 - **Remaining physical gate:** `tb330fu-usb-ncm` ConfigFS binding under native Linux (`NOT TESTED ON PHYSICAL LINUX`), plus Windows **Lenovo Software Fix** & official bootloader unlock check (`NO-GO` for flashing).
+
+### `2026-12-14 12:41 +05:30` — Read-Only `fastboot` Capability & Partition Size Verification (`VERIFIED`)
+- **Objective:** With explicit user approval, reboot `TB330FU` into `lk` fastboot mode, run strictly read-only `fastboot getvar all` and `fastboot flashing get_unlock_ability`, and reboot back to Android.
+- **Observed results (serial redacted):**
+  - USB enumeration: `0e8d:201c MediaTek Inc. Android` (`fastboot`).
+  - `version-bootloader`: `barley_row_wifi-d87cdc5-20260319103158-`.
+  - `fastboot flashing get_unlock_ability`: `unlock_ability = 0` (`OKAY`; OEM unlocking is OFF in Developer Options).
+  - Exact partition sizes: `boot_a/b` `0x2000000` (`32 MiB`), `vendor_boot_a/b` `0x4000000` (`64 MiB`), `userdata` `0xb54cf8000` (~`45.32 GiB`), `max-download-size` `0x8000000` (`128 MiB`), `current-slot: a`, `slot-successful:a: yes`, `slot-successful:b: no`.
+  - Cleanly returned to Android via `fastboot reboot` (`OKAY`).
+- **Files changed:** Updated `firmware-analysis/reports/fastboot-unlock-eligibility-analysis.md`, `docs/journal.md`.

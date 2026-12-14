@@ -16,3 +16,10 @@
 - **Flashing (`locked=1`):** Rejected by `lk`.
 - **Unlocking (`COMMUNITY-REPORTED`):** `Grohle/de-roo-m11` (exact build `17.0.502_ST_261010`) and XDA (`4768095`) report `fastboot flashing unlock` does **not** exist/work on `TB330FU` Android 15 `lk`, failing with `Sn Image Auth fail` / `unlock_ability = 0` unless a Lenovo-signed `sn.img` token is flashed (which Lenovo does not publicly issue for this model) or BROM `mtkclient` is used (prohibited by `AI_RULES.md` §3.3).
 - **Dependency on `lk`:** If `lk` is damaged, fastboot is completely lost.
+
+## 3. Live Read-Only `fastboot` Observation (`2026-12-14`, Approved Check)
+
+- **USB Enumeration:** `0e8d:201c MediaTek Inc. Android` (`fastboot` mode via `adb reboot bootloader`, cleanly rebooted back to Android via `fastboot reboot`).
+- **`version-bootloader`:** `barley_row_wifi-d87cdc5-20260319103158-`
+- **`fastboot flashing get_unlock_ability`:** `unlock_ability = 0` (`OKAY`, consistent with `sys.oem_unlock_allowed=0` while OEM unlocking is OFF).
+- **Exact Partition Sizes (`getvar all`):** `boot_a/b` = `0x2000000` (`32 MiB`), `vendor_boot_a/b` = `0x4000000` (`64 MiB`), `userdata` = `0xb54cf8000` (~`45.32 GiB`), `max-download-size` = `0x8000000` (`128 MiB`), `current-slot: a`, `slot-successful:a: yes`, `slot-successful:b: no`.
