@@ -11,7 +11,7 @@ An independent, reproducible, terminal-first **ARM64 Linux** operating system an
 > - **Stage 10 (`tb330fu-hwtest` 17-Subsystem Diagnostics):** `VERIFIED ON HOST` (`--json` + evidence-based statuses; `NOT TESTED ON PHYSICAL DEVICE`)
 > - **Stage 11 (First-Boot, `UUID=`/`LABEL=` Initramfs, Recovery, Boot v4 Packager):** `VERIFIED IN QEMU` / `VERIFIED ON HOST` (`qemu-boot-test.sh`, `test-initramfs.sh`, `test-recovery.sh`, `test-update-recovery.sh`, `validate-tb330fu-boot.sh`)
 > - **Stage 12 (Stock Recovery Engineering & Offline `vendor_boot` v4 Packaging):** `VERIFIED ON HOST` (`repack-vendor-boot-v4.py`, `validate-vendor-boot-v4.sh`, `test-vendor-boot-v4.sh`)
-> - **Stage 13 (Stock Recovery Feasibility & Restoration Path):** `VERIFIED ON HOST` (**Readiness Level 3**, formal decision: **`NO-GO`** / `NOT TESTED ON PHYSICAL DEVICE`)
+> - **Stage 13–14 (Stock Recovery Audit & Tool/Auth Analysis):** `VERIFIED ON HOST` (Corrected Readiness: **Level 1**, formal decision: **`NO-GO`** / `NOT TESTED ON PHYSICAL DEVICE`)
 > - **Physical Tablet Boot / Flashing:** `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE` (bootloader locked; requires Level 4/5 recovery verification & explicit user approval)
 
 ---

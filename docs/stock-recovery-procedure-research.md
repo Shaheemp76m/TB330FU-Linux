@@ -1,6 +1,6 @@
 # TB330FU Stock Recovery Procedure Research (Stage 12B / 12I)
 
-**Status:** `RECOVERY DOCUMENTED` / `FIRMWARE COMPLETE` / `NOT TESTED ON PHYSICAL DEVICE`
+**Status:** `Level 1` (Candidate Tools Identified) / `Level 0` Complete (`FIRMWARE COMPLETE`) / `NOT TESTED ON PHYSICAL DEVICE`
 
 ---
 
@@ -11,9 +11,9 @@
    - Restores `boot`, `vendor_boot`, `dtbo`, `vbmeta`, `vbmeta_system`, `vbmeta_vendor`, `super`, and `userdata` from `firmware/image/`.
 - **Windows MediaTek SP Flash Tool (`firmware/flash_tool.exe` + `Rescue.cmd` + `flash.xml`):**
   - Targets MediaTek `BromUSB` (`PID 0003`/`2000`) using `MTK_AllInOne_DA-resign.bin`, `auth_sv5.auth` (`daa_en=on`), `SLA_Challenge.dll` (`sla_en=on`, RSA-2048 challenge-response logged in `sla.log`), and encrypted scatter files (`MT6768_Android_scatter.t`/`.x`).
-  - Intended for low-level recovery of **signed stock images** if `lk` is inaccessible; **untested** on this unit (`Level 3` documented, not `Level 4/5`).
+  - **Stage 14 Critical Findings:** `Rescue.cmd` references a missing `MT6768_Android_scatter.txt` (only encrypted `.t`/`.x` exist), and `flash.xml` enables `FIRMWARE_UPGRADE` + `FormatAll` + `da-download-all` whose partition exclusions cannot be verified without the plaintext scatter file. **Do not execute blindly.**
 - **Lenovo Software Fix (Windows, `ht102605`):**
-  - Official Lenovo Windows 10/11 Rescue tool; requires Lenovo ID and USB drivers.
+  - Official Lenovo Windows 10/11 Rescue tool; requires Lenovo ID and USB drivers (`TB330FU` exact support is `COMMUNITY-REPORTED`; Windows launch/recognition `NOT TESTED`).
 
 ## 2. Fastboot Protocol vs. Unlock Constraint (`Stage 13` Correction)
 

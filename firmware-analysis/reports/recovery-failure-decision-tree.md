@@ -1,13 +1,16 @@
-# TB330FU Recovery Failure Decision Tree (Stage 13 §9)
+# TB330FU Definitive Recovery Failure Decision Tree (Stage 14 — Priority 7)
 
-**Status:** `VERIFIED FROM FIRMWARE` & `VERIFIED IN QEMU` (for Stage 11 initramfs) / `NOT TESTED ON PHYSICAL DEVICE`
+**Status:** `VERIFIED FROM FIRMWARE` & `VERIFIED IN QEMU` (Stage 11 initramfs only) / `NOT TESTED ON PHYSICAL DEVICE`
 
-| Scenario | Bootloader (`lk`) Intact? | Accessible Recovery Layers | Stock Images Needed | Classification |
-|---|---|---|---|---|
-| **A. Linux rootfs failure** (`userdata` `p52`) | Yes | Stage 11 initramfs Emergency Recovery + `lk` `fastboot` | `userdata.img` (if returning to Android) or re-image Linux `ext4` | `RECOVERY PATH KNOWN` (QEMU verified; device `NOT TESTED`) |
-| **B. Invalid Linux initramfs** (`vendor_boot` `frag[2]`) | Yes | `lk` `fastboot` (if unlocked) + BROM/SP Flash Tool | `vendor_boot.img` (`c6020f15...`) | `RECOVERY PATH PARTIALLY KNOWN` (requires unlocked `fastboot` or Windows BROM) |
-| **C. Invalid Linux kernel** (`boot`) | Yes | `lk` `fastboot` (if unlocked) + BROM/SP Flash Tool | `boot.img` (`307712f0...`) | `RECOVERY PATH PARTIALLY KNOWN` |
-| **D. Invalid `vendor_boot`** | Yes | `lk` `fastboot` (if unlocked) + BROM/SP Flash Tool | `vendor_boot.img` (`c6020f15...`) | `RECOVERY PATH PARTIALLY KNOWN` |
-| **E. AVB verification failure** | Yes (`lk` reports orange/red) | `lk` `fastboot` + BROM/SP Flash Tool | `vbmeta.img`, `vbmeta_system.img`, `vbmeta_vendor.img`, `boot.img`, `vendor_boot.img`, `dtbo.img` | `RECOVERY PATH PARTIALLY KNOWN` |
-| **F. Bootloader (`lk`) inaccessible** | **No** | MediaTek **BROM / Preloader** (`BromUSB` PID `0003`/`2000`) | Full SP Flash package (`preloader`, `lk`, `tee`, `gz`, `scp`, `spmfw`, `sspm`, `boot`, `vendor_boot`, `dtbo`, `vbmeta*`, `super`, `userdata`) | `RECOVERY PATH PARTIALLY KNOWN` (`flash_tool.exe` + `SLA_Challenge.dll` + `MT6768_Android_scatter.t` `NOT TESTED` on Windows) |
-| **G. Damaged partition metadata (GPT)** | Likely No | MediaTek **BROM** + Windows SP Flash Tool (`FormatAll` / `FIRMWARE_UPGRADE`) | Full SP Flash package + scatter | `RECOVERY PATH PARTIALLY KNOWN` (high risk: must **never** erase `nvram`/`nvcfg`/`nvdata`/`persist`) |
+| # | Scenario | Functional Components | Available Interfaces | Required Stock Images | Officially Supported? | Auth Required? | Procedure Documented? | Verified / Tested? |
+|---|---|---|---|---|---|---|---|---|
+| 1 | **Linux rootfs corruption** (`userdata` `p52`) | `preloader`, `lk`, `boot`, `vendor_boot`, `stage1` | `stage1` Emergency Shell + `lk` `fastboot` | `userdata.img` (to restore Android) or re-image `ext4` | Fastboot / Software Fix | Unlocked `fastboot` or Lenovo Rescue | Yes (`stage1` in QEMU) | `VERIFIED IN QEMU` / Device `NOT TESTED` |
+| 2 | **Invalid Linux initramfs** (`vendor_boot` `frag[2]`) | `preloader`, `lk`, `boot` | `lk` `fastboot`, BROM | `vendor_boot.img` (`c6020f15...`) | Yes (signed stock) | Unlocked `fastboot` or DAA/SLA BROM | Partial (scatter `.t` encrypted) | `NOT VERIFIED` / `NOT TESTED` |
+| 3 | **Invalid Linux kernel** (`boot`) | `preloader`, `lk` | `lk` `fastboot`, BROM | `boot.img` (`307712f0...`) | Yes (signed stock) | Unlocked `fastboot` or DAA/SLA BROM | Partial | `NOT VERIFIED` / `NOT TESTED` |
+| 4 | **Invalid `vendor_boot`** | `preloader`, `lk` | `lk` `fastboot`, BROM | `vendor_boot.img` | Yes (signed stock) | Unlocked `fastboot` or DAA/SLA BROM | Partial | `NOT VERIFIED` / `NOT TESTED` |
+| 5 | **AVB verification failure** | `preloader`, `lk` (orange/red) | `lk` `fastboot`, BROM | `vbmeta*`, `boot`, `vendor_boot`, `dtbo` | Yes (signed stock) | Unlocked `fastboot` or DAA/SLA BROM | Partial | `NOT VERIFIED` / `NOT TESTED` |
+| 6 | **`lk` bootloader damage** | `preloader`, `BROM` | **BROM / Preloader USB ONLY** (`fastboot` LOST) | Full SP Flash pkg (`lk.img`, etc.) | Service/Rescue only | `DAA` + `SLA` (`auth_sv5.auth`, `SLA_Challenge.dll`) | Incomplete (`MT6768_Android_scatter.txt` missing) | `NOT VERIFIED` / `NOT TESTED` |
+| 7 | **Preloader failure** | **SoC BROM (`PID 0003`) ONLY** | `BromUSB` ONLY | `preloader_barley_row_wifi.bin` + full pkg | Service/Rescue only | `DAA` + `SLA` | Incomplete | `NOT VERIFIED` / `NOT TESTED` |
+| 8 | **BROM-only access** | SoC BROM | `BromUSB` (`VID 0E8D PID 0003`) | Full SP Flash pkg | Service/Rescue only | `DAA` + `SLA` | Incomplete | `NOT VERIFIED` / `NOT TESTED` |
+| 9 | **GPT / partition metadata damage** | BROM (if accessible) | `BromUSB` + SP Flash (`FormatAll`) | Full SP Flash pkg + scatter | Service only (**HIGH RISK** to `nvram`/`persist`) | `DAA` + `SLA` | **NO** (scatter exclusions `UNKNOWN`) | `NOT VERIFIED` / `NOT TESTED` |
+| 10 | **Loss of normal USB recovery** | Hardware power-cycle / BROM | Physical button / BROM (if accessible) | Full SP Flash pkg | Hardware-dependent | `DAA` + `SLA` + Windows VCOM drivers | Incomplete | `NOT VERIFIED` / `NOT TESTED` |
