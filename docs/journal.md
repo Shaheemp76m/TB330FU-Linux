@@ -808,3 +808,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Cleanly returned to Android via `fastboot reboot` (`OKAY`, `0.051s`).
 - **Files changed:** Updated `firmware-analysis/reports/fastboot-unlock-eligibility-analysis.md`, `docs/journal.md`.
 - **Note:** Actual `fastboot flashing unlock` execution remains `NOT TESTED` and `BLOCKED` pending Level 4 stock recovery verification & explicit approval.
+
+### `2026-12-14 13:01 +05:30` — Final Host Rootfs Sync & Release Artifacts Verification (`VERIFIED ON HOST`)
+- **Objective:** Rebuild `build/archarm-rootfs.ext4` with the 25-subsystem `tb330fu-hwtest`, `10-usb-ncm.network`, and `modules-load.d/tb330fu.conf`, and verify all release artifacts.
+- **Commands executed:** `./scripts/build-archarm-rootfs.sh && ./scripts/verify-release-artifacts.sh` (`task-2165`).
+- **Observed results (`TB330FU_RELEASE_ARTIFACTS: VERIFIED`):**
+  - `build/archarm-rootfs.ext4` (`2.5G`, `33,133` files, `e2fsck -fn` clean, `UUID=7b330f01-a111-4000-8000-000000000001`, `LABEL=TB330FU_ROOT`, SHA-256 `2cc494ccda0225085646000af90c63c043dd6e035e9e9773db16d53d36d34137`).
+  - `build/tb330fu-boot/boot.img` (`416c59b0...`), `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`c9fb1b7c...`), `build/boot/stage1.cpio.lz4` (`abf99b3d...`), `build/tb330fu-kernel/arch/arm64/boot/Image` (`d0d372f3...`), `vmlinux.symvers` (`2db5f37a...`, `0` broken vendor imports).
