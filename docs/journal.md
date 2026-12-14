@@ -886,3 +886,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-14 15:02 +05:30` — Stage 20 Bootloader Unlock Preparation (`VERIFIED / READY FOR APPROVAL`)
 - **Verified:** `sha256sum -c build/mtkclient-backups/SHA256SUMS` (`13/13 OK`); read-only inspection of `seccfg.bin` (`8,388,608` B) confirmed `0x4D4D4D4D` (`MMMM`) `SecCfgV4` locked (`0x01`) structure, matching `mtkclient` `xflash.seccfg()` (`SecCfgV4`) and `Grohle/de-roo-m11`.
 - **Documented:** Exact `mtk.py da seccfg unlock` + `mtk.py reset` sequence, `userdata` wipe, `ORANGE` state consequences, and stock-only relock/recovery requirements in `docs/stage-20-unlock-preparation.md`. No unlock or write executed.
+
+### `2026-12-14 15:06 +05:30` — Stage 20 Bootloader Unlock Executed (`EXECUTED / AWAITING BOOT VERIFICATION`)
+- **Authorization:** User explicitly authorized `mtk.py da seccfg unlock` + `mtk.py reset`.
+- **Result:** `XFlashExt - Detected V4 Lockstate`, `SecCfgV4 - hwtype found: V4`, `Write: (0x200/0x200) 100.0%`, `DaHandler - Successfully wrote seccfg.`, `Reset command was sent. Disconnect usb cable to power off.`
+- **Next:** Disconnect USB, power on tablet (expected `ORANGE` state warning & factory reset), and verify `ro.boot.flash.locked=0` / `fastboot getvar unlocked -> yes`.
