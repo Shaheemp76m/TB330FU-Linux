@@ -1125,3 +1125,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 4. **Conclusion & Next Milestone (Milestone C — Awaiting Explicit Approval):**
    - Kernel, `vendor_boot_a`, `stage1`, eMMC storage (`mmcblk0p52`), and live display console are **physically verified**.
    - Flashing `build/archarm-rootfs.simg` (`736,671,132` B, `SHA-256: b07cf01bc1ab9db139be68aeaadf2c3a5069e714522e2079c6ec89e8c1b5e7dc`) to `userdata` (`mmcblk0p52`) will overwrite Android user data and enable `stage1` → `e2fsck`/`resize2fs` → `switch_root` → Arch Linux ARM `systemd` PID 1.
+
+### `2026-12-14 22:53 +05:30` — First Working Physical Prototype Snapshot Preserved (`v0.1-first-working-prototype`)
+- Preserved self-contained read-only (`0444`) snapshot in `dist/first-working-prototype/` (`boot-debug.img`, `vendor_boot-tb330fu-linux.img`, `stage1.cpio.lz4`, `modules/tb330fu_{ovl,con,intpol,blklog}.ko`, `boot/{stage1.sh,modules.load.early}`, `proof_screen_20261214_224653.jpg`, `MANIFEST.txt`, `SHA256SUMS`), verified `11/11 OK`.
+- Tagged local repository at `v0.1-first-working-prototype` (not pushed).
+- Original `firmware/` and `build/mtkclient-backups/` (`13/13 OK`) remain completely untouched.
