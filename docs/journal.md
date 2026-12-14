@@ -1110,3 +1110,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
    - `./tests/test-vendor-boot-v4.sh` → `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED`.
    - `./tests/test-qemu-gki-parity.sh` → `QEMU_GKI_PARITY_BOOT: VERIFIED`.
    - `sha256sum -c build/mtkclient-backups/SHA256SUMS` → `13/13 OK`.
+
+### `2026-12-14 22:50 +05:30` — Physical `vendor_boot_a` Display Console Validation (`PASS`) & Milestone C Readiness
+1. **Date & time:** `2026-12-14 22:50 +05:30`
+2. **Flash executed (`vendor_boot_a` ONLY, approved):**
+   - Preflight: `13/13` backups `OK`, `HA285WWZ` (`barley_row_wifi`), `unlocked: yes`, `current-slot: a`, `is-userspace: no`, `partition-size:vendor_boot_a: 4000000`, `battery-voltage: 4133mV`.
+   - `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`67,108,864` B, `c3dcdc653609dbfa471cede8a96a8af8ec1d437ad23b1243fd9b6731a2ea42ed`) → `OKAY` (`2.267s`), `fastboot reboot` → `OKAY` (`0.051s`).
+3. **Physical screen observation (`IMG_20261214_224653.jpg`):**
+   - `tb330fu_ovl` + `tb330fu_con` (`fb_base=0x7bce0000`, `pitch=4864`) rendered Tux + color kernel/`stage1` console at `1200x1920` cleanly (`Linux on TB330FU`, `6.6.118-android15-8-g0393b5aebcd1-4k`, `up 94.896 s`, `783 lines`).
+   - Early modules (`mtk_wdt`, clocks, pinctrl, PMIC, `mtk-mmc`) bound `11230000.mmc` (`A3A561`) in `1.44 s`.
+   - `stage1` reached `stage=04_HARDWARE_DISCOVERY` (`2.508s`), `stage=05_STORAGE_DISCOVERY` (`2.527s`), `stage=06_ROOT_DETECTED` (`2.527s`) on `/dev/mmcblk0p52`.
+   - Because `/dev/mmcblk0p52` (`userdata`) currently holds stock Android encrypted F2FS (`unknown` to BusyBox `blkid`), the strict `TYPE="ext4"` guard refused to alter it and cleanly held PID 1 at `RECOVERY MODE: err=ERR_UNSUPPORTED_FS`.
+   - Note: `tb330fu_blklog` reported `179:6` (`mmcblk0p6`, `20971520` B) starts with `00 00 00 00` instead of `ad de e0 ae` (`expdb` magic), explaining why earlier `blklog` snapshots remained empty while live display console works immediately.
+4. **Conclusion & Next Milestone (Milestone C — Awaiting Explicit Approval):**
+   - Kernel, `vendor_boot_a`, `stage1`, eMMC storage (`mmcblk0p52`), and live display console are **physically verified**.
+   - Flashing `build/archarm-rootfs.simg` (`736,671,132` B, `SHA-256: b07cf01bc1ab9db139be68aeaadf2c3a5069e714522e2079c6ec89e8c1b5e7dc`) to `userdata` (`mmcblk0p52`) will overwrite Android user data and enable `stage1` → `e2fsck`/`resize2fs` → `switch_root` → Arch Linux ARM `systemd` PID 1.
