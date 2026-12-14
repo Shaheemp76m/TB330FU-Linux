@@ -858,3 +858,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Recommended shortest valid route: request a device-specific `sn.img` from `https://www.zui.com/iunlock`, then use `fastboot flash unlock sn.img` + `fastboot oem unlock-go` (or `fastboot flashing unlock`) after backing up `userdata` and ideally verifying Windows Lenovo Software Fix recovery.
   - `mtkclient` BROM `seccfg` patching is **not recommended / blocked** (ZUI 17 A15 BROM/DA fragility, Level 1 recovery readiness, and `AI_RULES.md` §3.3).
 - **Files created/updated:** `docs/stage-18-unlock-method-analysis.md`, `docs/journal.md`.
+
+### `2026-12-14 14:17 +05:30` — Stage 19 `mtkclient` Setup & BROM Preflight (`HOST READY / AWAITING PHYSICAL BROM`)
+- **Objective:** Set up `mtkclient` in an isolated Python venv on Arch Linux, verify USB/udev prerequisites, and prepare read-only BROM detection and partition backups.
+- **Completed:**
+  - Researched `Grohle/de-roo-m11` (`TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` BROM combo: power off, hold **Vol+ + Vol−**, plug USB for `0e8d:0003`; `;` with no spaces in `mtk.py multi`) and `bkerler/mtkclient` `--skipwdt` risks.
+  - Cloned `bkerler/mtkclient` (`V2.1.4`) to `tools/mtkclient/` and installed CLI dependencies in `tools/mtkclient-venv/` (`Python 3.14.10`, both gitignored).
+  - Created and ran [mtkclient-preflight.sh](file:///home/ross/projects/TB330FU-Linux/scripts/mtkclient-preflight.sh): `mtk.py` CLI OK, `ModemManager` inactive, `udev` `0e8d` rule missing (`/etc/udev/rules.d/52-mtk.rules` needs `sudo`), tablet currently in normal Android (`17ef:7e7d`).
+- **Next:** Install `52-mtk.rules` with `sudo`, physically enter BROM (`0e8d:0003`), run `printgpt` and read-only backups to `build/mtkclient-backups/` with `sha256sum`.
+- **Files created/updated:** `.gitignore`, `scripts/mtkclient-preflight.sh`, `docs/stage-19-mtkclient-brom.md`, `docs/journal.md`.

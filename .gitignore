@@ -16,6 +16,8 @@ out/
 # External toolchains & upstream checkouts
 toolchains/
 upstream/
+tools/mtkclient/
+tools/mtkclient-venv/
 *.AppImage
 
 # Stock firmware & proprietary vendor blobs (never commit)
