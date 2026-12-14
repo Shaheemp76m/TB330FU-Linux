@@ -21,5 +21,6 @@
 
 - **USB Enumeration:** `0e8d:201c MediaTek Inc. Android` (`fastboot` mode via `adb reboot bootloader`, cleanly rebooted back to Android via `fastboot reboot`).
 - **`version-bootloader`:** `barley_row_wifi-d87cdc5-20260319103158-`
-- **`fastboot flashing get_unlock_ability`:** `unlock_ability = 0` (`OKAY`, consistent with `sys.oem_unlock_allowed=0` while OEM unlocking is OFF).
+- **`fastboot flashing get_unlock_ability` (OEM unlocking OFF):** `unlock_ability = 0` (`OKAY`, consistent with `sys.oem_unlock_allowed=0`).
+- **`fastboot flashing get_unlock_ability` (OEM unlocking ON, `sys.oem_unlock_allowed=1`):** **`unlock_ability = 16777216`** (`0x01000000`, `OKAY`), `unlocked: no` (bootloader remains locked; rebooted cleanly back to Android via `fastboot reboot`). Note: actual `fastboot flashing unlock` execution remains `NOT TESTED` (and `BLOCKED` without explicit approval & Level 4 recovery verification).
 - **Exact Partition Sizes (`getvar all`):** `boot_a/b` = `0x2000000` (`32 MiB`), `vendor_boot_a/b` = `0x4000000` (`64 MiB`), `userdata` = `0xb54cf8000` (~`45.32 GiB`), `max-download-size` = `0x8000000` (`128 MiB`), `current-slot: a`, `slot-successful:a: yes`, `slot-successful:b: no`.

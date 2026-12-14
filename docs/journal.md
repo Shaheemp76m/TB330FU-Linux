@@ -799,3 +799,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Exact partition sizes: `lk_a/b` `0x200000` (`2 MiB`), `boot_a/b` `0x2000000` (`32 MiB`), `vendor_boot_a/b` `0x4000000` (`64 MiB`), `init_boot_a/b` `0x800000` (`8 MiB`), `dtbo_a/b` `0x800000` (`8 MiB`), `tee_a/b` `0x600000`, `gz_b` `0x1000000`, `scp_b` `0x600000`, `spmfw_b` `0x100000`, `sspm_b` `0x100000`, `md1img_b` `0x8000000`, `nvram` `0x4000000`, `proinfo` `0x300000`, `sec1` `0x200000`, `logo` `0x800000`, `lenovoraw` `0x1000000`, `lenovocust` `0x13100000`, `super` `0x2c0000000` (`11 GiB`), `userdata` `0xb54cf8000` (~`45.32 GiB`, `f2fs`), `otp` `0x2b00000`, `flashinfo` `0x1000000`, `sgpt` `0x8000`.
   - Cleanly returned to Android via `fastboot reboot` (`OKAY`, `0.052s`).
 - **Files changed:** Updated `firmware-analysis/reports/fastboot-unlock-eligibility-analysis.md`, `docs/journal.md`.
+
+### `2026-12-14 12:51 +05:30` — Read-Only `fastboot` Unlock Eligibility Re-Check with OEM Unlocking Enabled (`VERIFIED`)
+- **Objective:** Verify `sys.oem_unlock_allowed` and re-run read-only `fastboot flashing get_unlock_ability` after the user enabled OEM unlocking in Developer Options.
+- **Observed results (no unlock or flash executed):**
+  - ADB: `sys.oem_unlock_allowed = 1`, `ro.boot.flash.locked = 1`.
+  - Fastboot: `fastboot flashing get_unlock_ability` → **`unlock_ability = 16777216`** (`0x01000000`, `OKAY`, `0.006s`), `unlocked: no`.
+  - Cleanly returned to Android via `fastboot reboot` (`OKAY`, `0.051s`).
+- **Files changed:** Updated `firmware-analysis/reports/fastboot-unlock-eligibility-analysis.md`, `docs/journal.md`.
+- **Note:** Actual `fastboot flashing unlock` execution remains `NOT TESTED` and `BLOCKED` pending Level 4 stock recovery verification & explicit approval.
