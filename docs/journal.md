@@ -917,3 +917,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   4. `fastboot flash userdata build/archarm-rootfs.simg` → `6/6` sparse chunks `OKAY` (`56.916s`)
   5. `fastboot reboot` → `OKAY` (`0.051s`)
 - **First-boot host USB check (20s post-reboot):** No USB gadget device enumerated on `lsusb` yet; checking physical screen state.
+
+### `2026-12-14 16:05 +05:30` — Option 1 `vendor_boot_a` Reflash (`FLASHED / CHECKING BOOT`)
+- **Fix applied:** Updated `boot/stage1.sh` (`load_early_modules()`) to load `/lib/modules/modules.load` in dependency order without aborting on non-essential module failures; added QEMU `resize2fs` regression test (`16384 -> 65536` blocks) to `tests/test-initramfs.sh`.
+- **Pre-flash checks (`ALL_PASS`):** `product: barley_row_wifi`, `unlocked: yes`, `is-userspace: no`, `current-slot: a`, `partition-size:vendor_boot_a: 4000000`, `vendor_boot-tb330fu-linux.img` SHA-256 `0e46236b08e1ca707e948364d96bcdb0672011757b2ace95353c3be5a45cf28c`.
+- **Flash executed (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.209s`), `fastboot reboot` → `OKAY`.
+- **Post-reboot host check (25s):** No USB device enumerated on `lsusb` yet; awaiting physical screen observation.

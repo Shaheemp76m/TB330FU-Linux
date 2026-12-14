@@ -109,15 +109,29 @@ module_loaded() {
 }
 
 load_early_modules() {
-	[ -r "$MODULES_LIST" ] || return 0
+	[ -r "$MODULES_LIST" ] || { kmsg "no modules list at $MODULES_LIST"; return 0; }
 	kmsg "loading early modules from $MODULES_LIST"
+	loaded_mods=0
+	failed_mods=0
 	while IFS= read -r module || [ -n "$module" ]; do
 		case "$module" in
 			''|'#'*) continue ;;
 		esac
-		[ -f "$MODULE_DIR/$module" ] || { kmsg "missing module: $module"; return 1; }
-		bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module" || return 1
+		module="${module#/lib/modules/}"
+		if [ ! -f "$MODULE_DIR/$module" ]; then
+			kmsg "WARNING: missing early module: $module"
+			failed_mods=$((failed_mods + 1))
+			continue
+		fi
+		if bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
+			loaded_mods=$((loaded_mods + 1))
+		else
+			kmsg "WARNING: insmod failed for $module (continuing)"
+			failed_mods=$((failed_mods + 1))
+		fi
 	done < "$MODULES_LIST"
+	kmsg "early modules done: loaded=$loaded_mods failed=$failed_mods"
+	return 0
 }
 
 populate_block_nodes() {
