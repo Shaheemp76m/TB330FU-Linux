@@ -559,6 +559,54 @@ attempt_boot() {
 	if [ -d /newroot/run ] || bb mkdir -p /newroot/run 2>/dev/null; then
 		bb mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run 2>/dev/null || true
 		bb cp "$BOOT_LOG" /newroot/run/tb330fu-boot.log 2>/dev/null || true
+		# Stage verified late Type-C / OTG role-switch modules into /run so musb-hdrc
+		# transitions from usb_on:0 to device gadget mode after systemd + usb-ncm start.
+		if [ -f "$MODULE_DIR/extcon-mtk-usb.ko" ] && [ -d /newroot/etc/systemd/system ]; then
+			bb mkdir -p /newroot/run/tb330fu-otg/mods /newroot/run/systemd/system/multi-user.target.wants 2>/dev/null || true
+			for _om in tb330fu_intpol.ko pd_dbg_info.ko tcpc_class.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko adapter_class.ko charger_class.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
+				[ -f "$MODULE_DIR/$_om" ] && bb cp "$MODULE_DIR/$_om" /newroot/run/tb330fu-otg/mods/ 2>/dev/null || true
+			done
+			bb cat > /newroot/run/tb330fu-otg/otg.sh <<'TB330FU_OTG_SH'
+#!/bin/sh
+K() { printf '<6>TB330FU OTG: %s\n' "$*" > /dev/kmsg 2>/dev/null || true; }
+D=/run/tb330fu-otg/mods
+if [ -f "$D/tb330fu_intpol.ko" ]; then
+	insmod "$D/tb330fu_intpol.ko" apply=1 dump=1 2>/dev/kmsg && K "loaded tb330fu_intpol.ko" || K "WARN: tb330fu_intpol failed"
+fi
+# No sleep between modules: extcon-mtk-usb must register before tcpci_late_sync fires TCPC attach IRQ.
+for m in pd_dbg_info.ko tcpc_class.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko adapter_class.ko charger_class.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
+	[ -f "$D/$m" ] || continue
+	insmod "$D/$m" 2>/dev/kmsg && K "loaded $m" || K "WARN: $m failed"
+done
+for r in /sys/class/usb_role/*; do
+	[ -w "$r/role" ] || continue
+	cur="$(cat "$r/role" 2>/dev/null || true)"
+	K "usb_role $(basename "$r")=$cur"
+	if [ "$cur" = "none" ]; then
+		echo device > "$r/role" 2>/dev/null || true
+	fi
+done
+ip link set usb0 up 2>/dev/null || true
+ip addr add 192.168.7.2/24 dev usb0 2>/dev/null || true
+K "usb0 addr=$(ip -4 addr show usb0 2>/dev/null | tr '\n' ' ')"
+TB330FU_OTG_SH
+			bb chmod 0755 /newroot/run/tb330fu-otg/otg.sh
+			bb cat > /newroot/run/systemd/system/tb330fu-otg.service <<'TB330FU_OTG_UNIT'
+[Unit]
+Description=TB330FU Type-C / OTG USB role-switch bring-up
+After=tb330fu-usb-ncm.service systemd-networkd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /run/tb330fu-otg/otg.sh
+
+[Install]
+WantedBy=multi-user.target
+TB330FU_OTG_UNIT
+			bb ln -sf ../tb330fu-otg.service /newroot/run/systemd/system/multi-user.target.wants/tb330fu-otg.service
+			kmsg "TB330FU STAGE1: staged /run/systemd/system/tb330fu-otg.service"
+		fi
 	fi
 	# Prevent systemd-modules-load / systemd-udevd from auto-probing all 326 unported
 	# Android vendor modules (mediatek-drm, gz_main, vcodec, mali, etc.) until Milestone D.
