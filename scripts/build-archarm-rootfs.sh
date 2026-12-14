@@ -208,15 +208,16 @@ fi
 EOF
   chmod 0644 "$ROOTFS_DIR/etc/profile.d/tb330fu.sh"
 
-  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en* and static USB-C NCM usb0)
+  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en* and static USB-C NCM usb*)
   install -d "$ROOTFS_DIR/etc/systemd/network"
   cat > "$ROOTFS_DIR/etc/systemd/network/10-usb-ncm.network" <<'\''EOF'\''
 [Match]
-Name=usb0
+Name=usb*
 
 [Network]
 Address=192.168.7.2/24
 ConfigureWithoutCarrier=yes
+IgnoreCarrierLoss=yes
 EOF
   cat > "$ROOTFS_DIR/etc/systemd/network/20-wired.network" <<'\''EOF'\''
 [Match]
@@ -241,10 +242,21 @@ mali_kbase_mt6768_r49
 musb_boost
 EOF
 
-  # Configure sshd cleanly (non-root login allowed; root login disabled)
+  # Configure sshd cleanly (non-root login allowed; key auth preferred; bound to USB-NCM)
   if [ -f "$ROOTFS_DIR/etc/ssh/sshd_config" ]; then
     sed -i "s|^#\?PermitRootLogin.*|PermitRootLogin no|" "$ROOTFS_DIR/etc/ssh/sshd_config"
     sed -i "s|^#\?PasswordAuthentication.*|PasswordAuthentication yes|" "$ROOTFS_DIR/etc/ssh/sshd_config"
+    install -d "$ROOTFS_DIR/etc/ssh/sshd_config.d"
+    cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/10-tb330fu.conf" <<'\''EOF'\''
+ListenAddress 192.168.7.2
+PermitRootLogin no
+PubkeyAuthentication yes
+EOF
+  fi
+  SSH_PUBKEY="${TB330FU_SSH_PUBKEY:-/home/ross/.ssh/id_ed25519_tb330fu.pub}"
+  if [ -r "$SSH_PUBKEY" ]; then
+    install -d -m 0700 -o 1000 -g 1000 "$ROOTFS_DIR/home/tb330fu/.ssh"
+    install -m 0600 -o 1000 -g 1000 "$SSH_PUBKEY" "$ROOTFS_DIR/home/tb330fu/.ssh/authorized_keys"
   fi
 
   # Persistent journald directory & 128 MiB cap (Stage 11J)

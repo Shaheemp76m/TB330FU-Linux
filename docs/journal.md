@@ -1135,3 +1135,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Verified Arch Linux ARM `systemd` PID 1 running cleanly on `mmcblk0p52` (`image-1797272813881.jpg`, uptime `172.432 s`, `systemd-journald`/`systemd-userdbd`/`systemd-logind`/`tb330fu-zram`/`tb330fu-usb-ncm` active; `musb-hdrc` awaiting Type-C `usb_on:1`).
 - Flashed `vendor_boot_a` (`a81fddcbd72d1eb82cf5dfcef48149815f487a6ace5eedb35c054bd8be75ecca`) with staged `tb330fu-otg.service`.
 - Saved read-only (`0444`) snapshot in `dist/v0.2-arch-systemd-otg/` and tagged `9e23095` as `v0.2-arch-systemd-otg` (local only).
+
+### `2026-12-15 00:36 +05:30` — Stage 23 USB-NCM IPv4 Connectivity & SSH Reachability (`PING & TCP:22 VERIFIED`)
+1. **Live host & tablet observation:**
+   - Tablet enumerated on Arch host as `Bus 001 Device 114: ID 1d6b:0104` (`TB330FU USB NCM`, `cdc_ncm` → `enp0s20u2`, `UP`).
+   - Root cause of missing IPv4 on host: tablet `usb0` uses static `192.168.7.2/24` (`systemd-networkd`, no DHCP server), while host `NetworkManager` had no static profile on `enp0s20u2`.
+   - Added host `NetworkManager` profile `tb330fu-usb` (`192.168.7.1/24`, `ipv4.never-default yes`, `wlan0` default route preserved) → `ping -c 3 192.168.7.2` succeeded (`3/3`, `0% loss`, `2.18–3.98 ms`), `tcp 192.168.7.2:22` `OPEN`, `sshd` responded (`Permission denied (publickey,password)` because `~/.ssh/id_ed25519_tb330fu.pub` is not yet installed in `/home/tb330fu/.ssh/authorized_keys` on the running `userdata`).
+2. **Repository improvements (host-side only, no tablet flash):**
+   - Updated `rootfs/overlay/usr/libexec/tb330fu-usb-ncm` (deterministic `dev_addr`/`host_addr` MACs, idempotent re-bind), `rootfs/overlay/etc/systemd/network/10-usb-ncm.network` (`Name=usb*`, `IgnoreCarrierLoss=yes`), `rootfs/overlay/etc/ssh/sshd_config.d/10-tb330fu.conf` (`ListenAddress 192.168.7.2`), `rootfs/overlay/etc/systemd/system/sshd.service.d/10-usb-ncm.conf`, `scripts/build-archarm-rootfs.sh`.
+   - Added `scripts/setup-host-usb-ncm.sh`, read-only `scripts/diag-usb-ncm.sh`, and `tests/test-usb-ncm.sh`.
+   - Verified `./tests/test-usb-ncm.sh` → `TEST_USB_NCM_SUITE: VERIFIED`.
