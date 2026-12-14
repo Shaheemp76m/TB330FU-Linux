@@ -1061,3 +1061,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 5. **Results & observed output:**
    - `lsusb` / `ip -br link`: No USB-NCM gadget (`0x1d6b:0x0104` / `usb0`) enumerated on host.
 6. **Current project state:** `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched. Awaiting user observation of tablet screen state.
+
+### `2026-12-14 19:16 +05:30` — Stock Android Recovery (`vendor_boot_a` Restored)
+1. **Date & time:** `2026-12-14 19:16 +05:30`
+2. **Phase & stage:** Stage 23 — Stock Android Recovery
+3. **Objective:** Restore stock `vendor_boot_a` from `build/mtkclient-backups/vendor_boot_a.bin` (`SHA-256: c6020f151fd34727e67440fbbd10f720a93ecebca93780ce20ed164a082137e8`).
+4. **Exact actions performed:**
+   - `fastboot flash vendor_boot_a build/mtkclient-backups/vendor_boot_a.bin` (`OKAY`, `2.263s`)
+   - `fastboot reboot` (`OKAY`, `0.054s`)
+5. **Current project state:** Stock `vendor_boot_a` restored; `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched.
