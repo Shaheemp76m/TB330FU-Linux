@@ -1145,3 +1145,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
    - Updated `rootfs/overlay/usr/libexec/tb330fu-usb-ncm` (deterministic `dev_addr`/`host_addr` MACs, idempotent re-bind), `rootfs/overlay/etc/systemd/network/10-usb-ncm.network` (`Name=usb*`, `IgnoreCarrierLoss=yes`), `rootfs/overlay/etc/ssh/sshd_config.d/10-tb330fu.conf` (`ListenAddress 192.168.7.2`), `rootfs/overlay/etc/systemd/system/sshd.service.d/10-usb-ncm.conf`, `scripts/build-archarm-rootfs.sh`.
    - Added `scripts/setup-host-usb-ncm.sh`, read-only `scripts/diag-usb-ncm.sh`, and `tests/test-usb-ncm.sh`.
    - Verified `./tests/test-usb-ncm.sh` → `TEST_USB_NCM_SUITE: VERIFIED`.
+
+### `2026-12-15 00:46 +05:30` — Milestone C Verified (`v0.3-arch-ssh-usb-ncm` Snapshot)
+- **Physical tablet SSH & bidirectional ping verified:** `tb330fu@tb330fu` (`usb0` `192.168.7.2/24`), `systemd-networkd`, `tb330fu-usb-ncm`, `tb330fu-otg`, and `sshd` all `active` (`28min` uptime); `ping -c 3 192.168.7.1` from tablet succeeded (`3/3`, `0%` loss, `1.91–2.77 ms` RTT); `Accepted publickey for tb330fu` confirmed.
+- **Snapshot preserved:** Read-only (`0444`) archive in `dist/v0.3-arch-ssh-usb-ncm/` and local Git tag `v0.3-arch-ssh-usb-ncm` on `b5b3952` (not pushed).
+- **Original backups:** `build/mtkclient-backups/SHA256SUMS` (`13/13 OK`) untouched.
