@@ -2,11 +2,11 @@
 Description=TB330FU native DRM/KMS PTY login terminal
 After=tb330fu-display.service systemd-user-sessions.service
 Requires=tb330fu-display.service
-ConditionPathExists=/dev/dri/card0
 ConditionPathExists=!/var/lib/tb330fu/no-display
 
 [Service]
 Type=simple
+ExecStartPre=/bin/sh -c 'i=0; while [ ! -e /dev/dri/card0 ] && [ "$i" -lt 10 ]; do i=$((i+1)); sleep 0.5; done; [ -e /dev/dri/card0 ]'
 ExecStart=/usr/local/bin/tb330fu-tty
 Restart=always
 RestartSec=2
