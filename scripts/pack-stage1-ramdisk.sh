@@ -21,11 +21,31 @@ make -C "$ROOT_DIR/boot" all
 [ -x "$STAGE1_SH" ] || { echo "ERROR: missing $STAGE1_SH" >&2; exit 1; }
 
 rm -rf "$STAGE_DIR"
-mkdir -p "$STAGE_DIR"/{bin,sbin,etc,proc,sys,dev,newroot,lib/modules}
+mkdir -p "$STAGE_DIR"/{bin,sbin,etc,proc,sys,dev,newroot,lib/modules,usr}
+ln -sfn ../lib "$STAGE_DIR/usr/lib"
 
 install -m 0755 "$INIT_BIN" "$STAGE_DIR/init"
 install -m 0755 "$BUSYBOX_BIN" "$STAGE_DIR/bin/busybox"
 install -m 0755 "$STAGE1_SH" "$STAGE_DIR/etc/stage1.sh"
+
+# Include aarch64 e2fsck + resize2fs for pre-mount ext4 expansion on first boot
+ARCH_ROOTFS="$ROOT_DIR/build/archarm-rootfs"
+if [ -x "$ARCH_ROOTFS/usr/bin/resize2fs" ] && [ -x "$ARCH_ROOTFS/usr/bin/e2fsck" ]; then
+  install -m 0755 "$ARCH_ROOTFS/usr/bin/resize2fs" "$STAGE_DIR/sbin/resize2fs"
+  install -m 0755 "$ARCH_ROOTFS/usr/bin/e2fsck" "$STAGE_DIR/sbin/e2fsck"
+  for lib in libe2p.so.2 libext2fs.so.2 libcom_err.so.2 libblkid.so.1 libuuid.so.1 libc.so.6 ld-linux-aarch64.so.1; do
+    if [ -e "$ARCH_ROOTFS/usr/lib/$lib" ]; then
+      install -m 0755 "$ARCH_ROOTFS/usr/lib/$lib" "$STAGE_DIR/lib/$lib"
+    elif [ -e "$ARCH_ROOTFS/lib/$lib" ]; then
+      install -m 0755 "$ARCH_ROOTFS/lib/$lib" "$STAGE_DIR/lib/$lib"
+    else
+      echo "ERROR: missing required shared library $lib for stage1 e2fsprogs" >&2
+      exit 1
+    fi
+  done
+else
+  echo "WARNING: aarch64 e2fsck/resize2fs not found in $ARCH_ROOTFS; pre-mount resize disabled" >&2
+fi
 
 # Reproducible newc CPIO creation (fixed mtime, root/root ownership).
 (

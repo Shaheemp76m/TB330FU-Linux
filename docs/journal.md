@@ -902,3 +902,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-14 15:13 +05:30` — Stage 21 Native Deployment Plan & Artifact Audit (`READY FOR APPROVAL`)
 - **Audited:** `boot.img` (`15M`, `416c59b0...`), `vendor_boot-tb330fu-linux.img` (`26M`, `8e039dbc...`), `stage1.cpio.lz4` (`1.7M`, `7047420b...`), and `archarm-rootfs.ext4` (`2.5G`) against physical `_a` slot GPT sizes (`boot_a` 32M, `vendor_boot_a` 64M, `vbmeta_a` 8M, `userdata` 45.32G).
 - **Documented:** Exact `fastboot` deployment sequence (`vbmeta_a --disable-verity --disable-verification`, `boot_a`, `vendor_boot_a`, `userdata`), USB-C NCM/SSH/`tb330fu-hwtest` first-boot diagnostics, and Fastboot/BROM rollback in `docs/stage-21-deployment-plan.md`. No flashing executed.
+
+### `2026-12-14 15:32 +05:30` — Stage 21 Pre-Flash Blockers Resolved (`VERIFIED ON HOST & QEMU`)
+- **Sparse transfer (`img2simg`):** Converted `build/archarm-rootfs.ext4` (`2.5 GiB`) → `build/archarm-rootfs.simg` (`703 MiB`, `b07cf01b...`); validated `0xed26ff3a` sparse header, `98` chunks, max chunk payload `64.00 MiB <= 128 MiB` (`max-download-size`), and byte-for-byte `simg2img` round-trip (`df38c0e8...`).
+- **Pre-mount `resize2fs` in `stage1`:** Added aarch64 `e2fsck`, `resize2fs`, shared libraries, and `/usr/lib -> ../lib` symlink to `scripts/pack-stage1-ramdisk.sh` and `boot/stage1.sh`; repacked `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`28,549,120` B, `baaaa143...`).
+- **Verification:** `tests/test-initramfs.sh` (`4/4` including `16384 -> 65536` block QEMU auto-expansion), `tests/test-vendor-boot-v4.sh`, and `scripts/verify-release-artifacts.sh` all passed. Physical flashing remains unexecuted.

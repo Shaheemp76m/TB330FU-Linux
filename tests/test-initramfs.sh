@@ -55,4 +55,19 @@ run_q "$TEST_DIR/t_bad_uuid.log" "console=ttyAMA0 root=UUID=00000000-0000-0000-0
 grep -qF "BOOT FAILED [ERR_ROOT_NOT_FOUND]" "$TEST_DIR/t_bad_uuid.log"
 echo "  [PASS] Wrong root UUID classified as ERR_ROOT_NOT_FOUND"
 
+echo "=== Test 4: Pre-mount ext4 auto-expansion (16M -> 64M) ==="
+cp "$TEST_DIR/uuid.ext4" "$TEST_DIR/expand.ext4"
+truncate -s 64M "$TEST_DIR/expand.ext4"
+BEFORE_BLKS="$(dumpe2fs -h "$TEST_DIR/expand.ext4" 2>/dev/null | awk -F: '/Block count:/ {gsub(/ /,"",$2); print $2}')"
+timeout 30 qemu-system-aarch64 \
+  -M virt -cpu cortex-a55 -m 512M -nographic -no-reboot \
+  -kernel "$KIMG" -initrd "$INITRD" \
+  -drive "file=$TEST_DIR/expand.ext4,if=none,format=raw,id=hd0" \
+  -device virtio-blk-device,drive=hd0 \
+  -append "console=ttyAMA0 root=UUID=$TEST_UUID" < /dev/null > "$TEST_DIR/t_expand.log" 2>&1 || true
+AFTER_BLKS="$(dumpe2fs -h "$TEST_DIR/expand.ext4" 2>/dev/null | awk -F: '/Block count:/ {gsub(/ /,"",$2); print $2}')"
+grep -qF "INITRAMFS_SUITE_BOOT_OK" "$TEST_DIR/t_expand.log"
+[ "$BEFORE_BLKS" = "16384" ] && [ "$AFTER_BLKS" = "65536" ]
+echo "  [PASS] ext4 expanded pre-mount ($BEFORE_BLKS -> $AFTER_BLKS blocks)"
+
 echo "TEST_INITRAMFS_SUITE: VERIFIED"

@@ -12,9 +12,10 @@
 | Artifact | Path | Size | SHA-256 |
 |---|---|---|---|
 | Kernel + v4 boot image | `build/tb330fu-boot/boot.img` | 15 MiB | `416c59b0d32f0a2d546fd2c1ddfd84bfe053e1f4677735d5edc3ec75b014ceb4` |
-| Vendor boot v4 (DTB + `stage1.cpio.lz4`) | `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` | 26 MiB | `8e039dbc0c8ded844da8437409a2de54bf43d18752af7e0315ce1a83adda13b7` |
-| Stage-1 initramfs | `build/boot/stage1.cpio.lz4` | 1.7 MiB | `7047420bb76e1047adb011e715f91b8c6e8424d7a5520e9b385510434e4be971` |
-| Arch Linux ARM rootfs | `build/archarm-rootfs.ext4` | 2.5 GiB | `df38c0e8...` (verified against Stage 16 manifest) |
+| Vendor boot v4 (DTB + `stage1.cpio.lz4`) | `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` | 27.2 MiB (`28,549,120` B) | `baaaa14371166d9a5709f9c3b85b319d62cf7422c0e893d5d1ddd44ab3ab6829` |
+| Stage-1 initramfs (with `e2fsck` + `resize2fs`) | `build/boot/stage1.cpio.lz4` | 3.4 MiB (`3,564,626` B) | `1856a723f7052058f648b327d51defeefed4ca604c7030c971a5bf5d6da5b1ab` |
+| Arch Linux ARM rootfs (raw ext4) | `build/archarm-rootfs.ext4` | 2.5 GiB | `df38c0e8fdcf73dd13d0bd9646ae6f733ec778892818026c48166dfd96d8ee26` |
+| Arch Linux ARM rootfs (Android sparse) | `build/archarm-rootfs.simg` | 703 MiB | `b07cf01bc1ab9db139be68aeaadf2c3a5069e714522e2079c6ec89e8c1b5e7dc` |
 
 ---
 
@@ -25,9 +26,9 @@ From Stage 19 `mtkclient printgpt` (`Total disk size: 0x0000000e67800000`):
 | Partition | GPT Length | Artifact Size | Fit / Notes |
 |---|---|---|---|
 | `boot_a` | `0x02000000` (**32 MiB**) | 15 MiB | **FITS** (17 MiB headroom); Android boot v4 |
-| `vendor_boot_a` | `0x04000000` (**64 MiB**) | 26 MiB | **FITS** (38 MiB headroom); vendor_boot v4 (`stage1.cpio.lz4` + patched DTB) |
+| `vendor_boot_a` | `0x04000000` (**64 MiB**) | 27.2 MiB | **FITS** (36.8 MiB headroom); vendor_boot v4 (`stage1.cpio.lz4` with `e2fsck`/`resize2fs` + patched DTB) |
 | `vbmeta_a` | `0x00800000` (**8 MiB**) | 8 MiB | Flash stock `vbmeta_a.bin` with `--disable-verity --disable-verification` |
-| `userdata` | `0x0b54cf8000` (**45.32 GiB**) | 2.5 GiB | **FITS**; ext4 UUID `7b330f01-...` preserved for `stage1.sh` discovery |
+| `userdata` | `0x0b54cf8000` (**45.32 GiB**) | 703 MiB sparse (2.5 GiB raw) | **FITS**; `archarm-rootfs.simg` (`98` chunks, max `64.00 MiB <= 128 MiB` `max-download-size`); overwrites stock F2FS superblock with ext4 (`UUID=7b330f01-...`) and auto-expands via `resize2fs` pre-mount on first boot |
 
 - **Slot `_b` untouched:** `boot_b`, `vendor_boot_b`, `vbmeta_b`, and `lk_b` remain 100% stock as an untouched fallback slot.
 
@@ -53,10 +54,11 @@ From Stage 19 `mtkclient printgpt` (`Total disk size: 0x0000000e67800000`):
    fastboot flash boot_a build/tb330fu-boot/boot.img
    fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img
    ```
-4. **Flash native Arch Linux ARM rootfs to `userdata`:**
+4. **Flash native Arch Linux ARM rootfs (`archarm-rootfs.simg`) to `userdata`:**
    ```bash
-   fastboot flash userdata build/archarm-rootfs.ext4
+   fastboot flash userdata build/archarm-rootfs.simg
    ```
+   *(Fallback if `lk` rejects ext4 on `partition-type:userdata: f2fs`: flash `build/archarm-rootfs.ext4` via `mtkclient w userdata build/archarm-rootfs.ext4` in BROM.)*
 5. **Reboot into TB330FU-Linux:**
    ```bash
    fastboot reboot

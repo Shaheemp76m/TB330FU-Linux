@@ -295,6 +295,18 @@ validate_and_mount_root() {
 			;;
 	esac
 
+	# Pre-mount ext4 check and automatic expansion (e.g., 2.5 GiB image on 45 GiB userdata)
+	if [ -x /sbin/e2fsck ] && [ -x /sbin/resize2fs ]; then
+		kmsg "checking and expanding ext4 on $blk_dev if needed..."
+		e2_out="$(/sbin/e2fsck -f -p "$blk_dev" 2>&1 || true)"
+		[ -n "$e2_out" ] && kmsg "e2fsck: $e2_out"
+		if r2_out="$(/sbin/resize2fs "$blk_dev" 2>&1)"; then
+			kmsg "ext4 resize check complete on $blk_dev: $r2_out"
+		else
+			kmsg "WARNING: resize2fs failed on $blk_dev: $r2_out"
+		fi
+	fi
+
 	if ! bb mount -t ext4 -o rw,noatime "$blk_dev" /newroot 2>"$DEV_ROOT/kmsg"; then
 		if [ -n "$fs_info" ]; then
 			ERR_CODE="ERR_MOUNT_FAILED"
