@@ -778,3 +778,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Live ADB read-only check on `/sys/class/udc/musb-hdrc/state` (`not attached`, `current_speed=UNKNOWN`); `/sys/class/leds/lcd-backlight/*` and `/sys/class/typec/` returned `Permission denied`.
 - **Files created/modified:** `scripts/audit-driver-integration.py`, `rootfs/overlay/usr/local/bin/tb330fu-hwtest`, `scripts/build-archarm-rootfs.sh`, `docs/{physical-device-test-plan.md,kernel-driver-integration.md,usb-c-physical-validation.md,native-boot-feasibility.md,stock-restoration-readiness.md,journal.md}`, `README.md`, `ROADMAP.md`.
 - **Physical status:** `NOT TESTED ON PHYSICAL LINUX`; flashing remains `NO-GO` until Level 4 Windows Software Fix & official unlock eligibility are verified.
+
+### `2026-12-14 12:32 +05:30` — Physical USB-C Cable Enumeration & `musb-hdrc` UDC Check (`VERIFIED FROM LIVE ANDROID ADB`)
+- **Objective:** Verify physical USB-C cable enumeration, UDC state, speed, and Type-C port roles over USB ADB (wireless debugging off, strictly read-only).
+- **Observed results (serial redacted):**
+  - Host `lsusb`: `ID 17ef:7e7d Lenovo TB330FU` (`adb devices -l`: `usb:1-2`, `model:TB330FU`).
+  - `/sys/class/udc/musb-hdrc/state`: `configured`, `current_speed`: `high-speed`, `maximum_speed`: `high-speed` (USB 2.0 `480 Mbps`).
+  - `dumpsys usb`: `supported_modes=dual`, `current_mode=ufp`, `power_role=sink`, `data_role=device`.
+- **Files changed:** Updated `docs/usb-c-physical-validation.md`, `docs/journal.md`.
+- **Remaining physical gate:** `tb330fu-usb-ncm` ConfigFS binding under native Linux (`NOT TESTED ON PHYSICAL LINUX`), plus Windows **Lenovo Software Fix** & official bootloader unlock check (`NO-GO` for flashing).
