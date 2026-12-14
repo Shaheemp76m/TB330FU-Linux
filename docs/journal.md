@@ -1161,3 +1161,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Ported `kernel-modules/fb/` (`fb_base=0x7bce0000UL`) and `kernel-modules/simpledrm/` (`buf1=0x7c5c8000UL`, `buf2=0x7ceb0000UL`), built both against `build/tb330fu-kernel` (`LOADSIM_SUMMARY: modules=2 failures=0`, `btf=True`).
 - Built `src/tb330fu-tty.c` (`aarch64` static KMS/DRM dumb-buffer PTY `/bin/login` terminal, `TB330FU_TTY_HEADLESS_TEST: PASS (120x37 cells)`).
 - Documented diagnosis, validation, and `/tmp/` SSH test plan in [stage-25-native-tty-display.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-25-native-tty-display.md). Awaiting user approval before copying to tablet.
+
+### `2026-12-15 01:20 +05:30` — Stage 25 Physical Display, Backlight & `tb330fu-tty` Verification
+- Loaded `tb330fu_fb.ko` (`e9b66171...`) and `simpledrm.ko` (`c66a9f24...`) into `/dev/shm/stage25/` over SSH: `/dev/dri/card0` (`card0-DSI-1`, `1200x1920@90`) and `/sys/class/backlight/tb330fu_bl/` created cleanly.
+- Fixed two-pass `DRM_IOCTL_MODE_GETCONNECTOR` + `DRM_MODE_UNKNOWNCONNECTION` handling in `src/tb330fu-tty.c` (`688d9ba8...`), started `tb330fu-tty.service`, and confirmed **`tb330fu login:`** rendered on the physical tablet display (`PID 1409` → `PID 1413 /bin/login` on `pts/1`).
+- **Physical backlight verified:** writing `900` / `200` / `494` to `/sys/class/backlight/tb330fu_bl/brightness` visibly changed tablet screen brightness.
+- **USB-NCM & SSH:** remained operational across cable unplug/replug (`enp0s20u2` `192.168.7.1/24` ↔ `192.168.7.2`).
+- **Pending:** Local interactive keyboard login (user's USB keyboard/adapter did not work on phone either) and Stage 25 follow-up touchscreen (`nvt_36523n.ko`) test.

@@ -541,20 +541,43 @@ static int setup_drm(const char *dev_path, uint32_t *out_w, uint32_t *out_h,
 	struct drm_mode_modeinfo chosen_mode;
 	memset(&chosen_mode, 0, sizeof(chosen_mode));
 	for (uint32_t i = 0; i < res.count_connectors && i < 8; i++) {
-		struct drm_mode_modeinfo modes[16];
 		struct drm_mode_get_connector conn;
 		memset(&conn, 0, sizeof(conn));
 		conn.connector_id = conn_ids[i];
+		if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) != 0)
+			continue;
+		if (conn.count_modes == 0)
+			continue;
+		if (conn.connection != 1 && conn.connection != 3)
+			continue;
+
+		struct drm_mode_modeinfo modes[32];
+		uint32_t props[32], encoders[16];
+		uint64_t prop_vals[32];
+		uint32_t nm = conn.count_modes < 32 ? conn.count_modes : 32;
+		uint32_t np = conn.count_props < 32 ? conn.count_props : 32;
+		uint32_t ne = conn.count_encoders < 16 ? conn.count_encoders : 16;
+
 		conn.modes_ptr = (uint64_t)(uintptr_t)modes;
-		conn.count_modes = 16;
-		if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) == 0 &&
-		    conn.connection == 1 && conn.count_modes > 0) {
+		conn.count_modes = nm;
+		conn.props_ptr = (uint64_t)(uintptr_t)props;
+		conn.prop_values_ptr = (uint64_t)(uintptr_t)prop_vals;
+		conn.count_props = np;
+		conn.encoders_ptr = (uint64_t)(uintptr_t)encoders;
+		conn.count_encoders = ne;
+
+		if (ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, &conn) == 0 && conn.count_modes > 0) {
 			chosen_conn = conn_ids[i];
 			chosen_mode = modes[0];
+			fprintf(stderr, "tb330fu-tty: connector=%u status=%u mode=%ux%u@%u\n",
+				chosen_conn, conn.connection, chosen_mode.hdisplay,
+				chosen_mode.vdisplay, chosen_mode.vrefresh);
 			break;
 		}
 	}
 	if (!chosen_conn) {
+		fprintf(stderr, "tb330fu-tty: no usable DRM connector with modes (connectors=%u)\n",
+			res.count_connectors);
 		close(fd);
 		return -1;
 	}
