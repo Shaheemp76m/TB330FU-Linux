@@ -836,3 +836,15 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`26,738,688` B, `8e039dbc...`)
   - `build/archarm-rootfs.ext4` (`2.5G`, `33,135` files, `df38c0e8...`)
   - `build/tb330fu-boot/boot.img` (`416c59b0...`), `Image` (`d0d372f3...`), `vmlinux.symvers` (`2db5f37a...`, `0` broken vendor imports).
+
+### `2026-12-14 13:37 +05:30` — Stage 17 Bootloader Unlock Script & Preflight Validation (`VERIFIED ON HOST`)
+- **Objective:** Create and validate `scripts/unlock-bootloader.sh` and `docs/stage-17-bootloader-unlock.md` without unlocking or modifying the physical tablet.
+- **Files created:** `scripts/unlock-bootloader.sh`, `tests/test-unlock-script.sh`, `docs/stage-17-bootloader-unlock.md`.
+- **Implementation details:**
+  - Verifies `adb` and `fastboot` availability, enforces single-device connection, and verifies `TB330FU` / `barley_row_wifi` identity.
+  - Checks lock state and unlock eligibility (`sys.oem_unlock_allowed=1` in ADB; `unlocked=no` and `get_unlock_ability` in Fastboot).
+  - Documents `get_unlock_ability=16777216` (`0x01000000`, `1 << 24` MSB-shifted boolean) as an OEM-unlock toggle indicator rather than guaranteed Lenovo authorization (noting community reports that `fastboot flashing unlock` may still require a Lenovo-signed `sn.img` token).
+  - Displays the exact command (`fastboot flashing unlock`), warns about mandatory factory reset / `userdata` erasure and Level 1 recovery readiness, requires exact `UNLOCK TB330FU` confirmation, and writes redacted preflight logs to `build/logs/unlock-preflight-*.log`.
+- **Verification:**
+  - `./tests/test-unlock-script.sh`: `6/6` mocked ADB/Fastboot validation tests passed (`TEST_UNLOCK_SCRIPT: VERIFIED`).
+  - `./scripts/unlock-bootloader.sh --preflight-only`: live read-only ADB check against connected `TB330FU` (`barley_row_wifi`, `ro.boot.flash.locked=1`, `sys.oem_unlock_allowed=1`) passed and exited cleanly without modifying the tablet.
