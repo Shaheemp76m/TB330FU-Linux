@@ -108,9 +108,38 @@ module_loaded() {
 	[ -d "$SYSFS_ROOT/module/$modname" ]
 }
 
+load_display_modules() {
+	[ -d "$SYSFS_ROOT/bus/platform/devices/1400b000.disp_ovl0" ] || return 0
+	if [ -f "$MODULE_DIR/tb330fu_ovl.ko" ]; then
+		kmsg "TB330FU DISP: loading tb330fu_ovl.ko (fb_base=0x7bce0000)"
+		bb insmod "$MODULE_DIR/tb330fu_ovl.ko" fb_base=0x7bce0000 seq=2 dump=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_ovl failed"
+	fi
+	if [ -f "$MODULE_DIR/tb330fu_con.ko" ]; then
+		kmsg "TB330FU DISP: loading tb330fu_con.ko (fb_base=0x7bce0000)"
+		bb insmod "$MODULE_DIR/tb330fu_con.ko" fb_base=0x7bce0000 rotate=1 fps=8 quiet=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_con failed"
+	fi
+}
+
+report_mmc_state() {
+	[ -d "$SYSFS_ROOT/bus/platform/devices/$INTERNAL_MMC_CONTROLLER" ] || return 0
+	_rms_drv="$(bb basename "$(bb readlink "$SYSFS_ROOT/bus/platform/devices/$INTERNAL_MMC_CONTROLLER/driver" 2>/dev/null)" 2>/dev/null || true)"
+	_rms_hosts="$(bb ls "$SYSFS_ROOT/class/mmc_host" 2>/dev/null | bb tr '\n' ' ' || true)"
+	_rms_blocks="$(bb ls "$SYSFS_ROOT/class/block" 2>/dev/null | bb tr '\n' ' ' || true)"
+	kmsg "TB330FU MMC: $INTERNAL_MMC_CONTROLLER driver=${_rms_drv:-unbound} hosts=[${_rms_hosts:-none}] block=[${_rms_blocks:-none}]"
+	[ -d "$SYSFS_ROOT/kernel/debug" ] && bb mount -t debugfs debugfs "$SYSFS_ROOT/kernel/debug" 2>/dev/null || true
+	if [ -r "$SYSFS_ROOT/kernel/debug/devices_deferred" ]; then
+		_rms_def_n="$(bb wc -l < "$SYSFS_ROOT/kernel/debug/devices_deferred" 2>/dev/null || echo 0)"
+		kmsg "TB330FU DEFERRED: total=$_rms_def_n"
+		bb head -n 10 "$SYSFS_ROOT/kernel/debug/devices_deferred" 2>/dev/null | bb tr '\t' ' ' |
+		while IFS= read -r _rms_line || [ -n "$_rms_line" ]; do
+			[ -n "$_rms_line" ] && kmsg "TB330FU DEFERRED: $_rms_line"
+		done
+	fi
+}
+
 load_early_modules() {
 	if [ "$(cmdline_param tb330fu.intpol || true)" = "1" ] && [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
-		kmsg "loading tb330fu_intpol.ko (apply=1)"
+		kmsg "TB330FU MOD: loading tb330fu_intpol.ko (apply=1)"
 		bb insmod "$MODULE_DIR/tb330fu_intpol.ko" apply=1 dump=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_intpol failed"
 	fi
 	if [ ! -f "$MODULE_DIR/mtk-mmc.ko" ]; then
@@ -118,7 +147,7 @@ load_early_modules() {
 		return 0
 	fi
 	[ -r "$MODULES_LIST" ] || { kmsg "no modules list at $MODULES_LIST"; return 0; }
-	kmsg "loading early modules from $MODULES_LIST"
+	kmsg "TB330FU MOD: loading early modules from $MODULES_LIST"
 	loaded_mods=0
 	failed_mods=0
 	while IFS= read -r module || [ -n "$module" ]; do
@@ -131,6 +160,7 @@ load_early_modules() {
 			failed_mods=$((failed_mods + 1))
 			continue
 		fi
+		kmsg "TB330FU MOD: loading $module"
 		if module_loaded "$module" || bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
 			loaded_mods=$((loaded_mods + 1))
 		else
@@ -138,7 +168,7 @@ load_early_modules() {
 			failed_mods=$((failed_mods + 1))
 		fi
 	done < "$MODULES_LIST"
-	kmsg "early modules done: loaded=$loaded_mods failed=$failed_mods"
+	kmsg "TB330FU MOD: done loaded=$loaded_mods failed=$failed_mods"
 	return 0
 }
 
@@ -390,9 +420,9 @@ validate_and_mount_root() {
 	fs_info="$(bb blkid "$blk_dev" 2>/dev/null || true)"
 	case "$fs_info" in
 		*TYPE=\"ext4\"*) ;;
-		*TYPE=*)
+		*)
 			ERR_CODE="ERR_UNSUPPORTED_FS"
-			kmsg "unsupported filesystem on $blk_dev: $fs_info"
+			kmsg "unsupported or non-ext4 filesystem on $blk_dev: ${fs_info:-unknown}"
 			return 1
 			;;
 	esac
@@ -514,6 +544,7 @@ attempt_boot() {
 			set_stage "05_STORAGE_DISCOVERY"
 			root_dev="$blk"
 		else
+			report_mmc_state
 			recovery_mode "ERR_NO_STORAGE" "No internal eMMC or SD storage controller/partition found" || return 1
 		fi
 	fi
@@ -547,7 +578,9 @@ main() {
 	set_stage "02_INITRAMFS_STARTED"
 	set_stage "03_EARLY_INIT"
 
+	load_display_modules
 	load_early_modules || recovery_mode "ERR_MODULE_LOAD" "Early kernel module loading failed"
+	report_mmc_state
 	load_blklog
 	setup_early_usb_ncm
 	set_stage "04_HARDWARE_DISCOVERY"

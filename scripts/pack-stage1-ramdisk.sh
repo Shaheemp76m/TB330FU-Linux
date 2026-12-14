@@ -36,8 +36,10 @@ install -m 0755 "$BUSYBOX_BIN" "$STAGE_DIR/bin/busybox"
 install -m 0755 "$STAGE1_SH" "$STAGE_DIR/etc/stage1.sh"
 install -m 0644 "$EARLY_MODS_LIST" "$STAGE_DIR/lib/modules/modules.load.early"
 
-# Include custom 6.6.118 early-boot helpers (INT_POL fix & expdb kmsg logger)
+# Include custom 6.6.118 early-boot helpers (display console, INT_POL fix & expdb kmsg logger)
 for ko in \
+  "$ROOT_DIR/kernel-modules/ovl/tb330fu_ovl.ko" \
+  "$ROOT_DIR/kernel-modules/console/tb330fu_con.ko" \
   "$ROOT_DIR/kernel-modules/intpol/tb330fu_intpol.ko" \
   "$ROOT_DIR/kernel-modules/blklog/tb330fu_blklog.ko"
 do

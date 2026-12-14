@@ -1088,3 +1088,25 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
    - `./tests/test-qemu-gki-parity.sh` (booting `vendor_ramdisk02` extracted from `vendor_boot-tb330fu-linux.img` + `build/archarm-rootfs.ext4` with `rdinit=/tb330fu-init ... lsm=bpf`) → `QEMU_GKI_PARITY_BOOT: VERIFIED` (`/dev` = `tmpfs`, `/dev/null` char device, `systemd` PID 1, `tb330fu` login, `systemd-journald`/`systemd-udevd`/`systemd-logind`/`systemd-networkd`/`sshd`/`tb330fu-devd` all `active`; only `systemd-hwdb-update.service` failed).
    - `sha256sum -c build/mtkclient-backups/SHA256SUMS` → `13/13 OK`.
 6. **Current project state:** Tablet remains on recovered stock Android 15. Reconstructed minimal `boot-debug.img` + `vendor_boot-tb330fu-linux.img` architecture verified on host and ready for separate user review of `docs/stage-23-physical-flash-proposal.md`.
+
+### `2026-12-14 22:42 +05:30` — Physical Milestone B (`steady Lenovo logo`), BROM `expdb` Read & On-Screen Boot Console Port (`HOST VERIFIED / AWAITING FLASH APPROVAL`)
+1. **Date & time:** `2026-12-14 22:42 +05:30`
+2. **Physical Milestone B execution (approved by user):**
+   - Verified `13/13` backups (`SHA256SUMS`), `barley_row_wifi`, `unlocked: yes`, `current-slot: a`, `is-userspace: no`, `battery-voltage: 4102mV`.
+   - Flashed `vbmeta_a` (`--disable-verity --disable-verification`, `OKAY`), `boot_a` (`firmware-analysis/working-copies/boot-debug.img`, `71326ba9f7e0b5d2638558c96fb11f0b627cef8fdffa1b55ec6f1e2223552192`, `OKAY`), and `vendor_boot_a` (`firmware-analysis/generated/vendor_boot-tb330fu-linux.img`, `98474888c6910d5ed8cdffe8c7f473f7029130baef5610b82f156ef2bbfee120`, `OKAY`); `userdata` and slot `_b` untouched.
+   - Observed result: tablet held steadily on the Lenovo logo (> 90 s, no bootloop), confirming `mtk_wdt` + `stage1` held PID 1 cleanly.
+3. **Read-only BROM `expdb` inspection (`build/mtkclient-diag/expdb_stage23_m2.bin`, SHA-256 `09f7774ffc6719ff09132cea5f79af53f8e745c686406f6367d30f951a0aaa47`):**
+   - `expdb` window `0x1120000..0x1200000` (`tb330fu_blklog`) contained `0` non-zero bytes, showing either `mtk-mmc` did not bring up `mmcblk0p6` before `load_blklog()` timed out or a module hung before `load_blklog()`.
+   - Extracted exact `ZUI 17.0.502` (`4 GiB` ROW) LK display parameters from `expdb_stage23_m2.bin`: `fb_base=0x7bce0000` (`mblock` framebuffer size `0x1f20000` / `vram=32636928`), `1200x1920`, `pitch=4864` on `OVL0` layer `0` (`eBGRA8888`, panel `nt36523n_dsi_vdo_tcl_drv`), `OVL0=0x1400b000`, `OVL0_2L=0x1400c000`, `DSI0=0x14014000`, `MMSYS=0x14000000`, `MUTEX0=0x14001000`.
+4. **Host-side live framebuffer console port & `stage1` observability update:**
+   - Ported `kernel-modules/ovl/` (`tb330fu_ovl.c`) and `kernel-modules/console/` (`tb330fu_con.c`, `fonts.h`, `tux80.h`) for `6.6.118-android15-8-g0393b5aebcd1-4k` with `ZUI 17.0.502` verified default `fb_base=0x7bce0000UL`.
+   - Updated `boot/stage1.sh` and `scripts/pack-stage1-ramdisk.sh` to load `tb330fu_ovl.ko` + `tb330fu_con.ko` early (only when `1400b000.disp_ovl0` exists), log per-module load progress and `11230000.mmc` driver/`devices_deferred` state, and strictly require `TYPE="ext4"` before touching any block device (protecting Android F2FS `userdata`).
+   - Updated `docs/stage-23-physical-flash-proposal.md` for a `vendor_boot_a`-only diagnostic flash (`SHA-256: c3dcdc653609dbfa471cede8a96a8af8ec1d437ad23b1243fd9b6731a2ea42ed`, `67,108,864` B).
+5. **Verification results (`ALL HOST CHECKS PASSED`):**
+   - `scripts/verify-module-load-order.py /tmp/disp_seq.txt /tmp/vboot_merged_check/lib/modules` → `tb330fu_ovl.ko` (`btf=True`, `imports=22`) + `tb330fu_con.ko` (`btf=True`, `imports=44`), `LOADSIM_SUMMARY: modules=2 failures=0`.
+   - `scripts/verify-module-load-order.py --ignore-btf /tmp/all_stage1_mods.txt /tmp/vboot_merged_check/lib/modules` → `LOADSIM_SUMMARY: modules=41 failures=0`.
+   - `./scripts/validate-vendor-boot-v4.sh firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `VENDOR_BOOT_V4_VALIDATION: VERIFIED`.
+   - `./tests/test-initramfs.sh` → `TEST_INITRAMFS_SUITE: VERIFIED` (`4/4`).
+   - `./tests/test-vendor-boot-v4.sh` → `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED`.
+   - `./tests/test-qemu-gki-parity.sh` → `QEMU_GKI_PARITY_BOOT: VERIFIED`.
+   - `sha256sum -c build/mtkclient-backups/SHA256SUMS` → `13/13 OK`.
