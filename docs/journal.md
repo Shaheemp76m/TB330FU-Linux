@@ -1130,3 +1130,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Preserved self-contained read-only (`0444`) snapshot in `dist/first-working-prototype/` (`boot-debug.img`, `vendor_boot-tb330fu-linux.img`, `stage1.cpio.lz4`, `modules/tb330fu_{ovl,con,intpol,blklog}.ko`, `boot/{stage1.sh,modules.load.early}`, `proof_screen_20261214_224653.jpg`, `MANIFEST.txt`, `SHA256SUMS`), verified `11/11 OK`.
 - Tagged local repository at `v0.1-first-working-prototype` (not pushed).
 - Original `firmware/` and `build/mtkclient-backups/` (`13/13 OK`) remain completely untouched.
+
+### `2026-12-15 00:14 +05:30` — Preserved `v0.2-arch-systemd-otg` Snapshot
+- Verified Arch Linux ARM `systemd` PID 1 running cleanly on `mmcblk0p52` (`image-1797272813881.jpg`, uptime `172.432 s`, `systemd-journald`/`systemd-userdbd`/`systemd-logind`/`tb330fu-zram`/`tb330fu-usb-ncm` active; `musb-hdrc` awaiting Type-C `usb_on:1`).
+- Flashed `vendor_boot_a` (`a81fddcbd72d1eb82cf5dfcef48149815f487a6ace5eedb35c054bd8be75ecca`) with staged `tb330fu-otg.service`.
+- Saved read-only (`0444`) snapshot in `dist/v0.2-arch-systemd-otg/` and tagged `9e23095` as `v0.2-arch-systemd-otg` (local only).
