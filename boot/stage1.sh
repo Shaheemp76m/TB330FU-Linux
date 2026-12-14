@@ -14,11 +14,11 @@ SD_MMC_CONTROLLER="11240000.mmc"
 INTERNAL_ROOT_PART="${INTERNAL_ROOT_PART:-52}"
 SD_ROOT_PART="${SD_ROOT_PART:-1}"
 MODULE_DIR="/lib/modules"
-MODULES_LIST="${MODULES_LIST:-$MODULE_DIR/modules.load}"
+MODULES_LIST="${MODULES_LIST:-$MODULE_DIR/modules.load.early}"
 SYSFS_ROOT="${SYSFS_ROOT:-/sys}"
 DEV_ROOT="${DEV_ROOT:-/dev}"
-MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-10}"
-INITRAMFS_VERSION="tb330fu-stage1-11.0"
+MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-15}"
+INITRAMFS_VERSION="tb330fu-stage1-23.0"
 
 BOOT_LOG="/dev/.tb330fu-boot.log"
 BOOT_ID=""
@@ -109,68 +109,12 @@ module_loaded() {
 }
 
 load_early_modules() {
-	if [ "${INTPOL_APPLY:-0}" = "1" ] && [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
+	if [ "$(cmdline_param tb330fu.intpol || true)" = "1" ] && [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
 		kmsg "loading tb330fu_intpol.ko (apply=1)"
 		bb insmod "$MODULE_DIR/tb330fu_intpol.ko" apply=1 dump=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_intpol failed"
 	fi
-	if [ -d "$MODULE_DIR" ] && [ "${USB_DIAG_ONLY:-1}" = "1" ] && [ -f "$MODULE_DIR/musb_hdrc.ko" ]; then
-		kmsg "USB_DIAG_ONLY=1: loading verified 32-module clock/pinctrl/pmic/mmc/USB-NCM chain"
-		loaded_mods=0
-		failed_mods=0
-		for module in \
-			aee_aed.ko \
-			mtk_wdt.ko \
-			clk-common.ko \
-			clk-mt6768.ko \
-			clk-mt6768-pg.ko \
-			pinctrl-mtk-v2.ko \
-			pinctrl-mt6768.ko \
-			mtk-scpsys.ko \
-			mtk-scpsys-mt6768.ko \
-			mtk-pmic-wrap.ko \
-			clkbuf.ko \
-			pinctrl-mtk-common-v2_debug.ko \
-			irq-dbg.ko \
-			blocktag.ko \
-			mtk-mmc-dbg.ko \
-			rpmb.ko \
-			rpmb-mtk.ko \
-			cqhci.ko \
-			mtk-mmc.ko \
-			phy-mtk-tphy.ko \
-			pd_dbg_info.ko \
-			tcpc_class.ko \
-			mm8013.ko \
-			tcpc_cps8851.ko \
-			extcon-mtk-usb.ko \
-			tcpci_late_sync.ko \
-			phy-generic.ko \
-			musb_hdrc.ko \
-			musb_main.ko
-		do
-			if [ ! -f "$MODULE_DIR/$module" ]; then
-				kmsg "WARNING: missing USB module: $module"
-				failed_mods=$((failed_mods + 1))
-				continue
-			fi
-			if bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
-				loaded_mods=$((loaded_mods + 1))
-			else
-				kmsg "WARNING: insmod failed for $module (continuing)"
-				failed_mods=$((failed_mods + 1))
-			fi
-		done
-		kmsg "USB-NCM chain done: loaded=$loaded_mods failed=$failed_mods"
-		if [ -f "$MODULE_DIR/tb330fu_blklog.ko" ]; then
-			for _i in 1 2 3 4 5; do
-				[ -r "$SYSFS_ROOT/class/block/mmcblk0p6/dev" ] && break
-				bb sleep 1
-			done
-			if [ -r "$SYSFS_ROOT/class/block/mmcblk0p6/dev" ]; then
-				expdb_devt="$(bb cat "$SYSFS_ROOT/class/block/mmcblk0p6/dev" 2>/dev/null || true)"
-				[ -n "$expdb_devt" ] && bb insmod "$MODULE_DIR/tb330fu_blklog.ko" devt="$expdb_devt" 2>"$DEV_ROOT/kmsg" && kmsg "tb330fu_blklog active on $expdb_devt"
-			fi
-		fi
+	if [ ! -f "$MODULE_DIR/mtk-mmc.ko" ]; then
+		kmsg "no platform mtk-mmc.ko in initramfs (QEMU/built-in kernel); skipping vendor early modules"
 		return 0
 	fi
 	[ -r "$MODULES_LIST" ] || { kmsg "no modules list at $MODULES_LIST"; return 0; }
@@ -187,7 +131,7 @@ load_early_modules() {
 			failed_mods=$((failed_mods + 1))
 			continue
 		fi
-		if bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
+		if module_loaded "$module" || bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
 			loaded_mods=$((loaded_mods + 1))
 		else
 			kmsg "WARNING: insmod failed for $module (continuing)"
@@ -198,12 +142,57 @@ load_early_modules() {
 	return 0
 }
 
-setup_early_usb_ncm() {
-	for role_file in "$SYSFS_ROOT"/class/usb_role/*/role; do
-		[ -w "$role_file" ] || continue
-		echo none > "$role_file" 2>/dev/null || true
-		echo device > "$role_file" 2>/dev/null || true
+find_expdb_devt() {
+	for _fe_dir in "$SYSFS_ROOT"/class/block/mmcblk0p*; do
+		[ -r "$_fe_dir/dev" ] || continue
+		_fe_name=""
+		if [ -r "$_fe_dir/uevent" ]; then
+			while IFS= read -r _fe_line || [ -n "$_fe_line" ]; do
+				case "$_fe_line" in
+					PARTNAME=*) _fe_name="${_fe_line#PARTNAME=}" ;;
+				esac
+			done < "$_fe_dir/uevent"
+		fi
+		if [ "$_fe_name" = "expdb" ]; then
+			bb cat "$_fe_dir/dev" 2>/dev/null || true
+			return 0
+		fi
 	done
+	if [ -r "$SYSFS_ROOT/class/block/mmcblk0p6/size" ] && [ -r "$SYSFS_ROOT/class/block/mmcblk0p6/dev" ]; then
+		if [ "$(bb cat "$SYSFS_ROOT/class/block/mmcblk0p6/size" 2>/dev/null)" = "40960" ]; then
+			bb cat "$SYSFS_ROOT/class/block/mmcblk0p6/dev" 2>/dev/null || true
+			return 0
+		fi
+	fi
+	return 1
+}
+
+load_blklog() {
+	[ -f "$MODULE_DIR/tb330fu_blklog.ko" ] || return 0
+	[ -d "$SYSFS_ROOT/bus/platform/devices/$INTERNAL_MMC_CONTROLLER" ] || return 0
+	module_loaded "tb330fu_blklog.ko" && return 0
+	_bl_try=0
+	_bl_devt=""
+	while [ "$_bl_try" -lt 10 ]; do
+		_bl_devt="$(find_expdb_devt || true)"
+		[ -n "$_bl_devt" ] && break
+		_bl_try=$((_bl_try + 1))
+		bb sleep 1
+	done
+	if [ -z "$_bl_devt" ]; then
+		kmsg "tb330fu_blklog: expdb block device not found"
+		return 0
+	fi
+	if bb insmod "$MODULE_DIR/tb330fu_blklog.ko" devt="$_bl_devt" 2>"$DEV_ROOT/kmsg"; then
+		kmsg "tb330fu_blklog active on $_bl_devt"
+	else
+		kmsg "WARNING: tb330fu_blklog failed on $_bl_devt"
+	fi
+	return 0
+}
+
+setup_early_usb_ncm() {
+	[ "$(cmdline_param tb330fu.usb_diag || true)" = "1" ] || return 0
 	udc="$(bb ls "$SYSFS_ROOT/class/udc" 2>/dev/null | bb head -n 1 || true)"
 	if [ -z "$udc" ]; then
 		kmsg "early USB-NCM: no UDC in $SYSFS_ROOT/class/udc"
@@ -346,7 +335,10 @@ recovery_mode() {
 		con "  7. Reboot"
 		con "  8. Power off"
 		printf "Select [1-8]: " > "$DEV_ROOT/console" 2>/dev/null || printf "Select [1-8]: "
-		read -r choice < "$DEV_ROOT/console" 2>/dev/null || choice="1"
+		if ! read -r choice < "$DEV_ROOT/console" 2>/dev/null; then
+			kmsg "recovery_mode: console input unavailable (EOF); holding PID 1 alive"
+			while :; do bb sleep 10; done
+		fi
 		case "$choice" in
 			1)
 				con "Starting BusyBox emergency shell (type 'exit' to return to menu)..."
@@ -556,8 +548,17 @@ main() {
 	set_stage "03_EARLY_INIT"
 
 	load_early_modules || recovery_mode "ERR_MODULE_LOAD" "Early kernel module loading failed"
+	load_blklog
 	setup_early_usb_ncm
 	set_stage "04_HARDWARE_DISCOVERY"
+
+	if [ "$(cmdline_param tb330fu.diag_hold || true)" = "1" ]; then
+		kmsg "tb330fu.diag_hold=1 requested; populating block nodes and holding PID 1 alive"
+		bb sleep 2
+		populate_block_nodes
+		bb dmesg > /dev/.tb330fu-dmesg-stage1.log 2>/dev/null || true
+		while :; do bb sleep 10; done
+	fi
 
 	while :; do
 		attempt_boot || continue

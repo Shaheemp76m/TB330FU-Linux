@@ -45,5 +45,38 @@ PY
 if command -v unpack_bootimg >/dev/null 2>&1; then
   unpack_bootimg --boot_img "$TARGET" --out "$WORK/target" >/dev/null
   echo "[PASS] unpack_bootimg extracted vendor_boot v4 cleanly"
+
+  # Simulate kernel unpack of platform fragments (frag[0] + frag[2]) when both are CPIO/LZ4 archives
+  if [ -f "$WORK/target/vendor_ramdisk00" ] && [ -f "$WORK/target/vendor_ramdisk02" ]; then
+    SIM="$WORK/sim"
+    mkdir -p "$SIM"
+    unpacked_all=1
+    for frag in "$WORK/target/vendor_ramdisk00" "$WORK/target/vendor_ramdisk02"; do
+      if lz4 -t "$frag" >/dev/null 2>&1; then
+        lz4 -dc "$frag" 2>/dev/null | (cd "$SIM" && cpio -idmu --quiet 2>/dev/null) || unpacked_all=0
+      elif head -c 6 "$frag" 2>/dev/null | grep -qE '^07070[12]'; then
+        (cd "$SIM" && cpio -idmu --quiet < "$frag" 2>/dev/null) || unpacked_all=0
+      else
+        unpacked_all=0
+      fi
+    done
+    if [ "$unpacked_all" = "1" ] && [ -f "$SIM/tb330fu-init" ]; then
+      [ -x "$SIM/etc/stage1.sh" ] || { echo "FAIL: missing executable /etc/stage1.sh after merged unpack" >&2; exit 1; }
+      [ -x "$SIM/bin/busybox" ] || { echo "FAIL: missing executable /bin/busybox after merged unpack" >&2; exit 1; }
+      if [ -r "$SIM/lib/modules/modules.load.early" ]; then
+        miss=0
+        while IFS= read -r m || [ -n "$m" ]; do
+          case "$m" in ''|'#'*) continue ;; esac
+          m="${m#/lib/modules/}"
+          if [ ! -f "$SIM/lib/modules/$m" ]; then
+            echo "FAIL: modules.load.early references missing module $m" >&2
+            miss=$((miss + 1))
+          fi
+        done < "$SIM/lib/modules/modules.load.early"
+        [ "$miss" -eq 0 ] || exit 1
+        echo "[PASS] Merged kernel unpack (frag0+frag2): /tb330fu-init, /etc/stage1.sh, and all early modules verified"
+      fi
+    fi
+  fi
 fi
 echo "VENDOR_BOOT_V4_VALIDATION: VERIFIED"

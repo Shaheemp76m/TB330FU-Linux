@@ -10,8 +10,9 @@ OUT_LZ4="$ROOT_DIR/build/boot/stage1.cpio.lz4"
 INIT_BIN="$ROOT_DIR/build/boot/init"
 BUSYBOX_BIN="$ROOT_DIR/build/boot/busybox"
 STAGE1_SH="$ROOT_DIR/boot/stage1.sh"
+EARLY_MODS_LIST="$ROOT_DIR/boot/modules.load.early"
 
-for cmd in make cpio lz4 python3 sha256sum; do
+for cmd in make cpio lz4 python3 sha256sum sh; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "ERROR: missing $cmd" >&2; exit 1; }
 done
 
@@ -19,6 +20,11 @@ make -C "$ROOT_DIR/boot" all
 [ -x "$INIT_BIN" ] || { echo "ERROR: missing $INIT_BIN" >&2; exit 1; }
 [ -x "$BUSYBOX_BIN" ] || { echo "ERROR: missing $BUSYBOX_BIN (run scripts/build-busybox.sh)" >&2; exit 1; }
 [ -x "$STAGE1_SH" ] || { echo "ERROR: missing $STAGE1_SH" >&2; exit 1; }
+[ -r "$EARLY_MODS_LIST" ] || { echo "ERROR: missing $EARLY_MODS_LIST" >&2; exit 1; }
+sh -n "$STAGE1_SH"
+if command -v qemu-aarch64 >/dev/null 2>&1; then
+  qemu-aarch64 "$BUSYBOX_BIN" sh -n "$STAGE1_SH"
+fi
 
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR"/{bin,sbin,etc,proc,sys,dev,newroot,lib/modules,usr}
@@ -28,6 +34,7 @@ install -m 0755 "$INIT_BIN" "$STAGE_DIR/init"
 install -m 0755 "$INIT_BIN" "$STAGE_DIR/tb330fu-init"
 install -m 0755 "$BUSYBOX_BIN" "$STAGE_DIR/bin/busybox"
 install -m 0755 "$STAGE1_SH" "$STAGE_DIR/etc/stage1.sh"
+install -m 0644 "$EARLY_MODS_LIST" "$STAGE_DIR/lib/modules/modules.load.early"
 
 # Include custom 6.6.118 early-boot helpers (INT_POL fix & expdb kmsg logger)
 for ko in \
@@ -70,7 +77,7 @@ lz4 -l -9 -f "$OUT_CPIO" "$OUT_LZ4"
 # Offline structural validation
 echo "=== Validating CPIO contents ==="
 CPIO_LIST="$(cpio -it < "$OUT_CPIO" 2>/dev/null)"
-for req in "init" "tb330fu-init" "bin/busybox" "etc/stage1.sh" "proc" "sys" "dev" "newroot" "lib/modules"; do
+for req in "init" "tb330fu-init" "bin/busybox" "etc/stage1.sh" "lib/modules/modules.load.early" "proc" "sys" "dev" "newroot" "lib/modules"; do
   echo "$CPIO_LIST" | grep -qx "$req" || {
     echo "ERROR: missing required CPIO entry: $req" >&2
     exit 1
