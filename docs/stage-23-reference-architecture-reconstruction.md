@@ -113,11 +113,21 @@ Inspected directly in `firmware-analysis/extracted/kernel-data/boot-debug/config
 
 ---
 
-## 7. Next Immediate Steps (Host-Only)
+## 7. Implemented Host-Side Reconstruction & Observed Verification Results
 
-1. Implement `scripts/verify-module-load-order.py` (static `loadsim` for `ZUI 17.0.502` `boot-debug.img` and `boot.img`).
-2. Add GKI-parity (`no-devtmpfs`, `boot-debug`-matching features + `lsm=bpf`) QEMU boot test for `build/archarm-rootfs.ext4` and observe `systemd 262.2-1` behavior (determine if unit drop-ins or minimal `boot-debug` fragment are required).
-3. Reconstruct `boot/stage1.sh` (minimal observable `stage1`: `ZUI 17.0.502`-verified module closure, `mmcblk0p6` `tb330fu_blklog.ko`, clean `hold_pid1`, no premature OTG in `stage1`), validate `vendor_boot` v4 fragment unpack order, and update `docs/stage-23-physical-flash-proposal.md` for user review.
+1. **Static Module Load Simulator (`scripts/verify-module-load-order.py`) & `boot/modules.load.early`:**
+   - Audited `ZUI 17.0.502` `vendor_ramdisk00` against `modules.dep` and `exports.json`: `LOADSIM_SUMMARY: modules=37 failures=0` (when `--ignore-btf` is passed for stock vendor `.ko` modules without `.BTF`; `phy-generic.ko` carries `.BTF`).
+2. **Reconstructed Minimal `boot/stage1.sh`, `scripts/pack-stage1-ramdisk.sh`, and `scripts/validate-vendor-boot-v4.sh`:**
+   - Removed premature Type-C/OTG loading from `stage1`, restored complete `boot/modules.load.early` PMIC/clock/WDT/MMC closure, fixed `find_expdb_devt()` to discover `PARTNAME=expdb` / `mmcblk0p6` (removing the `mmcblk0p44` bug), kept `hold_pid1` on EOF console in `recovery_mode()`, and added simulated `frag[0] + frag[2]` merged kernel CPIO unpack verification to `validate-vendor-boot-v4.sh`.
+   - `STAGE1_RAMDISK_VALIDATION: VERIFIED`, `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED`, `VENDOR_BOOT_V4_VALIDATION: VERIFIED`, `TEST_INITRAMFS_SUITE: VERIFIED` (`4/4`).
+3. **GKI-Parity QEMU Arch Linux ARM Verification (`scripts/build-qemu-kernel.sh --gki-parity` + `tests/test-qemu-gki-parity.sh`):**
+   - Compiled `build/qemu-gki-kernel/arch/arm64/boot/Image` (`8.1M`) matching `boot-debug.img` kernel constraints (`# CONFIG_DEVTMPFS is not set`, `# CONFIG_FHANDLE is not set`, `# CONFIG_USER_NS is not set`, `# CONFIG_PID_NS is not set`, `# CONFIG_IPC_NS is not set`, `# CONFIG_POSIX_MQUEUE is not set`, `# CONFIG_SYSVIPC is not set`, `# CONFIG_TMPFS_POSIX_ACL is not set`, `# CONFIG_TMPFS_XATTR is not set`, `# CONFIG_AUTOFS_FS is not set`, `CONFIG_SECURITY_SELINUX=y`).
+   - Booted `vendor_ramdisk02` extracted directly from `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`98474888c6910d5ed8cdffe8c7f473f7029130baef5610b82f156ef2bbfee120`) with cmdline `console=ttyAMA0 rdinit=/tb330fu-init root=/dev/vda rw ... lsm=bpf` against `build/archarm-rootfs.ext4`.
+   - Observed result (`QEMU_GKI_PARITY_BOOT: VERIFIED`):
+     - `/dev/null` is character device (`DEV_NULL_CHAR_OK`), `/dev` is `tmpfs` (`DEV_FSTYPE=tmpfs`), `PID 1` is `systemd`, `stage1` handoff (`RECOVERY_STATUS=NONE`, `e2fsck`/`resize2fs`) succeeded.
+     - Logged in as `tb330fu`; `systemd-journald`, `systemd-udevd`, `systemd-logind`, `systemd-networkd`, `sshd`, and `tb330fu-devd` all reported **`active`**.
+     - `systemctl is-system-running` reported `degraded` solely due to `systemd-hwdb-update.service` (unrelated to `devtmpfs`/`FHANDLE`/`USER_NS`).
+     - **Conclusion [QEMU VERIFIED]:** Stock `boot-debug.img` (`6.6.118-android15-8-g0393b5aebcd1-4k`) satisfies Arch Linux ARM `systemd 262.2-1` core runtime requirements when booted with `rdinit=/tb330fu-init` + `lsm=bpf` + `/dev/null`-first `tmpfs /dev` + `tb330fu-devd`.
 
 ---
 

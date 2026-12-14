@@ -15,15 +15,16 @@
 
 ---
 
-## 2. Proposed Minimal Boot Target (Pending Host Validation Completion)
+## 2. Proposed Minimal Boot Target (Host Validation Complete — Awaiting Explicit Approval)
 
-No partition write is authorized now. Once host-side static `loadsim` verification and `no-devtmpfs` GKI-parity QEMU validation complete, the next minimal physical test proposal will target:
+No partition write is authorized unless you explicitly approve the commands below. This Milestone B test uses stock `boot-debug.img` (`6.6.118-android15-8-g0393b5aebcd1-4k`, `16,163` exports) and our reconstructed `vendor_boot_a` with `tb330fu.diag_hold=1` (or normal boot) to prove early module loading + `expdb` logging on `mmcblk0p6` **before** modifying `userdata`:
 
-| Field | Value (To Be Populated From Verified Build Before Approval) |
+| Field | Verified Artifact Details |
 |---|---|
-| **Target partition 1** | `boot_a` (`0x2000000` / `32 MiB`) — verified copy `firmware-analysis/working-copies/boot-debug.img` (`33,554,432` B, `SHA-256: 71326ba9f7e0b5d2638558c96fb11f0b627cef8fdffa1b55ec6f1e2223552192`) OR keep stock `boot_a.bin` (`307712f0...`) |
-| **Target partition 2** | `vendor_boot_a` (`0x4000000` / `64 MiB`) — reconstructed minimal `vendor_boot` v4 image (`67,108,864` B, SHA-256 computed & recorded at proposal time) |
-| **Untouched partitions** | `vbmeta_a` (or verify `--disable-verity --disable-verification` state first), `userdata` (kept untouched until `blklog`/`hold_pid1`/console proves `stage1` reaches `p52` discovery), slot `_b`, `lk_a/b`, `dtbo_a/b`, `tee`, `gz`, `seccfg`, `nvram`, `nvdata`, `persist`, `proinfo` |
+| **Target partition 1** | `boot_a` (`0x2000000` / `32 MiB`) — `firmware-analysis/working-copies/boot-debug.img` (`33,554,432` B, `SHA-256: 71326ba9f7e0b5d2638558c96fb11f0b627cef8fdffa1b55ec6f1e2223552192`) |
+| **Target partition 2** | `vendor_boot_a` (`0x4000000` / `64 MiB`) — `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`67,108,864` B, `SHA-256: 98474888c6910d5ed8cdffe8c7f473f7029130baef5610b82f156ef2bbfee120`) |
+| **Target partition 3 (check only)** | `vbmeta_a` — ensure AVB verification disabled (`--disable-verity --disable-verification` on `build/mtkclient-backups/vbmeta_a.bin` if currently enforced, since stock `boot-debug` + modified `vendor_boot` are flashed) |
+| **Untouched partitions** | `userdata` (Android user data kept untouched for this Milestone B check), slot `_b`, `lk_a/b`, `dtbo_a/b`, `tee`, `gz`, `seccfg`, `nvram`, `nvdata`, `persist`, `proinfo` |
 
 ---
 

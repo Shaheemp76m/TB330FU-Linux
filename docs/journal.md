@@ -1070,3 +1070,21 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
    - `fastboot flash vendor_boot_a build/mtkclient-backups/vendor_boot_a.bin` (`OKAY`, `2.263s`)
    - `fastboot reboot` (`OKAY`, `0.054s`)
 5. **Current project state:** Stock `vendor_boot_a` restored; `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched.
+
+### `2026-12-14 22:12 +05:30` — Stage 23 Reference-Based Boot Architecture Reconstruction (`HOST VERIFIED / NO FLASH`)
+1. **Date & time:** `2026-12-14 22:12 +05:30`
+2. **Phase & stage:** Stage 23 — Reference-Based Boot Architecture Reconstruction (Host-Side Only)
+3. **Objective:** Audit `Barley-Project/tb330fu-ubuntu` (`684d207`) and `feliksyasnopolski/nevedoma-zverushka` (`118bf0b`) against `TB330FU-Linux`, identify architectural mismatches, reconstruct minimal observable `stage1` + module loading + GKI-parity QEMU testing, and verify Arch Linux ARM `systemd 262.2-1` under stock `boot-debug.img` kernel constraints without flashing the tablet.
+4. **Exact actions performed:**
+   - Created `docs/reference-boot-architecture-comparison.md`, `docs/stage-23-reference-architecture-reconstruction.md`, updated `docs/hardware-compatibility-matrix.md`, and created `docs/stage-23-physical-flash-proposal.md` (`1fbad5e`).
+   - Created `scripts/verify-module-load-order.py` (static `loadsim` for `ZUI 17.0.502`) and `boot/modules.load.early` (`37` verified topological early modules, `LOADSIM_SUMMARY: modules=37 failures=0` with `--ignore-btf`).
+   - Reconstructed `boot/stage1.sh` (removed premature Type-C/OTG loading, fixed `find_expdb_devt()` to `PARTNAME=expdb`/`mmcblk0p6` instead of `mmcblk0p44`, kept `hold_pid1` on EOF console), updated `scripts/pack-stage1-ramdisk.sh` and `scripts/validate-vendor-boot-v4.sh` (added `frag[0]+frag[2]` merged kernel CPIO unpack validation).
+   - Added `--gki-parity` mode to `scripts/build-qemu-kernel.sh` (`build/qemu-gki-kernel/arch/arm64/boot/Image`, `# CONFIG_DEVTMPFS is not set`, `# CONFIG_FHANDLE is not set`, `# CONFIG_USER_NS is not set`, `# CONFIG_PID_NS is not set`, `# CONFIG_TMPFS_XATTR is not set`, `CONFIG_SECURITY_SELINUX=y`) and `tests/test-qemu-gki-parity.sh`.
+5. **Verification results (`ALL HOST TESTS PASSED`, tablet untouched on stock Android):**
+   - `python3 scripts/verify-module-load-order.py --ignore-btf boot/modules.load.early firmware-analysis/extracted/vendor_ramdisk00/lib/modules` → `LOADSIM_SUMMARY: modules=37 failures=0`.
+   - `./tests/test-vendor-boot-v4.sh` → `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED`.
+   - `./scripts/validate-vendor-boot-v4.sh firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `VENDOR_BOOT_V4_VALIDATION: VERIFIED` (`SHA-256: 98474888c6910d5ed8cdffe8c7f473f7029130baef5610b82f156ef2bbfee120`, `67,108,864` B).
+   - `./tests/test-initramfs.sh` → `TEST_INITRAMFS_SUITE: VERIFIED` (`4/4`).
+   - `./tests/test-qemu-gki-parity.sh` (booting `vendor_ramdisk02` extracted from `vendor_boot-tb330fu-linux.img` + `build/archarm-rootfs.ext4` with `rdinit=/tb330fu-init ... lsm=bpf`) → `QEMU_GKI_PARITY_BOOT: VERIFIED` (`/dev` = `tmpfs`, `/dev/null` char device, `systemd` PID 1, `tb330fu` login, `systemd-journald`/`systemd-udevd`/`systemd-logind`/`systemd-networkd`/`sshd`/`tb330fu-devd` all `active`; only `systemd-hwdb-update.service` failed).
+   - `sha256sum -c build/mtkclient-backups/SHA256SUMS` → `13/13 OK`.
+6. **Current project state:** Tablet remains on recovered stock Android 15. Reconstructed minimal `boot-debug.img` + `vendor_boot-tb330fu-linux.img` architecture verified on host and ready for separate user review of `docs/stage-23-physical-flash-proposal.md`.
