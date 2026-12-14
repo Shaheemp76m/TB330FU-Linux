@@ -3,18 +3,104 @@ set -euo pipefail
 
 # Build a minimal ARM64 QEMU 'virt' 6.6.118 test kernel (build/qemu-kernel/Image)
 # for host-only stage1 + rootfs + failure-injection testing.
+# Pass --gki-parity to build build/qemu-gki-kernel/Image matching stock boot-debug.img
+# userspace constraints (# CONFIG_DEVTMPFS is not set, # CONFIG_FHANDLE is not set,
+# # CONFIG_USER_NS is not set, # CONFIG_PID_NS is not set, # CONFIG_TMPFS_XATTR is not set,
+# CONFIG_SECURITY_SELINUX=y + lsm=bpf).
 # NOTE: QEMU 'virt' kernel is NOT for physical TB330FU hardware.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 KSRC="$ROOT_DIR/upstream/kernel-common"
-KOUT="$ROOT_DIR/build/qemu-kernel"
+GKI_PARITY=0
+if [ "${1:-}" = "--gki-parity" ]; then
+  GKI_PARITY=1
+fi
+if [ "$GKI_PARITY" = "1" ]; then
+  KOUT="$ROOT_DIR/build/qemu-gki-kernel"
+else
+  KOUT="$ROOT_DIR/build/qemu-kernel"
+fi
 CLANG_BIN="$ROOT_DIR/toolchains/clang-r510928/bin"
 
 [ -x "$CLANG_BIN/clang" ] || { echo "ERROR: missing clang" >&2; exit 1; }
 [ -f "$KSRC/Makefile" ] || { echo "ERROR: missing $KSRC" >&2; exit 1; }
 
 mkdir -p "$KOUT"
+if [ "$GKI_PARITY" = "1" ]; then
 cat > "$KOUT/qemu-virt.fragment" <<'CFG'
 CONFIG_64BIT=y
+CONFIG_EXPERT=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=2
+CONFIG_PRINTK=y
+CONFIG_EARLY_PRINTK=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_RD_LZ4=y
+CONFIG_BINFMT_ELF=y
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_TTY=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+# CONFIG_DEVTMPFS is not set
+# CONFIG_DEVTMPFS_MOUNT is not set
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_TMPFS=y
+# CONFIG_TMPFS_POSIX_ACL is not set
+# CONFIG_TMPFS_XATTR is not set
+# CONFIG_FHANDLE is not set
+CONFIG_EPOLL=y
+CONFIG_SIGNALFD=y
+CONFIG_TIMERFD=y
+CONFIG_EVENTFD=y
+CONFIG_SHMEM=y
+CONFIG_INOTIFY_USER=y
+# CONFIG_FANOTIFY is not set
+# CONFIG_AUTOFS_FS is not set
+CONFIG_CGROUPS=y
+CONFIG_CGROUP_FREEZER=y
+# CONFIG_CGROUP_PIDS is not set
+CONFIG_BPF_SYSCALL=y
+CONFIG_CGROUP_BPF=y
+CONFIG_MEMCG=y
+CONFIG_NAMESPACES=y
+CONFIG_UTS_NS=y
+CONFIG_TIME_NS=y
+# CONFIG_IPC_NS is not set
+# CONFIG_PID_NS is not set
+CONFIG_NET_NS=y
+# CONFIG_USER_NS is not set
+CONFIG_SECCOMP=y
+CONFIG_AUDIT=y
+CONFIG_SECURITY=y
+CONFIG_SECURITY_NETWORK=y
+CONFIG_SECURITY_SELINUX=y
+CONFIG_BPF_LSM=y
+CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,selinux,smack,tomoyo,apparmor,bpf"
+CONFIG_PCI=y
+CONFIG_VIRTIO_MENU=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_MMIO=y
+CONFIG_BLK_DEV=y
+CONFIG_VIRTIO_BLK=y
+CONFIG_EXT4_FS=y
+CONFIG_EXT4_FS_POSIX_ACL=y
+CONFIG_EXT4_FS_SECURITY=y
+CONFIG_NET=y
+CONFIG_PACKET=y
+CONFIG_UNIX=y
+CONFIG_INET=y
+# CONFIG_NETLINK_DIAG is not set
+# CONFIG_SYSVIPC is not set
+# CONFIG_POSIX_MQUEUE is not set
+CONFIG_PSI=y
+CONFIG_NETDEVICES=y
+CONFIG_VIRTIO_NET=y
+CFG
+else
+cat > "$KOUT/qemu-virt.fragment" <<'CFG'
+CONFIG_64BIT=y
+CONFIG_EXPERT=y
 CONFIG_SMP=y
 CONFIG_NR_CPUS=2
 CONFIG_PRINTK=y
@@ -74,6 +160,7 @@ CONFIG_PSI=y
 CONFIG_NETDEVICES=y
 CONFIG_VIRTIO_NET=y
 CFG
+fi
 
 export PATH="$CLANG_BIN:$PATH"
 export ARCH=arm64
