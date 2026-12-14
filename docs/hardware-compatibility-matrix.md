@@ -1,22 +1,23 @@
-# TB330FU-Linux Physical Installation Hardware Compatibility Matrix (Stage 16)
+# TB330FU-Linux Hardware Compatibility Matrix (Stage 23 Update)
 
-**Evidence Sources:** Live wireless/USB ADB (`Stage 15A/B`), Stock Firmware (`Stage 8B`), Host ABI Audit (`audit-driver-integration.py`), QEMU (`Stage 11`).  
-*Physical Linux runtime is `NOT TESTED` for all subsystems.*
+**Evidence Sources:** Live ADB (`Stage 15A/B`), `ZUI 17.0.502` Stock Firmware (`Stage 8B`), `loadsim`/ABI Audit (`Stage 23`), QEMU (`Stage 11`/`23`), Reference Ports (`tb330fu-ubuntu` @ `684d207`, `nevedoma-zverushka` @ `118bf0b`).
+**Explicit Status Vocabulary:** `HARDWARE IDENTIFIED` | `STOCK ANDROID DRIVER OBSERVED` | `FIRMWARE IDENTIFIED` | `LINUX DRIVER AVAILABLE` | `KERNEL CONFIGURED` | `USERSPACE INTEGRATED` | `QEMU TESTED` | `PHYSICAL LINUX TESTED` | `BLOCKED / UNKNOWN`.
+*No subsystem is marked `PHYSICAL LINUX TESTED` yet; all physical Linux hardware tests remain `NOT TESTED / BLOCKED` while the tablet is on stock Android.*
 
-| Subsystem | Required Assessment | Hardware | Stock Android Driver | Firmware | Linux Driver | Kernel Configured | Userspace Integrated | QEMU Tested | Physical Linux Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| **SoC / CPU** | `MT8786V/N` / `MT6768` | `6×A55 + 2×A75` | Built-in | — | Built-in ARM64 | `YES` | `systemd` | `YES` (`virt`) | `BLOCKED / UNKNOWN` |
-| **RAM** | Memory & zram | `3,905,668 kB` | Built-in | — | Built-in + `zram` | `YES` | `tb330fu-zram` | `YES` | `BLOCKED / UNKNOWN` |
-| **eMMC** | `11230000.mmc` | `54` GPT parts | `mtk_mmc.ko`, `cqhci.ko` | — | `mtk-mmc.ko` (0 bad CRC) | `YES` | `stage1` + `ext4` | `YES` (`vda`) | `BLOCKED / UNKNOWN` |
-| **Display** | Panel, res, 90 Hz | `1200×1920@90Hz` | `mediatek_drm.ko` | — | `mediatek-drm.ko` (0 bad) | `YES` | Wayland deferred | `NO` | `BLOCKED / UNKNOWN` |
-| **Touchscreen** | Novatek `NVT36523N` | `NVTCapacitiveTouchScreen` | `nvt_36523n.ko` | `novatek_ts_*.bin` | `nvt_36523n.ko` (0 bad) | `YES` | `libinput` | `NO` | `BLOCKED / UNKNOWN` |
-| **Stylus** | Input interface | `lenovo-stylus` | `nvt_36523n.ko` | `novatek_ts_*.bin` | `nvt_36523n.ko` | `YES` | `evdev`/`libinput` | `NO` | `BLOCKED / UNKNOWN` |
-| **GPU** | Mali-G52 MC2 | `Mali-G52 MC2` | `mali_kbase_mt6768_r49.ko` | — | `mali_kbase` (0 bad) / `panfrost` | `YES` | `modules-load.d` | `NO` | `BLOCKED / UNKNOWN` |
-| **Wi-Fi** | MediaTek CONNSYS | `18000000.wifi` (`wlan0`) | `wlan_drv_gen4m_6768.ko` + `wmt_drv.ko` | `WIFI_RAM_CODE_soc1_0_1a_1.bin` | `wlan_drv_gen4m_6768.ko` (0 bad) | `YES` | `modules-load.d` | `NO` | `BLOCKED / UNKNOWN` |
-| **Bluetooth** | Controller & FW | CONNSYS `soc1_0` | `bt_drv_connac1x.ko` | `soc1_0_ram_bt_1a_1_hdr.bin` | `bt_drv_connac1x.ko` (0 bad) | `YES` | `modules-load.d` | `NO` | `BLOCKED / UNKNOWN` |
-| **USB-C** | Controller, OTG, NCM | `musb-hdrc` (`dual`, `high-speed`) | `musb_hdrc.ko` | — | `musb_hdrc.ko` + ConfigFS NCM | `YES` | `tb330fu-usb-ncm` + `10-usb-ncm.network` | `NO` | `BLOCKED / UNKNOWN` |
-| **Audio** | Codec, routing, speakers | `mt6768-mt6358` + 4× `aw883xx` | `snd_soc_mt6768_afe.ko`, `aw883xx` | `aw883xx_acf.bin` | `snd-soc-mt6768-afe.ko` (0 bad) | `YES` | `modules-load.d` | `NO` | `BLOCKED / UNKNOWN` |
-| **Battery** | Charging & reporting | `7-0055` (`~7040 mAh`), `7-006a` (`mt6370`) | `mt6358_battery.ko`, `mt6370_charger.ko` | — | Both `0` bad CRC | `YES` | `sysfs` | `NO` | `BLOCKED / UNKNOWN` |
-| **Thermal** | Temps & throttling | MT6768 zones | `MTK_INTERNAL_SPM.ko` | — | Vendor `.ko` | `YES` | `sysfs` | `NO` | `BLOCKED / UNKNOWN` |
-| **Sensors** | 18 sensors | MTK `hf_manager` | `scp.ko` + `hf_manager` | — | **Proprietary SCP** | `NO` | Deferred | `NO` | `BLOCKED / UNKNOWN` |
-| **Cameras** | 2 CSI cameras | Rear + Front | `ccu_isp4.ko` + CamHAL3 | `lib3a.ccu` | **Proprietary CamHAL3** | `NO` | Deferred | `NO` | `BLOCKED / UNKNOWN` |
+| Subsystem | Required Assessment | Hardware / Stock Android Evidence | Linux / Reference Driver Status | Current TB330FU-Linux Status |
+|---|---|---|---|---|
+| **SoC / CPU** | `MT8786V/N` / `MT6768` | `6× Cortex-A55 + 2× Cortex-A75`, `aarch64` (`adb`) | Built-in ARM64 + vendor `cpufreq_v2` (Ref A verified) | `USERSPACE INTEGRATED` (`QEMU TESTED` on `virt`; sleep test `5a608a43` proved LK→kernel→init on physical CPU) |
+| **RAM** | Memory & zram | `3,905,668 kB` (`~4 GB` total) + `ldo_vdram2` (`adb`) | Built-in + `zram.ko` | `KERNEL CONFIGURED` / `USERSPACE INTEGRATED` (`tb330fu-zram.service`; `QEMU TESTED`) |
+| **eMMC** | `11230000.mmc` storage | `54` GPT partitions (`p52` `userdata`, `p6` `expdb`) | `mtk-mmc.ko` + `cqhci.ko` + `modules.dep` closure | `KERNEL CONFIGURED` / `USERSPACE INTEGRATED` (`e2fsck`/`resize2fs` `QEMU TESTED` on `vda`; physical blocked by `stage1` module-order defect) |
+| **Display** | Panel, res, 90 Hz | `1200×1920@90Hz`, `nt36523n_dsi_vdo_tcl_drv` (`expdb.bin`) | Ref A: `tb330fu_ovl` + `tb330fu_con` + `tb330fu_fb` + `simpledrm` (panel-agnostic LK FB `0x7c8e0000`); Stock: `mediatek-drm.ko` | `STOCK ANDROID DRIVER OBSERVED` (`tb330fu_con`/`ovl`/`simpledrm` not yet ported to `6.6.118`) |
+| **Touchscreen** | Novatek `NVT36523N` | `NVTCapacitiveTouchScreen` (`nvt_36523n.ko` in `vendor_dlkm`) | `nvt_36523n.ko` (`0` broken CRCs) + `libinput` | `FIRMWARE IDENTIFIED` / `KERNEL CONFIGURED` (module present in rootfs, physical probe `BLOCKED / UNKNOWN`) |
+| **GPU** | `Mali-G52 MC2` | `mali_kbase_mt6768_r49.ko` (`adb`) | `mali_kbase` (`0` broken CRCs, no Android userspace blob) or out-of-tree `panfrost.ko` + `kmsro` (Ref A verified on `6.6.30`) | `LINUX DRIVER AVAILABLE` (`panfrost.ko` out-of-tree test built; userspace `kmsro` deferred) |
+| **Wi-Fi** | MediaTek CONNSYS (`mt6631`) | `18000000.wifi`, `wlan_drv_gen4m_6768.ko` + `wmt_drv.ko` (`WIFI_RAM_CODE_soc1_0_1a_1.bin`) | Stock `.ko`s + `tb330fu_gkiunlock.ko` + `wmt_loader`/`wmt_launcher` + `nvdata` NVRAM (Ref A verified) | `FIRMWARE IDENTIFIED` (`modules-load.d` entries present; `gkiunlock` & `wmt_loader` not yet ported) |
+| **Bluetooth** | CONNSYS `soc1_0` | `bt_drv_connac1x.ko` (`soc1_0_ram_bt_1a_1_hdr.bin`) | `bt_drv_connac1x.ko` + `tb330fu-btd` PTY/HCI bridge + `LE_COMMAND_BITS` (Ref A) / AIDL bridge (Ref B) | `FIRMWARE IDENTIFIED` (`bt_drv_connac1x.ko` present; HCI bridge not yet ported) |
+| **USB-C** | `musb-hdrc` OTG & NCM | `musb_hdrc.ko` + `tcpc_cps8851` + `extcon-mtk-usb` + `rt_pd_manager` (`adb`) | ConfigFS `ncm.usb0` (`tb330fu-usb-ncm.service`), deferred OTG chain after boot (`extcon-mtk-usb` before `tcpci_late_sync`, no sleep) | `USERSPACE INTEGRATED` (`10-usb-ncm.network` + `tb330fu-usb-ncm`; physical blocked until PMIC+MMC+late-OTG) |
+| **Audio** | Codec, speakers | `mt6768-mt6358` + 4× `aw883xx` (`aw883xx_acf.bin`) | `snd-soc-mt6768-afe.ko` (`aw883xx` fails I2C3 `-110` in Ref A; works via `spmstub` workaround investigation in Ref B) | `FIRMWARE IDENTIFIED` / `BLOCKED / UNKNOWN` |
+| **Battery** | Charging & gauge | `sc8989x_charger` (`7-006a`/`mt6370`) + `mm8013` + `mt6358_battery` | `mm8013.ko` + `sc8989x_charger.ko` + `upower` (`PrivateUsers=no` on stock GKI) | `STOCK ANDROID DRIVER OBSERVED` (`LINUX DRIVER AVAILABLE`) |
+| **Thermal** | Temps & zones | MT6768 thermal zones + `mtk_ppm_v3` | Sysfs battery temp (`tb330fu-thermalguard` in Ref A) / vendor `.ko` | `STOCK ANDROID DRIVER OBSERVED` |
+| **Sensors** | 18 sensors | `scp.ko` + `hf_manager` | Ref B uses Android sensor AIDL + `tb330fu_iio.ko` + `iio-sensor-proxy` | `BLOCKED / UNKNOWN` (proprietary SCP/HAL dependency) |
+| **Cameras** | Rear + Front CSI | `ccu_isp4.ko` + CamHAL3 | Ref B uses Camera3 AIDL bridge + `v4l2loopback` | `BLOCKED / UNKNOWN` (proprietary CamHAL3 dependency) |
+| **Stylus** | Lenovo USI/MPP/AES | `nvt_36523n.ko` (`lenovo-stylus` `hwdb` in Ref B) | `evdev`/`libinput` + `udev` `hwdb` rules | `STOCK ANDROID DRIVER OBSERVED` |
