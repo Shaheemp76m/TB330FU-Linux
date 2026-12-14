@@ -110,12 +110,32 @@ module_loaded() {
 
 load_early_modules() {
 	if [ -d "$MODULE_DIR" ] && [ "${USB_DIAG_ONLY:-1}" = "1" ] && [ -f "$MODULE_DIR/musb_hdrc.ko" ]; then
-		kmsg "USB_DIAG_ONLY=1: loading minimal USB-NCM chain (bypassing 151-module modules.load)"
+		kmsg "USB_DIAG_ONLY=1: loading verified 32-module clock/pinctrl/pmic/mmc/USB-NCM chain"
 		loaded_mods=0
 		failed_mods=0
 		for module in \
 			aee_aed.ko \
-			phy-generic.ko \
+			clk-common.ko \
+			clk-mt6768.ko \
+			clk-mt6768-pg.ko \
+			pinctrl-mtk-v2.ko \
+			pinctrl-mt6768.ko \
+			mtk-scpsys.ko \
+			mtk-scpsys-mt6768.ko \
+			mtk-pmic-wrap.ko \
+			clkbuf.ko \
+			mrdump.ko \
+			pinctrl-mtk-common-v2_debug.ko \
+			irq-dbg.ko \
+			blocktag.ko \
+			mtk-mmc-dbg.ko \
+			ufs-mediatek-dbg.ko \
+			rpmb.ko \
+			ufs-mediatek-mod.ko \
+			mcDrvModule.ko \
+			rpmb-mtk.ko \
+			cqhci.ko \
+			mtk-mmc.ko \
 			phy-mtk-tphy.ko \
 			pd_dbg_info.ko \
 			tcpc_class.ko \
@@ -123,6 +143,7 @@ load_early_modules() {
 			tcpc_cps8851.ko \
 			tcpci_late_sync.ko \
 			extcon-mtk-usb.ko \
+			phy-generic.ko \
 			musb_hdrc.ko \
 			musb_main.ko
 		do
