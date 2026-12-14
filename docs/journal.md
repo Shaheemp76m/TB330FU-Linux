@@ -768,3 +768,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Modified `.gitignore`, `scripts/build-archarm-rootfs.sh`, `rootfs/overlay/usr/local/bin/tb330fu-hwtest`, `tests/qemu-archarm-test.sh`, `docs/installation-readiness.md`, `README.md`, `ROADMAP.md`, `docs/journal.md`.
   - Created `scripts/verify-release-artifacts.sh`, `docs/physical-device-preflight.md`, `docs/adb-hardware-reconnaissance.md`, and 14 reports under `firmware-analysis/reports/` (`live-*.md`, `android-hal-dependency-analysis.md`, `tb330fu-linux-hardware-compatibility-matrix.md`).
 - **Safety:** Physical tablet unmodified (`NOT TESTED ON PHYSICAL LINUX`, flashing remains `NO-GO`).
+
+### `2026-12-14 12:27 +05:30` — Stage 15B Complete: Driver Integration Audit, 25-Subsystem `tb330fu-hwtest`, USB-C/Modules Config & Physical Test Plans (`VERIFIED ON HOST` / `VERIFIED FROM LIVE ANDROID ADB`)
+- **Objective:** Move from Stage 15A hardware reconnaissance to actionable kernel/driver/userspace integration and physical testing preparation while keeping the tablet unmodified.
+- **Implementations & tests:**
+  - Upgraded `rootfs/overlay/usr/local/bin/tb330fu-hwtest` to all `25` subsystems with the 9 Stage 15B-H statuses and `--level host|qemu|adb|native`; verified `--level host --json | python3 -m json.tool`.
+  - Created `scripts/audit-driver-integration.py` -> all `11` priority drivers (`mtk-mmc.ko`, `musb_hdrc.ko`, `mediatek-drm.ko`, `nvt_36523n.ko`, `wlan_drv_gen4m_6768.ko`, `bt_drv_connac1x.ko`, `snd-soc-mt6768-afe.ko`, `mtk-pmic-wrap.ko`, `mt6358_battery.ko`, `mt6370-charger.ko`, `mali_kbase_mt6768_r49.ko`) passed with `bad=0`, `fw_ok=True`, matching `vermagic`.
+  - Updated `scripts/build-archarm-rootfs.sh` with `/etc/systemd/network/10-usb-ncm.network` (`usb0` `192.168.7.2/24`) and `/etc/modules-load.d/tb330fu.conf` (`vendor_dlkm` modules).
+  - Live ADB read-only check on `/sys/class/udc/musb-hdrc/state` (`not attached`, `current_speed=UNKNOWN`); `/sys/class/leds/lcd-backlight/*` and `/sys/class/typec/` returned `Permission denied`.
+- **Files created/modified:** `scripts/audit-driver-integration.py`, `rootfs/overlay/usr/local/bin/tb330fu-hwtest`, `scripts/build-archarm-rootfs.sh`, `docs/{physical-device-test-plan.md,kernel-driver-integration.md,usb-c-physical-validation.md,native-boot-feasibility.md,stock-restoration-readiness.md,journal.md}`, `README.md`, `ROADMAP.md`.
+- **Physical status:** `NOT TESTED ON PHYSICAL LINUX`; flashing remains `NO-GO` until Level 4 Windows Software Fix & official unlock eligibility are verified.

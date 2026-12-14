@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-# tb330fu-hwtest — Stage 11F evidence-based 17-subsystem diagnostic tool for TB330FU-Linux.
-# Statuses: NOT_PRESENT | DETECTED | DRIVER_LOADED | FUNCTIONAL | VALIDATED_ON_TB330FU | FAILED | UNTESTED
-# Read-only inspection only; never modifies partitions, firmware, or hardware state.
+# tb330fu-hwtest — Stage 15B-H 25-subsystem read-only hardware diagnostic tool.
+# Statuses: HARDWARE_DETECTED | DRIVER_AVAILABLE | DRIVER_LOADED | DEVICE_INITIALIZED |
+#           FUNCTIONAL_TEST_PASSED | FUNCTIONAL_TEST_FAILED | NOT_AVAILABLE | NOT_TESTED | PERMISSION_DENIED
 
 JSON_MODE=0
-if [ "${1:-}" = "--json" ]; then
-  JSON_MODE=1
-fi
+LEVEL="native"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --json) JSON_MODE=1; shift ;;
+    --level) LEVEL="${2:-native}"; shift 2 ;;
+    *) shift ;;
+  esac
+done
 
 TOTAL_CNT=0
 ROWS=()
@@ -18,218 +23,275 @@ record() {
   TOTAL_CNT=$((TOTAL_CNT + 1))
   if [ "$JSON_MODE" -eq 1 ]; then
     evidence="$(printf '%s' "$evidence" | tr '\t\r\n' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g')"
-    ROWS+=("{\"id\":$idx,\"subsystem\":\"$name\",\"status\":\"$status\",\"evidence\":\"$evidence\"}")
+    ROWS+=("{\"id\":$idx,\"subsystem\":\"$name\",\"level\":\"$LEVEL\",\"status\":\"$status\",\"evidence\":\"$evidence\"}")
   else
-    printf "[%-14s] %2d. %-18s %s\n" "$status" "$idx" "$name" "$evidence"
+    printf "[%-22s] %2d. %-16s %s\n" "$status" "$idx" "$name" "$evidence"
   fi
 }
 
-check_cpu() {
-  local arch cpus model
+has_mod() { lsmod 2>/dev/null | grep -qE "^${1//-/[_-]}[[:space:]]"; }
+
+check_1_cpu() {
+  local arch cpus
   arch="$(uname -m)"
   cpus="$(nproc 2>/dev/null || echo 0)"
-  model="$(grep -m1 -E '^(Hardware|model name|CPU implementer)' /proc/cpuinfo 2>/dev/null || true)"
   if [ "$cpus" -gt 0 ]; then
-    record 1 "cpu-soc" "FUNCTIONAL" "arch=$arch cpus=$cpus ${model:-unknown}"
+    record 1 "cpu" "FUNCTIONAL_TEST_PASSED" "arch=$arch cpus=$cpus"
   else
-    record 1 "cpu-soc" "FAILED" "unable to query CPU count"
+    record 1 "cpu" "FUNCTIONAL_TEST_FAILED" "nproc=0"
   fi
 }
 
-check_mem() {
-  local mem_kb zram
+check_2_ram() {
+  local mem_kb
   mem_kb="$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)"
-  zram="$(ls -d /sys/block/zram* 2>/dev/null | wc -l)"
   if [ "$mem_kb" -gt 0 ]; then
-    record 2 "memory" "FUNCTIONAL" "MemTotal=$((mem_kb / 1024))MiB zram_devs=$zram"
+    record 2 "ram" "FUNCTIONAL_TEST_PASSED" "MemTotal=$((mem_kb / 1024))MiB"
   else
-    record 2 "memory" "FAILED" "MemTotal unreadable"
+    record 2 "ram" "FUNCTIONAL_TEST_FAILED" "MemTotal unreadable"
   fi
 }
 
-check_kernel() {
-  local rel mods
-  rel="$(uname -r)"
-  if [ -r /proc/modules ]; then
-    mods="$(wc -l < /proc/modules 2>/dev/null || echo 0)"
-  else
-    mods=0
-  fi
-  record 3 "kernel-abi" "FUNCTIONAL" "release=$rel loaded_modules=$mods"
-}
-
-check_emmc() {
-  if [ -b /dev/mmcblk0 ] || [ -d /sys/block/mmcblk0 ]; then
-    local drv="none"
-    [ -e /sys/block/mmcblk0/device/driver ] && drv="$(basename "$(readlink -f /sys/block/mmcblk0/device/driver)")"
-    record 4 "emmc-storage" "DRIVER_LOADED" "mmcblk0 present driver=$drv sectors=$(cat /sys/block/mmcblk0/size 2>/dev/null || echo '?')"
+check_3_emmc() {
+  if [ -d /sys/block/mmcblk0 ]; then
+    record 3 "emmc" "DEVICE_INITIALIZED" "mmcblk0 sectors=$(cat /sys/block/mmcblk0/size 2>/dev/null || echo '?')"
   elif [ -d /sys/block/vda ]; then
-    record 4 "emmc-storage" "NOT_PRESENT" "QEMU virtio-blk vda active (physical mmcblk0 absent)"
+    record 3 "emmc" "NOT_AVAILABLE" "QEMU virtio-blk vda active (no mmcblk0)"
   else
-    record 4 "emmc-storage" "NOT_PRESENT" "mmcblk0 not present"
+    record 3 "emmc" "NOT_AVAILABLE" "mmcblk0 absent"
   fi
 }
 
-check_sd() {
-  if [ -d /sys/block/mmcblk1 ]; then
-    record 5 "microsd" "DRIVER_LOADED" "mmcblk1 present sectors=$(cat /sys/block/mmcblk1/size 2>/dev/null || echo '?')"
-  else
-    record 5 "microsd" "NOT_PRESENT" "mmcblk1 not present"
-  fi
-}
-
-check_usb() {
-  local udcs usb_devs
-  udcs="$(ls /sys/class/udc 2>/dev/null | wc -l)"
-  usb_devs="$(ls /sys/bus/usb/devices 2>/dev/null | wc -l)"
-  if [ "$udcs" -gt 0 ]; then
-    record 6 "usb-otg" "DRIVER_LOADED" "udc=$udcs usb_devices=$usb_devs"
-  elif [ "$usb_devs" -gt 0 ]; then
-    record 6 "usb-otg" "DETECTED" "udc=0 usb_devices=$usb_devs (host bus only)"
-  else
-    record 6 "usb-otg" "NOT_PRESENT" "no UDC or USB bus devices"
-  fi
-}
-
-check_drm() {
-  local cards bl
+check_4_display() {
+  local cards
   cards="$(ls -d /sys/class/drm/card* 2>/dev/null | wc -l)"
-  bl="$(ls /sys/class/backlight 2>/dev/null | wc -l)"
   if [ "$cards" -gt 0 ]; then
-    record 7 "display-drm" "DETECTED" "drm_cards=$cards backlights=$bl (pixel output UNTESTED)"
+    record 4 "display" "DEVICE_INITIALIZED" "drm_cards=$cards (pixel scanout NOT_TESTED)"
+  elif has_mod mediatek_drm; then
+    record 4 "display" "DRIVER_LOADED" "mediatek_drm loaded without drm card"
   else
-    record 7 "display-drm" "NOT_PRESENT" "no /sys/class/drm/card* devices"
+    record 4 "display" "NOT_AVAILABLE" "no /sys/class/drm/card*"
   fi
 }
 
-check_gpu() {
+check_5_backlight() {
+  local bl
+  bl="$(ls /sys/class/backlight 2>/dev/null | wc -l)"
+  if [ "$bl" -gt 0 ]; then
+    record 5 "backlight" "HARDWARE_DETECTED" "backlight_devs=$bl"
+  else
+    record 5 "backlight" "NOT_AVAILABLE" "no /sys/class/backlight entries"
+  fi
+}
+
+check_6_gpu() {
   local renders mali
   renders="$(ls /dev/dri/renderD* 2>/dev/null | wc -l)"
   mali="$(ls -d /sys/devices/platform/*mali* 2>/dev/null | wc -l)"
   if [ "$mali" -gt 0 ] && [ "$renders" -gt 0 ]; then
-    record 8 "gpu-mali" "DRIVER_LOADED" "mali_platform=$mali render_nodes=$renders (rendering UNTESTED)"
+    record 6 "gpu" "DRIVER_LOADED" "mali_platform=$mali render_nodes=$renders (rendering NOT_TESTED)"
   elif [ "$renders" -gt 0 ]; then
-    record 8 "gpu-mali" "DETECTED" "render_nodes=$renders mali_platform=0"
+    record 6 "gpu" "HARDWARE_DETECTED" "render_nodes=$renders"
   else
-    record 8 "gpu-mali" "NOT_PRESENT" "no Mali or renderD node"
+    record 6 "gpu" "NOT_AVAILABLE" "no Mali or renderD node"
   fi
 }
 
-check_touch() {
-  local hits
-  hits="$(grep -iE 'Name=.*(touchscreen|himax|nvt|novatek|goodix|fts)' /proc/bus/input/devices 2>/dev/null | head -n1 || true)"
-  if [ -n "$hits" ]; then
-    record 9 "touchscreen" "DETECTED" "$hits (touch events UNTESTED)"
+check_7_touchscreen() {
+  local hit
+  hit="$(grep -iE 'Name=.*(NVTCapacitiveTouchScreen|himax|nvt|touchscreen)' /proc/bus/input/devices 2>/dev/null | head -n1 || true)"
+  if [ -n "$hit" ]; then
+    record 7 "touchscreen" "DEVICE_INITIALIZED" "$hit"
+  elif has_mod nvt_36523n || has_mod himax_mmi; then
+    record 7 "touchscreen" "DRIVER_LOADED" "touch driver loaded, input node absent"
   else
-    record 9 "touchscreen" "NOT_PRESENT" "no touchscreen input device"
+    record 7 "touchscreen" "NOT_AVAILABLE" "no touchscreen input device"
   fi
 }
 
-check_hid() {
-  local hids
-  hids="$(ls /sys/bus/hid/devices 2>/dev/null | wc -l)"
-  if [ "$hids" -gt 0 ]; then
-    record 10 "keyboard-hid" "DETECTED" "hid_devices=$hids"
+check_8_power_btn() {
+  if grep -qi "mtk-pmic-keys" /proc/bus/input/devices 2>/dev/null; then
+    record 8 "power-button" "DEVICE_INITIALIZED" "mtk-pmic-keys present"
   else
-    record 10 "keyboard-hid" "NOT_PRESENT" "no HID devices attached"
+    record 8 "power-button" "NOT_AVAILABLE" "mtk-pmic-keys absent"
   fi
 }
 
-check_wifi() {
-  local wlans
-  wlans="$(ls -d /sys/class/net/wl* 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
-  if [ -n "$wlans" ]; then
-    record 11 "wifi" "DRIVER_LOADED" "interfaces=$wlans"
+check_9_vol_btns() {
+  if grep -qi "mtk-kpd" /proc/bus/input/devices 2>/dev/null; then
+    record 9 "volume-buttons" "DEVICE_INITIALIZED" "mtk-kpd present"
   else
-    record 11 "wifi" "NOT_PRESENT" "no wlan* interface"
+    record 9 "volume-buttons" "NOT_AVAILABLE" "mtk-kpd absent"
   fi
 }
 
-check_bt() {
-  local hcis
-  hcis="$(ls /sys/class/bluetooth 2>/dev/null | wc -l)"
-  if [ "$hcis" -gt 0 ]; then
-    record 12 "bluetooth" "DRIVER_LOADED" "hci_devices=$hcis"
+check_10_audio() {
+  if [ -r /proc/asound/cards ]; then
+    local c
+    c="$(grep -c '^[[:space:]]*[0-9]' /proc/asound/cards 2>/dev/null || echo 0)"
+    if [ "$c" -gt 0 ]; then
+      record 10 "audio" "DEVICE_INITIALIZED" "alsa_cards=$c"
+    else
+      record 10 "audio" "NOT_AVAILABLE" "0 ALSA cards"
+    fi
+  elif [ -e /proc/asound/cards ]; then
+    record 10 "audio" "PERMISSION_DENIED" "/proc/asound/cards unreadable"
   else
-    record 12 "bluetooth" "NOT_PRESENT" "no Bluetooth HCI device"
+    record 10 "audio" "NOT_AVAILABLE" "/proc/asound/cards absent"
   fi
 }
 
-check_audio() {
-  local cards
-  cards="$(grep -c '^[[:space:]]*[0-9]' /proc/asound/cards 2>/dev/null || echo 0)"
-  if [ "$cards" -gt 0 ]; then
-    record 13 "audio" "DRIVER_LOADED" "alsa_cards=$cards (playback/capture UNTESTED)"
+check_11_speakers() {
+  if has_mod snd_soc_aw883xx; then
+    record 11 "speakers" "DRIVER_LOADED" "snd_soc_aw883xx loaded (playback NOT_TESTED)"
   else
-    record 13 "audio" "NOT_PRESENT" "no ALSA sound cards"
+    record 11 "speakers" "NOT_AVAILABLE" "snd_soc_aw883xx not loaded"
   fi
 }
 
-check_power() {
-  local ps
-  ps="$(ls /sys/class/power_supply 2>/dev/null | tr '\n' ' ' || true)"
-  if [ -n "$ps" ]; then
-    record 14 "battery-pmic" "DETECTED" "supplies=$ps"
+check_12_mics() {
+  if has_mod snd_soc_mt6358; then
+    record 12 "microphones" "DRIVER_LOADED" "snd_soc_mt6358 loaded (capture NOT_TESTED)"
   else
-    record 14 "battery-pmic" "NOT_PRESENT" "no power_supply sysfs entries"
+    record 12 "microphones" "NOT_AVAILABLE" "snd_soc_mt6358 not loaded"
   fi
 }
 
-check_thermal() {
+check_13_jack() {
+  if grep -qi "Headset Jack" /proc/bus/input/devices 2>/dev/null; then
+    record 13 "headphone-jack" "DEVICE_INITIALIZED" "Headset Jack input present"
+  else
+    record 13 "headphone-jack" "NOT_AVAILABLE" "Headset Jack absent"
+  fi
+}
+
+check_14_battery() {
+  if [ -d /sys/class/power_supply/battery ]; then
+    record 14 "battery" "DEVICE_INITIALIZED" "power_supply/battery present"
+  elif [ -n "$(ls /sys/class/power_supply 2>/dev/null)" ]; then
+    record 14 "battery" "HARDWARE_DETECTED" "power_supply=$(ls /sys/class/power_supply | tr '\n' ' ')"
+  else
+    record 14 "battery" "NOT_AVAILABLE" "no power_supply entries"
+  fi
+}
+
+check_15_charging() {
+  if [ -d /sys/class/power_supply/charger ]; then
+    record 15 "charging" "DEVICE_INITIALIZED" "power_supply/charger present"
+  else
+    record 15 "charging" "NOT_AVAILABLE" "charger sysfs absent"
+  fi
+}
+
+check_16_thermal() {
   local tz
   tz="$(ls -d /sys/class/thermal/thermal_zone* 2>/dev/null | wc -l)"
   if [ "$tz" -gt 0 ]; then
-    record 15 "thermal" "DETECTED" "thermal_zones=$tz"
+    record 16 "thermal" "DEVICE_INITIALIZED" "thermal_zones=$tz"
   else
-    record 15 "thermal" "NOT_PRESENT" "no thermal_zone entries"
+    record 16 "thermal" "NOT_AVAILABLE" "no thermal_zone entries"
   fi
 }
 
-check_iio() {
+check_17_wifi() {
+  local wl
+  wl="$(ls -d /sys/class/net/wl* 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$wl" ]; then
+    record 17 "wifi" "DEVICE_INITIALIZED" "interfaces=$wl"
+  elif has_mod wlan_drv_gen4m_6768; then
+    record 17 "wifi" "DRIVER_LOADED" "wlan_drv_gen4m_6768 loaded"
+  else
+    record 17 "wifi" "NOT_AVAILABLE" "no wlan* interface"
+  fi
+}
+
+check_18_bt() {
+  local hci
+  hci="$(ls /sys/class/bluetooth 2>/dev/null | wc -l)"
+  if [ "$hci" -gt 0 ]; then
+    record 18 "bluetooth" "DEVICE_INITIALIZED" "hci_devices=$hci"
+  elif has_mod bt_drv_connac1x; then
+    record 18 "bluetooth" "DRIVER_LOADED" "bt_drv_connac1x loaded"
+  else
+    record 18 "bluetooth" "NOT_AVAILABLE" "no Bluetooth HCI"
+  fi
+}
+
+check_19_usbc() {
+  local udcs
+  udcs="$(ls /sys/class/udc 2>/dev/null | wc -l)"
+  if [ "$udcs" -gt 0 ]; then
+    record 19 "usb-c" "DEVICE_INITIALIZED" "udc=$(ls /sys/class/udc | tr '\n' ' ')"
+  else
+    record 19 "usb-c" "NOT_AVAILABLE" "no UDC in /sys/class/udc"
+  fi
+}
+
+check_20_otg() {
+  local usb
+  usb="$(ls /sys/bus/usb/devices 2>/dev/null | wc -l)"
+  if [ "$usb" -gt 0 ]; then
+    record 20 "usb-otg" "DEVICE_INITIALIZED" "usb_devices=$usb"
+  else
+    record 20 "usb-otg" "NOT_AVAILABLE" "no USB host devices"
+  fi
+}
+
+check_21_camera() {
+  if [ -n "$(ls /dev/video* 2>/dev/null)" ]; then
+    record 21 "camera" "HARDWARE_DETECTED" "video_nodes=$(ls /dev/video* | wc -l)"
+  else
+    record 21 "camera" "NOT_AVAILABLE" "proprietary MediaTek CamHAL3 (no V4L2 node)"
+  fi
+}
+
+check_22_sensors() {
   local iio
   iio="$(ls -d /sys/bus/iio/devices/iio:device* 2>/dev/null | wc -l)"
   if [ "$iio" -gt 0 ]; then
-    record 16 "sensors-iio" "DETECTED" "iio_devices=$iio"
+    record 22 "sensors" "DEVICE_INITIALIZED" "iio_devices=$iio"
   else
-    record 16 "sensors-iio" "NOT_PRESENT" "no IIO sensor devices"
+    record 22 "sensors" "NOT_AVAILABLE" "no IIO sensors (proprietary SCP hub)"
   fi
 }
 
-check_systemd() {
+check_23_suspend() {
+  if [ -r /sys/power/state ]; then
+    record 23 "suspend-resume" "NOT_TESTED" "states=$(cat /sys/power/state 2>/dev/null)"
+  else
+    record 23 "suspend-resume" "PERMISSION_DENIED" "/sys/power/state unreadable"
+  fi
+}
+
+check_24_pm() {
   if command -v systemctl >/dev/null 2>&1; then
-    local state
-    state="$(systemctl is-system-running 2>/dev/null || true)"
-    case "$state" in
-      running|degraded) record 17 "systemd-services" "FUNCTIONAL" "state=$state" ;;
-      starting) record 17 "systemd-services" "DETECTED" "state=starting" ;;
-      *) record 17 "systemd-services" "UNTESTED" "state=${state:-unavailable}" ;;
-    esac
+    local st
+    st="$(systemctl is-system-running 2>/dev/null || true)"
+    record 24 "power-management" "DEVICE_INITIALIZED" "systemd=$st"
   else
-    record 17 "systemd-services" "NOT_PRESENT" "systemctl not installed"
+    record 24 "power-management" "NOT_TESTED" "systemctl absent"
   fi
 }
 
-[ "$JSON_MODE" -eq 0 ] && echo "=== TB330FU-Linux 17-Subsystem Hardware Diagnostics (Stage 11F) ==="
-check_cpu
-check_mem
-check_kernel
-check_emmc
-check_sd
-check_usb
-check_drm
-check_gpu
-check_touch
-check_hid
-check_wifi
-check_bt
-check_audio
-check_power
-check_thermal
-check_iio
-check_systemd
+check_25_dt() {
+  if [ -r /sys/firmware/devicetree/base/compatible ]; then
+    record 25 "device-tree" "DEVICE_INITIALIZED" "compatible=$(tr '\0' ',' < /sys/firmware/devicetree/base/compatible 2>/dev/null)"
+  elif [ -d /sys/firmware/devicetree/base ]; then
+    record 25 "device-tree" "PERMISSION_DENIED" "DT present but properties unreadable"
+  else
+    record 25 "device-tree" "NOT_AVAILABLE" "no devicetree in sysfs"
+  fi
+}
+
+[ "$JSON_MODE" -eq 0 ] && echo "=== TB330FU-Linux 25-Subsystem Hardware Diagnostics (level=$LEVEL) ==="
+check_1_cpu; check_2_ram; check_3_emmc; check_4_display; check_5_backlight
+check_6_gpu; check_7_touchscreen; check_8_power_btn; check_9_vol_btns; check_10_audio
+check_11_speakers; check_12_mics; check_13_jack; check_14_battery; check_15_charging
+check_16_thermal; check_17_wifi; check_18_bt; check_19_usbc; check_20_otg
+check_21_camera; check_22_sensors; check_23_suspend; check_24_pm; check_25_dt
 
 if [ "$JSON_MODE" -eq 1 ]; then
-  printf '{"total":%d,"subsystems":[%s]}\n' "$TOTAL_CNT" "$(IFS=,; echo "${ROWS[*]}")"
+  printf '{"level":"%s","total":%d,"subsystems":[%s]}\n' "$LEVEL" "$TOTAL_CNT" "$(IFS=,; echo "${ROWS[*]}")"
 else
-  echo "=== Total subsystems inspected: $TOTAL_CNT (physical TB330FU validation: NOT TESTED) ==="
+  echo "=== Inspected $TOTAL_CNT subsystems (level=$LEVEL) ==="
 fi

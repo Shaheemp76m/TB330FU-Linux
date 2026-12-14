@@ -208,14 +208,37 @@ fi
 EOF
   chmod 0644 "$ROOTFS_DIR/etc/profile.d/tb330fu.sh"
 
-  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en* and DNS)
+  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en* and static USB-C NCM usb0)
   install -d "$ROOTFS_DIR/etc/systemd/network"
+  cat > "$ROOTFS_DIR/etc/systemd/network/10-usb-ncm.network" <<'\''EOF'\''
+[Match]
+Name=usb0
+
+[Network]
+Address=192.168.7.2/24
+ConfigureWithoutCarrier=yes
+EOF
   cat > "$ROOTFS_DIR/etc/systemd/network/20-wired.network" <<'\''EOF'\''
 [Match]
 Name=en* eth*
 
 [Network]
 DHCP=yes
+EOF
+
+  # Post-boot vendor_dlkm module loading list for physical TB330FU
+  install -d "$ROOTFS_DIR/etc/modules-load.d"
+  cat > "$ROOTFS_DIR/etc/modules-load.d/tb330fu.conf" <<'\''EOF'\''
+wmt_drv
+wlan_drv_gen4m_6768
+bt_drv_connac1x
+snd-soc-mt6768-afe
+snd-soc-mt6358
+mt6768-mt6358
+snd-soc-aw883xx
+mt6358-accdet
+mali_kbase_mt6768_r49
+musb_boost
 EOF
 
   # Configure sshd cleanly (non-root login allowed; root login disabled)
