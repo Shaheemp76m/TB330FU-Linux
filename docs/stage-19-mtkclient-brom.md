@@ -98,3 +98,15 @@ Across three consecutive connection attempts holding **Vol+ + Vol−** on `TB330
 - `lsusb` enumerated **`0e8d:2000 MediaTek Inc. MT65xx Preloader`** rather than `0e8d:0003` (BROM).
 - `mtk.py printgpt` either stalled at `Preloader - Disabling Watchdog...` (`0x10007000`) or looped on `Port - Handshake failed after retries`.
 - **Conclusion:** On this ZUI 17.0.502 unit, Vol+ + Vol− enters Preloader (`0e8d:2000`), not BROM (`0e8d:0003`). Per Stage 19 safety rules, no partition reads/writes or `--skipwdt` workarounds were forced.
+
+## 5. Verified BROM Detection & Read-Only Backup Results
+
+- **BROM Connection:** `Preloader - BROM mode detected.`
+  - `CPU: MT6768/MT6769(Helio P65/G85 k68v1)`
+  - `HW code: 0x707`, `HW subcode: 0x8a00`, `HW Ver: 0xca00`, `SW Ver: 0x0`
+  - `Target config: 0xe7` (`SBC: True`, `SLA: True`, `DAA: True`, `Mem read/write auth: True`)
+  - `Total disk size: 0x0000000e67800000` (`0x000000000733c000` sectors)
+- **Read-Only Partition Backups (`build/mtkclient-backups/`):**
+  - `seccfg.bin`, `proinfo.bin`, `nvdata.bin`, `nvram.bin`, `persist.bin`, `lk_a.bin`, `lk_b.bin`, `vbmeta_a.bin`, `vbmeta_b.bin`, `boot_a.bin`, `boot_b.bin`, `vendor_boot_a.bin`, `vendor_boot_b.bin`
+  - Verified with `sha256sum -c build/mtkclient-backups/SHA256SUMS`.
+- **Tablet State:** Unmodified; no `seccfg unlock`, no writes, and no erasures were executed.

@@ -878,3 +878,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-14 14:34 +05:30` — Stage 19 Repeated `0e8d:2000` Preloader Observation (`STOPPED / SAFE`)
 - **Result:** Repeated **Vol+ + Vol−** BROM attempts consistently enumerated **`0e8d:2000 MediaTek Inc. MT65xx Preloader`** instead of `0e8d:0003` (BROM), stalling at `Disabling Watchdog...` or looping on `Handshake failed`.
 - **Conclusion:** BROM `0e8d:0003` is not triggered by Vol+ + Vol− on this ZUI 17.0.502 unit (or BROM is locked down in preloader). No partition reads/writes were performed; tablet remains unmodified.
+
+### `2026-12-14 14:52 +05:30` — Stage 19 BROM Detection & Read-Only Backups (`VERIFIED`)
+- **Result:** Successfully entered BROM mode (`0e8d:0003`) while `mtkclient` was listening (`HW code: 0x707`, `HW subcode: 0x8a00`, `MT6768/MT6769`, `Target config: 0xe7`), printed full GPT table, and completed read-only backups of all 13 critical partitions (`seccfg`, `proinfo`, `nvdata`, `nvram`, `persist`, `lk_a/b`, `vbmeta_a/b`, `boot_a/b`, `vendor_boot_a/b`) to `build/mtkclient-backups/`.
+- **Integrity:** Verified with `sha256sum -c build/mtkclient-backups/SHA256SUMS`. Tablet remains unmodified.
