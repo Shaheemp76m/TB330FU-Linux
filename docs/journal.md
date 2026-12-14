@@ -1030,3 +1030,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Validation (`ALL PASS`):** `STAGE1_RAMDISK_VALIDATION`, `TEST_INITRAMFS_SUITE` (`4/4`), `TEST_VENDOR_BOOT_V4_SUITE`, `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
   - `boot.img`: `416c59b0d32f0a2d546fd2c1ddfd84bfe053e1f4677735d5edc3ec75b014ceb4`
   - `vendor_boot-tb330fu-linux.img`: `29,208,576` B, `eb2402cf9fa6c427387c7e879b2e43e055d1b4dce1b1b541f1e5c7b5b4cd8a27`
+
+### `2026-12-14 18:54 +05:30` — Stage 23 Boot-Loop Root-Cause Investigation (`VERIFIED / NO FLASH`)
+- **Read-only Fastboot:** `HA285WWZ`, `barley_row_wifi`, `current-slot: a`, `unlocked: yes`, `is-userspace: no`, `battery-voltage: 4118mV`, `battery-soc-ok: yes`.
+- **Reference projects:** Inspected `Barley-Project/tb330fu-ubuntu` (`684d207`) and `feliksyasnopolski/nevedoma-zverushka` (`118bf0b`).
+- **Root cause:** Sleep test (`5a608a43...`) proved `lk → kernel → /tb330fu-init` succeeds (resetting only on ~30–60 s hardware WDT), isolating the immediate boot-loop to crashing `.ko` modules (`mrdump.ko`, `ufs-mediatek-*`, `mcDrvModule.ko`) in `load_early_modules()`.
+- **Deliverables:** Created `docs/stage23-bootloop-root-cause.md` and `docs/stage23-flash-proposal.md`. No partitions modified.
