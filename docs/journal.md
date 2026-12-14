@@ -923,3 +923,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Pre-flash checks (`ALL_PASS`):** `product: barley_row_wifi`, `unlocked: yes`, `is-userspace: no`, `current-slot: a`, `partition-size:vendor_boot_a: 4000000`, `vendor_boot-tb330fu-linux.img` SHA-256 `0e46236b08e1ca707e948364d96bcdb0672011757b2ace95353c3be5a45cf28c`.
 - **Flash executed (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.209s`), `fastboot reboot` → `OKAY`.
 - **Post-reboot host check (25s):** No USB device enumerated on `lsusb` yet; awaiting physical screen observation.
+
+### `2026-12-14 16:11 +05:30` — First-Boot Hang Diagnosis (`READ-ONLY / NO FLASH`)
+- **Host check:** `lsusb` / `ip link` confirm `NO_TABLET_USB_ENUMERATED` after extended wait; tablet remains on Lenovo/"Powered by Android"/unlocked-warning screen.
+- **Image inspection:**
+  - `vendor_boot-tb330fu-linux.img` (`VNDRBOOT` v4, `28,549,120` B) verified to contain `vendor_ramdisk00` (`7,081,946` B), `vendor_ramdisk01` (`recovery`), and `vendor_ramdisk02` (`init_boot`, `3,564,772` B) with the updated `etc/stage1.sh` (`failed_mods`, `resize2fs`), `/sbin/e2fsck`, `/sbin/resize2fs`, and DTB `bootargs` (`console=tty0 root=/dev/ram ...`).
+  - `boot.img` (`ANDROID!` v4, `14,812,818` B) verified gzip-compressed (`1f8b0800...`), matching stock `boot_a.bin`.
+- **Earliest blind spot / failure point:** Neither `stage1` nor early kernel brings up the DSI display (`mediatek-drm.ko` is a loadable module) or USB-C NCM (`tb330fu-usb-ncm.service` only runs after `switch_root` to `systemd`), leaving any early kernel hang or `stage1` emergency-shell fallback invisible on the `lk` splash screen.
+- **Proposed next safe steps:** (1) Read-only BROM check of `userdata` / `expdb` via `mtkclient` to see whether `stage1` `resize2fs` ran, OR (2) add early USB-NCM gadget bring-up in `stage1` (`vendor_boot_a` only).
