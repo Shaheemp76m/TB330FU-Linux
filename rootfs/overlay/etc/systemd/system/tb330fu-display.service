@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU native DRM display and backlight (tb330fu_fb + simpledrm)
+After=systemd-modules-load.service tb330fu-usb-ncm.service sshd.service
+Wants=tb330fu-usb-ncm.service sshd.service
+ConditionPathExists=!/var/lib/tb330fu/no-display
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'lsmod | grep -q "^tb330fu_fb " || insmod /usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra/tb330fu_fb.ko; lsmod | grep -q "^simpledrm " || insmod /usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra/simpledrm.ko'
+
+[Install]
+WantedBy=multi-user.target

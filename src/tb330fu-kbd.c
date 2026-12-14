@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 {
 	const char *target = "tb330fu@192.168.7.2";
 	const char *key = NULL;
-	const char *remote_bin = "/dev/shm/stage26/tb330fu-kbd-server";
+	const char *remote_bin = "/usr/local/bin/tb330fu-kbd-server";
 	bool pipe_only = false;
 
 	for (int i = 1; i < argc; i++) {

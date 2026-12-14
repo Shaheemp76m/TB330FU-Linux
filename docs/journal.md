@@ -1179,3 +1179,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Root cause:** Arch Linux ARM `systemd` (`262.2-1`) installs `/etc/profile.d/80-systemd-osc-context.sh`, which emits `OSC 3008` (`\e]3008;user=tb330fu;hostname=tb330fu;bootid=...;type=command\e\\`) on Bash prompts/commands. `term_putc()` in `src/tb330fu-tty.c` previously only parsed `ESC [` (`CSI`), dropping out of escape state on `]` and printing the `OSC` payload literally.
 - **Fix (`src/tb330fu-tty.c`):** Added proper `OSC`/`DCS`/`APC`/`PM`/`SOS` (`ESC ]`/`P`/`_`/`^`/`X` terminated by `BEL` `0x07`, `ST` `ESC \\`, or `0x9c`), charset designation (`ESC (`/`)/`/`*`/`+`), `RIS` (`ESC c`), and `CHA`/`VPA`/`ECH`/`DCH`/`ICH` CSI handling.
 - **Validation:** `./tests/test-remote-kbd.sh` → `TEST_REMOTE_KBD_SUITE: VERIFIED` (including `OSC 3008`, `OSC 0`, `DCS`, `ESC ( B`, and `clear` `ESC[H ESC[J`). Rebuilt `build/stage26/tb330fu-tty` (`SHA-256: f8ab87e5c6bb1660a50f4537efa44135f7abaff424ca0d98e7b9d910ab888d5b`). Stopped before tablet deployment.
+
+### `2026-12-15 01:48 +05:30` — Preserved `v0.4-display-tty-kbd` & Added Display/TTY Persistence Units
+- **Live verification:** User confirmed `OSC 3008` metadata leak is resolved and `tb330fu-tty` + `tb330fu-kbd` work cleanly on the tablet display.
+- **Snapshot:** Saved read-only (`0444`) archive in `dist/v0.4-display-tty-kbd/` (`13/13 OK`) and tagged `28f659b` as `v0.4-display-tty-kbd` (local only).
+- **Persistence setup (rootfs-only, zero partition flashing):**
+  - Added [tb330fu-display.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-display.service) and [tb330fu-tty.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-tty.service) (`After=tb330fu-usb-ncm.service sshd.service`, kill-switch `/var/lib/tb330fu/no-display`).
+  - Updated `src/tb330fu-kbd.c` default remote server to `/usr/local/bin/tb330fu-kbd-server` and created `scripts/install-display-tty.sh`, staging all files to `/dev/shm/tb330fu-persist/` on the tablet.
