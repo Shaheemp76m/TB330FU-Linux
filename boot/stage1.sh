@@ -109,6 +109,38 @@ module_loaded() {
 }
 
 load_early_modules() {
+	if [ -d "$MODULE_DIR" ] && [ "${USB_DIAG_ONLY:-1}" = "1" ] && [ -f "$MODULE_DIR/musb_hdrc.ko" ]; then
+		kmsg "USB_DIAG_ONLY=1: loading minimal USB-NCM chain (bypassing 151-module modules.load)"
+		loaded_mods=0
+		failed_mods=0
+		for module in \
+			aee_aed.ko \
+			phy-generic.ko \
+			phy-mtk-tphy.ko \
+			pd_dbg_info.ko \
+			tcpc_class.ko \
+			mm8013.ko \
+			tcpc_cps8851.ko \
+			tcpci_late_sync.ko \
+			extcon-mtk-usb.ko \
+			musb_hdrc.ko \
+			musb_main.ko
+		do
+			if [ ! -f "$MODULE_DIR/$module" ]; then
+				kmsg "WARNING: missing USB module: $module"
+				failed_mods=$((failed_mods + 1))
+				continue
+			fi
+			if bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
+				loaded_mods=$((loaded_mods + 1))
+			else
+				kmsg "WARNING: insmod failed for $module (continuing)"
+				failed_mods=$((failed_mods + 1))
+			fi
+		done
+		kmsg "USB-NCM chain done: loaded=$loaded_mods failed=$failed_mods"
+		return 0
+	fi
 	[ -r "$MODULES_LIST" ] || { kmsg "no modules list at $MODULES_LIST"; return 0; }
 	kmsg "loading early modules from $MODULES_LIST"
 	loaded_mods=0

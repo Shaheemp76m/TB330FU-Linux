@@ -957,3 +957,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Read-only BROM dump:** `build/mtkclient-diag/userdata_1m_post_stock_boot.bin` (`8f22eb66bf9d0a637e67c53df14ab3cd5dc6d28823a4d0dd5a26d9f9dccbbac5`) — **byte-for-byte identical** to `userdata_1m.bin`.
 - **Metadata:** `TB330FU_ROOT`, `UUID=7b330f01-a111-4000-8000-000000000001`, `Block count: 655360` (`2.5 GiB`), `Mount count: 0`, `Last mount time: n/a`.
 - **Conclusion:** Even with 100% stock `boot_a.bin`, `stage1` never reached `userdata` `resize2fs`/`mount` and never brought up USB-NCM. All 13 BROM backups remain intact.
+
+### `2026-12-14 16:42 +05:30` — Minimal USB-Only `stage1` Diagnostic Prepared (`READY FOR APPROVAL / NOT FLASHED`)
+- **Change (`boot/stage1.sh`):** When `USB_DIAG_ONLY=1` (default) and `/lib/modules/musb_hdrc.ko` exists, `load_early_modules()` bypasses the 151-module `modules.load` loop and loads only the verified 11-module USB-NCM dependency chain (`aee_aed.ko`, `phy-generic.ko`, `phy-mtk-tphy.ko`, `pd_dbg_info.ko`, `tcpc_class.ko`, `mm8013.ko`, `tcpc_cps8851.ko`, `tcpci_late_sync.ko`, `extcon-mtk-usb.ko`, `musb_hdrc.ko`, `musb_main.ko`) before `setup_early_usb_ncm()` (`192.168.7.2:8080` serving `boot.log` + `dmesg.txt`).
+- **Artifacts & Tests (`ALL PASS`):**
+  - `firmware-analysis/generated/vendor_boot-tb330fu-linux.img`: `28,549,120` B (`<= 64 MiB`), SHA-256 `06894e1045b0265fbc6f6d75bdc2d9c800301656a62859b9e39e70e985acbb42`.
+  - `STAGE1_RAMDISK_VALIDATION`, `TEST_INITRAMFS_SUITE` (`4/4`), `TEST_VENDOR_BOOT_V4_SUITE`, and `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
+- **What this test will establish:** Isolates whether one of the remaining ~140 non-USB modules in `modules.load` (e.g., `mrdump.ko`, `monitor_hang.ko`, `mtk_wdt.ko`) was hanging `stage1` before `setup_early_usb_ncm()`, OR whether `lk → vendor_boot` fails before `stage1` runs.
+- **Safety:** All 13 BROM backups and stock `boot_a` remain untouched; stopped before flashing.
