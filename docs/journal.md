@@ -1150,3 +1150,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Physical tablet SSH & bidirectional ping verified:** `tb330fu@tb330fu` (`usb0` `192.168.7.2/24`), `systemd-networkd`, `tb330fu-usb-ncm`, `tb330fu-otg`, and `sshd` all `active` (`28min` uptime); `ping -c 3 192.168.7.1` from tablet succeeded (`3/3`, `0%` loss, `1.91–2.77 ms` RTT); `Accepted publickey for tb330fu` confirmed.
 - **Snapshot preserved:** Read-only (`0444`) archive in `dist/v0.3-arch-ssh-usb-ncm/` and local Git tag `v0.3-arch-ssh-usb-ncm` on `b5b3952` (not pushed).
 - **Original backups:** `build/mtkclient-backups/SHA256SUMS` (`13/13 OK`) untouched.
+
+### `2026-12-15 00:51 +05:30` — Stage 24 Display & Touchscreen Technical Diagnosis and Plan (`NO FLASH`)
+- Inspected live tablet via SSH (`192.168.7.2`), `dtb.dts`, `boot-debug` Kconfig, and `vendor_dlkm` modules.
+- Confirmed display pipeline (`nt36523n_dsi_vdo_tcl_drv`, `fb_base=0x7bce0000`, `1200x1920@90Hz`, `disp_pwm0@1100e000`) and touchscreen DT node (`/spi0@1100a000/touch@0`, `novatek,NVT-ts-spi`, `nvt_36523n.ko` + 7-module closure `56/56` `0` `loadsim` failures, firmware `novatek_ts_tcl_fw.bin` / `novatek_ts_fw.bin`).
+- Created [stage-24-display-touchscreen-plan.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-24-display-touchscreen-plan.md) with compatibility report and SSH-based isolated test plan (`tb330fu_fb` + `simpledrm` first, then `nvt_36523n`).
