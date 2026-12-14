@@ -26,9 +26,9 @@
 
 ---
 
-## 2. Decision: **NO-GO** (Physical Flashing Remains `BLOCKED`)
+## 2. Decision: **NO-GO** (Stage 13 Recovery Readiness: **Level 3**, Physical Flashing Remains `BLOCKED`)
 
-While host-side kernel compilation (`0` vendor CRC mismatches), Stage 11 initramfs/QEMU `systemd` boot, and offline `boot.img` v4 + `vendor_boot.img` v4 packaging/validation are **all verified**, physical installation is **NO-GO** until:
-1. Bootloader unlock eligibility (`OEM Unlocking` + `fastboot flashing unlock` / `sn.img` behavior) is safely checked with explicit user approval.
-2. Windows SP Flash Tool (`flash_tool.exe` / `SLA_Challenge.dll`) or Lenovo Software Fix device detection is verified without modifying partitions.
+While host-side kernel compilation (`0` vendor CRC mismatches), Stage 11 initramfs/QEMU `systemd` boot, and offline `boot.img` v4 + `vendor_boot.img` v4 packaging/validation are **all verified**, Stage 13 recovery analysis confirms physical installation is **NO-GO** until:
+1. Official bootloader unlock eligibility (`fastboot getvar` / Lenovo `sn.img`, since `fastboot flashing unlock` is community-reported as unsupported on `TB330FU` A15 `lk`) is clarified without unauthorized exploits.
+2. Windows SP Flash Tool (`flash_tool.exe` + `SLA_Challenge.dll` + encrypted `MT6768_Android_scatter.t`) or Lenovo Software Fix (`ht102605`) is verified on Windows to launch and detect the device without modifying partitions.
 3. Explicit user approval is granted under `AI_RULES.md` §3.2 for any physical device operation.

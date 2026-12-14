@@ -9,13 +9,13 @@
 1. **Linux `fastboot` (`/usr/bin/fastboot` on Arch host):**
    - Applicable when `lk.img` is functional and bootloader is unlocked.
    - Restores `boot`, `vendor_boot`, `dtbo`, `vbmeta`, `vbmeta_system`, `vbmeta_vendor`, `super`, and `userdata` from `firmware/image/`.
-2. **Windows MediaTek SP Flash Tool (`firmware/flash_tool.exe` + `Rescue.cmd` + `flash.xml`):**
-   - Targets MediaTek `BromUSB` using `MTK_AllInOne_DA-resign.bin`, `auth_sv5.auth`, `SLA_Challenge.dll`, and encrypted scatter files (`MT6768_Android_scatter.t` / `.x`).
-   - Intended for low-level recovery if `lk` is inaccessible; **untested** on this unit and subject to Lenovo SLA/DA authentication behavior.
-3. **Lenovo Software Fix (Windows):**
-   - Official Lenovo GUI tool; downloads/restores stock ROM by model/serial.
+- **Windows MediaTek SP Flash Tool (`firmware/flash_tool.exe` + `Rescue.cmd` + `flash.xml`):**
+  - Targets MediaTek `BromUSB` (`PID 0003`/`2000`) using `MTK_AllInOne_DA-resign.bin`, `auth_sv5.auth` (`daa_en=on`), `SLA_Challenge.dll` (`sla_en=on`, RSA-2048 challenge-response logged in `sla.log`), and encrypted scatter files (`MT6768_Android_scatter.t`/`.x`).
+  - Intended for low-level recovery of **signed stock images** if `lk` is inaccessible; **untested** on this unit (`Level 3` documented, not `Level 4/5`).
+- **Lenovo Software Fix (Windows, `ht102605`):**
+  - Official Lenovo Windows 10/11 Rescue tool; requires Lenovo ID and USB drivers.
 
-## 2. Known Bootloader Unlock Constraint (`BLOCKED` Until Verified)
+## 2. Fastboot Protocol vs. Unlock Constraint (`Stage 13` Correction)
 
-- `TB330FU` currently has `ro.boot.flash.locked=1`, `ro.boot.verifiedbootstate=green`, `sys.oem_unlock_allowed=0` (OEM Unlocking toggle is selectable in Developer Options, kept OFF).
-- Community reports indicate `TB330FU` ZUI builds may require a device-specific Lenovo `sn.img` unlock token (`Sn Image Auth fail` on generic `fastboot flashing unlock`). This has **not** been tested on our physical tablet.
+- `fastboot` (`37.0.0p1-android-tools` on Arch host) exposes **read-only** queries (`getvar all`, `getvar is-userspace`) even when locked, but **rejects** writes (`flash`/`erase`) while `ro.boot.flash.locked=1`.
+- Community evidence on exact build `17.0.502_ST_261010` (`Grohle/de-roo-m11`) reports `fastboot flashing unlock` does **not** exist on this `lk` bootloader (`Sn Image Auth fail` without Lenovo `sn.img`, or requires BROM `mtkclient` which violates `AI_RULES.md` §3.3). Official unlock & Windows Rescue execution remain **`NOT TESTED`**.

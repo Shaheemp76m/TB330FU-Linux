@@ -729,3 +729,15 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `./tests/test-vendor-boot-v4.sh` -> `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED` (synthetic valid v4, 9 negative corruption tests, working-copy no-op round-trip, and `vendor_ramdisk02` `stage1.cpio.lz4` swap preserving `vendor_ramdisk00`, `recovery`, and `DTB`).
   - Generated & validated `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`26,738,688` B, `sha256=c9fb1b7c0dac2a19afedb5b6a2898dd229aef01cc6d8c343f9580b130ec4a741`, `VENDOR_BOOT_V4_VALIDATION: VERIFIED`).
 - **Safety & Readiness:** Original `firmware/` (`11G`, `/mnt/extra/TB330FU_firmware`) and physical tablet completely untouched. Formal Stage 12I decision: **`NO-GO`** (`BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE`) until bootloader unlock eligibility and Windows SP Flash / Software Fix detection are verified with explicit user approval.
+
+### `2026-12-14 10:52 +05:30` — Stage 13 Complete: Stock Recovery Feasibility & Restoration Path Verification (`VERIFIED ON HOST` / Level 3 / `NO-GO`)
+- **Objective:** Evaluate all 4 stock recovery routes (Lenovo Software Fix, Fastboot, MediaTek SP Flash Tool, lower-level BROM/Preloader), audit `firmware/` security config, classify recovery readiness (`Level 0–5`), and issue a formal `GO / CONDITIONAL GO / NO-GO` installation decision.
+- **Key verified findings:**
+  - `firmware/efuse_dump.txt`: `sbc_en=on`, `daa_en=on`, `sla_en=on`, `pl_ar_en=off`; `firmware/sla.log` shows RSA-2048 SLA challenge (`SLA version: V01.00! Compare OK!`).
+  - `firmware/image/` has `preloader_barley_row_wifi.bin`, `lk.img`, `boot.img`, `vendor_boot.img` (embedding `vendor_ramdisk01` recovery & `vendor_ramdisk02` init_boot), `dtbo.img`, `vbmeta*`, `super.img`, `userdata.img`, `tee/gz/scp/spmfw/sspm/md1img`, and encrypted `MT6768_Android_scatter.t`/`.x`.
+  - Official Lenovo `ht102605` documents Windows 10/11 Software Fix Rescue; `Grohle/de-roo-m11` (`17.0.502_ST_261010`) reports `fastboot flashing unlock` is absent on `TB330FU` A15 `lk` (`Sn Image Auth fail` without Lenovo `sn.img`).
+  - Host `fastboot version 37.0.0p1-android-tools` is read-only on locked `lk` (`ro.boot.flash.locked=1`).
+- **Files created/modified:**
+  - Created 7 reports in `firmware-analysis/reports/`: `lenovo-software-fix-compatibility.md`, `fastboot-recovery-feasibility.md`, `mtk-sp-flash-tool-analysis.md`, `official-recovery-mechanisms.md`, `recovery-failure-decision-tree.md`, `recovery-readiness-assessment.md`, `stock-firmware-restoration-evidence.md`.
+  - Updated `docs/installation-readiness.md`, `docs/stock-recovery-procedure-research.md`, `README.md`, `ROADMAP.md`, `docs/journal.md`.
+- **Readiness & Decision:** **Level 3** (Restoration procedure documented; `Level 4/5` not achieved). Installation decision: **`NO-GO`** (`NOT TESTED ON PHYSICAL DEVICE`).
