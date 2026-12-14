@@ -898,3 +898,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `ro.boot.verifiedbootstate = orange`
   - `ro.boot.vbmeta.device_state = unlocked`
 - **Note:** `mtkclient` `seccfg unlock` unlocked the bootloader directly without wiping `userdata`; Orange State warning displayed at boot and Android booted normally.
+
+### `2026-12-14 15:13 +05:30` — Stage 21 Native Deployment Plan & Artifact Audit (`READY FOR APPROVAL`)
+- **Audited:** `boot.img` (`15M`, `416c59b0...`), `vendor_boot-tb330fu-linux.img` (`26M`, `8e039dbc...`), `stage1.cpio.lz4` (`1.7M`, `7047420b...`), and `archarm-rootfs.ext4` (`2.5G`) against physical `_a` slot GPT sizes (`boot_a` 32M, `vendor_boot_a` 64M, `vbmeta_a` 8M, `userdata` 45.32G).
+- **Documented:** Exact `fastboot` deployment sequence (`vbmeta_a --disable-verity --disable-verification`, `boot_a`, `vendor_boot_a`, `userdata`), USB-C NCM/SSH/`tb330fu-hwtest` first-boot diagnostics, and Fastboot/BROM rollback in `docs/stage-21-deployment-plan.md`. No flashing executed.
