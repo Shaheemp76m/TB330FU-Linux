@@ -354,6 +354,10 @@ validate_and_mount_root() {
 
 attempt_boot() {
 	root_override="$(cmdline_param root || true)"
+	# Stock MT6768 DTB chosen/bootargs sets root=/dev/ram for Android init; treat as auto-discovery.
+	if [ "$root_override" = "/dev/ram" ]; then
+		root_override=""
+	fi
 	root_dev=""
 	log_boot "ROOT_SPEC=${root_override:-auto}"
 

@@ -827,3 +827,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
     4. `/usr/lib/modules/.../vendor/` contains `326` unique `.ko` files (`18` overlapping names between `vendor_ramdisk00` and `vendor_dlkm` resolved to `vendor_dlkm` copies).
 - **Files created/modified:** Created `docs/{stage-16-preinstallation-audit.md,hardware-compatibility-matrix.md,installation-plan.md,recovery-readiness.md}`; updated `docs/journal.md`.
 - **Readiness Decision:** `HOST BUILD: COMPLETE`, `RELEASE ARTIFACTS: VERIFIED`, `KERNEL INTEGRATION: STATICALLY VERIFIED`, `BOOTLOADER READINESS: BLOCKED`, `RECOVERY READINESS: UNKNOWN (Level 1)`, `INSTALLATION PLAN: BLOCKED`, `PHYSICAL LINUX BOOT: NOT TESTED`.
+
+### `2026-12-14 13:32 +05:30` — Stage 16 Host Pre-Installation Fixes Applied & Re-Verified (`VERIFIED ON HOST`)
+- **Objective:** Resolve the 3 host-side boot/rootfs inconsistencies identified in Stage 16 (`root=/dev/ram` in DTB `chosen/bootargs`, `/vendor/firmware` path, empty `/etc/fstab`).
+- **Files changed:** Modified `boot/stage1.sh`, `scripts/build-archarm-rootfs.sh`, `docs/stage-16-preinstallation-audit.md`, `docs/journal.md`.
+- **Verification (`TB330FU_RELEASE_ARTIFACTS: VERIFIED` & `TEST_INITRAMFS_SUITE: VERIFIED`):**
+  - `build/boot/stage1.cpio.lz4` (`7047420b...`)
+  - `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`26,738,688` B, `8e039dbc...`)
+  - `build/archarm-rootfs.ext4` (`2.5G`, `33,135` files, `df38c0e8...`)
+  - `build/tb330fu-boot/boot.img` (`416c59b0...`), `Image` (`d0d372f3...`), `vmlinux.symvers` (`2db5f37a...`, `0` broken vendor imports).

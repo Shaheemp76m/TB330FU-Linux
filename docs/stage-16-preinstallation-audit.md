@@ -24,13 +24,13 @@
 1. **BOOT-BLOCKER (`HIGH`): Stock DTB `chosen/bootargs` sets `root=/dev/ram`:**
    - **Evidence:** `firmware-analysis/reports/boot-image-analysis.md` (`chosen/bootargs`: `console=tty0 root=/dev/ram ... firmware_class.path=/vendor/firmware ...`). `vendor_boot-tb330fu-linux.img` currently has `cmdline = "bootopt=64S3,32N2,64N2"` (`bootconfig = 0`).
    - **Impact:** In `boot/stage1.sh`, `cmdline_param root` will read `root=/dev/ram`, fail `find_sysfs_block_node "ram"` (`ERR_ROOT_NOT_FOUND`), and drop to Emergency Recovery instead of mounting `mmcblk0p52` / `UUID=7b330f01-a111-4000-8000-000000000001`.
-   - **Smallest Corrective Action:** Update `boot/stage1.sh` to ignore `root=/dev/ram` (treat it as `auto` fallback to `11230000.mmc` p52 / `UUID=7b330f01-...`), OR append `root=UUID=7b330f01-a111-4000-8000-000000000001` via `vendor_boot` `bootconfig`/`cmdline`.
+   - **Smallest Corrective Action:** Update `boot/stage1.sh` to ignore `root=/dev/ram` (treat it as `auto` fallback to `11230000.mmc` p52 / `UUID=7b330f01-...`), OR append `root=UUID=7b330f01-a111-4000-8000-000000000001` via `vendor_boot` `bootconfig`/`cmdline`. **`[RESOLVED ON HOST]`**
 2. **FIRMWARE PATH MISMATCH (`HIGH`): `firmware_class.path=/vendor/firmware`:**
    - **Evidence:** Stock DTB `chosen/bootargs` sets `firmware_class.path=/vendor/firmware`, while `build/archarm-rootfs` installs the `26` blobs in `/usr/lib/firmware/`.
-   - **Smallest Corrective Action:** Add a symlink `/vendor/firmware -> /usr/lib/firmware` inside `scripts/build-archarm-rootfs.sh`.
+   - **Smallest Corrective Action:** Add a symlink `/vendor/firmware -> /usr/lib/firmware` inside `scripts/build-archarm-rootfs.sh`. **`[RESOLVED ON HOST]`**
 3. **ROOTFS `/etc/fstab` IS EMPTY (`MEDIUM`):**
    - **Evidence:** `build/archarm-rootfs/etc/fstab` has only comments.
-   - **Smallest Corrective Action:** Write `UUID=7b330f01-a111-4000-8000-000000000001 / ext4 rw,noatime 0 1` to `/etc/fstab` in `build-archarm-rootfs.sh`.
+   - **Smallest Corrective Action:** Write `UUID=7b330f01-a111-4000-8000-000000000001 / ext4 rw,noatime 0 1` to `/etc/fstab` in `build-archarm-rootfs.sh`. **`[RESOLVED ON HOST]`**
 4. **SERIAL CONSOLE & MODULE COUNT (`LOW`):**
    - `serial-getty@ttyAMA0.service` targets QEMU; physical MT6768 uses `getty@tty1.service` (already enabled) + `ttyS0` if UART is wired.
    - `build/archarm-rootfs/usr/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/vendor/` contains **`326`** unique `.ko` files (`18` overlapping names between `vendor_ramdisk00` and `vendor_dlkm` resolved cleanly to `vendor_dlkm` versions).

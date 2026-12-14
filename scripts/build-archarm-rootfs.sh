@@ -276,9 +276,10 @@ EOF
     fi
   fi
   if [ -d "$ROOT_DIR/firmware-analysis/extracted/vendor/firmware/firmware" ]; then
-    install -d "$ROOTFS_DIR/usr/lib/firmware"
+    install -d "$ROOTFS_DIR/usr/lib/firmware" "$ROOTFS_DIR/vendor"
     cp -a "$ROOT_DIR/firmware-analysis/extracted/vendor/firmware/firmware/"* \
       "$ROOTFS_DIR/usr/lib/firmware/"
+    ln -sf ../usr/lib/firmware "$ROOTFS_DIR/vendor/firmware"
   fi
 
   # Install TB330FU helpers and systemd units
@@ -382,6 +383,12 @@ EOF
 
   # Ensure /etc/resolv.conf points to systemd-resolved stub or fallback cleanly
   ln -sf ../run/systemd/resolve/stub-resolv.conf "$ROOTFS_DIR/etc/resolv.conf"
+
+  # Deterministic /etc/fstab for native eMMC/QEMU ext4 rootfs
+  cat > "$ROOTFS_DIR/etc/fstab" <<'\''EOF'\''
+# TB330FU-Linux static filesystem table
+UUID=7b330f01-a111-4000-8000-000000000001  /  ext4  rw,noatime  0  1
+EOF
 
   # Create disposable 2.5 GiB sparse ext4 image with deterministic UUID/LABEL
   rm -f "$OUT_IMG"
