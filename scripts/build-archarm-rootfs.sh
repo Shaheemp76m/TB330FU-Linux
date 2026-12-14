@@ -179,10 +179,13 @@ EOF
     grep -q "^LOGIN_TIMEOUT" "$ROOTFS_DIR/etc/login.defs" || echo "LOGIN_TIMEOUT 300" >> "$ROOTFS_DIR/etc/login.defs"
   fi
 
-  # Protect device-specific kernel from generic Arch ARM kernel updates
+  # Protect device-specific kernel from generic Arch ARM kernel updates and
+  # disable Landlock/user-namespace download sandbox unsupported on Android GKI.
   if [ -f "$ROOTFS_DIR/etc/pacman.conf" ]; then
     sed -i "s|^#\?IgnorePkg.*|IgnorePkg = linux-aarch64 linux-aarch64-headers tb330fu-kernel|" "$ROOTFS_DIR/etc/pacman.conf"
     sed -i "s|^#Color|Color|" "$ROOTFS_DIR/etc/pacman.conf"
+    sed -i "s|^DownloadUser.*|#DownloadUser = alpm|" "$ROOTFS_DIR/etc/pacman.conf"
+    grep -q "^DisableSandbox" "$ROOTFS_DIR/etc/pacman.conf" || sed -i "/^\[options\]/a DisableSandbox" "$ROOTFS_DIR/etc/pacman.conf"
   fi
 
   install -d "$ROOTFS_DIR/etc/pacman.d"
