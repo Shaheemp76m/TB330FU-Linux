@@ -946,3 +946,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Validation:** `TEST_INITRAMFS_SUITE`, `TEST_VENDOR_BOOT_V4_SUITE`, `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
 - **Flash (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.132s`), `fastboot reboot` → `OKAY`.
 - **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` show **no USB gadget device enumerated**. Stopped per Option A rules without additional flashing or rollback.
+
+### `2026-12-14 16:33 +05:30` — Stock `boot_a` Isolation Test (`EXECUTED / NO USB ENUMERATION`)
+- **Pre-flash:** `product: barley_row_wifi`, `unlocked: yes`, `is-userspace: no`, `current-slot: a`, `battery-voltage: 4136mV` (`battery-soc-ok: yes`).
+- **Flash (`boot_a` ONLY):** `fastboot flash boot_a build/mtkclient-backups/boot_a.bin` (`307712f0...`, `32 MiB`) → `OKAY` (`1.143s`), `fastboot reboot` → `OKAY`.
+- **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` still show **no USB gadget enumerated**.
+- **Conclusion:** Proves the hang/lack of USB is **not** caused by our custom `boot.img` kernel compilation — it is inside `vendor_boot_a` (`lk` → `vendor_boot` DTB/`stage1`/USB-UDC bring-up).
