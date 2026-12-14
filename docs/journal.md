@@ -867,3 +867,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Created and ran [mtkclient-preflight.sh](file:///home/ross/projects/TB330FU-Linux/scripts/mtkclient-preflight.sh): `mtk.py` CLI OK, `ModemManager` inactive, `udev` `0e8d` rule missing (`/etc/udev/rules.d/52-mtk.rules` needs `sudo`), tablet currently in normal Android (`17ef:7e7d`).
 - **Next:** Install `52-mtk.rules` with `sudo`, physically enter BROM (`0e8d:0003`), run `printgpt` and read-only backups to `build/mtkclient-backups/` with `sha256sum`.
 - **Files created/updated:** `.gitignore`, `scripts/mtkclient-preflight.sh`, `docs/stage-19-mtkclient-brom.md`, `docs/journal.md`.
+
+### `2026-12-14 14:24 +05:30` — Stage 19 Live `mtkclient` Detection & Watchdog Disconnect (`PARTIAL / STOPPED ON UNSTABLE LINK`)
+- **Objective:** Test read-only `mtkclient printgpt` with `/etc/udev/rules.d/52-mtk.rules` installed (`CONFIGURED (0666/uaccess)`).
+- **Result:**
+  - `mtkclient` detected the tablet and identified `CPU: MT6768/MT6769(Helio P65/G85 k68v1)`, `HW version: 0x0`, `WDT: 0x10007000`, `Uart: 0x11002000`, `Brom payload addr: 0x100a00`, `DA payload addr: 0x201000`, `CQ_DMA addr: 0x10212000`, `Var1: 0x25`.
+  - Immediately at `Preloader - Disabling Watchdog...` (`setreg_disablewatchdogtimer`), USB dropped with `USBError(5, 'Input/Output Error')` / `struct.error: unpack requires a buffer of 2 bytes`.
+- **Safety action:** Stopped without running `--skipwdt` or attempting partition reads/writes on an unstable link. Documented `--skipwdt` purpose and risks in `docs/stage-19-mtkclient-brom.md`.

@@ -37,18 +37,30 @@ Inspected `Grohle/de-roo-m11` (tested on the exact same build `TB330FU_ROW_OPEN_
 
 ---
 
-## 3. Preflight Results & Current Blockers
+## 3. Live BROM Detection Result & Instability Stop
 
 Preflight run (`./scripts/mtkclient-preflight.sh`):
 - **Python venv:** `Python 3.14.10` (`pyusb`, `pycryptodome`, `pycryptodomex`, `pyserial`, `colorama` OK)
 - **`mtk.py` CLI:** `MTK Flash/Exploit Client V2.1.4` OK
-- **`ModemManager`:** `inactive` (will not race BROM ports)
-- **`udev (0e8d)`:** **MISSING** non-root USB permission rule (`/etc/udev/rules.d/52-mtk.rules` requires `sudo`)
-- **USB state:** `Bus 001 Device 036: ID 17ef:7e7d Lenovo TB330FU` (normal Android mode, **not BROM `0e8d:0003`**)
+- **`ModemManager`:** `inactive`
+- **`udev (0e8d)`:** `CONFIGURED (0666/uaccess)` (`/etc/udev/rules.d/52-mtk.rules` installed)
 
-**Remaining blockers before read-only BROM backup can execute:**
-1. Install `/etc/udev/rules.d/52-mtk.rules` with `sudo` and reload udev.
-2. Physically power off the tablet and plug in USB while holding **Vol+ + Vol−** to enter BROM (`0e8d:0003`).
+Live `mtkclient` connection attempt (`tools/mtkclient-venv/bin/python tools/mtkclient/mtk.py printgpt`):
+- **Device detected & SoC identified:**
+  - `Preloader - Detected regular mode !`
+  - `CPU: MT6768/MT6769(Helio P65/G85 k68v1)`
+  - `HW version: 0x0`
+  - `WDT: 0x10007000`, `Uart: 0x11002000`
+  - `Brom payload addr: 0x100a00`, `DA payload addr: 0x201000`, `CQ_DMA addr: 0x10212000`, `Var1: 0x25`
+- **Failure point (stopped per safety rule):**
+  - At `Preloader - Disabling Watchdog...` (`setreg_disablewatchdogtimer` -> `write32(0x10007000, ...)`), USB disconnected with:
+    `DeviceClass - USBError(5, 'Input/Output Error')` -> `struct.error: unpack requires a buffer of 2 bytes`
+  - Post-failure `lsusb` confirmed the tablet had dropped off the USB bus.
+- **Assessment:** Initial SoC identification succeeded, but BROM/Preloader communication was **unstable during watchdog disable** (likely either a Preloader `0e8d:2000` ~2 s timeout or ZUI 17 WDT/BROM hardening). Per Stage 19 safety rules, **we stopped without reading/writing partitions or running `--skipwdt`**.
+
+### `--skipwdt` Purpose & Risks (Documented Before Any Future Use)
+- **Purpose:** Skips `setreg_disablewatchdogtimer()` (`write32` to `0x10007000`) during `preloader.init()`.
+- **Risks:** Without disabling the hardware watchdog timer, the SoC will automatically reset if the DA upload or read/write transfer stalls beyond the WDT timeout. Never use `--skipwdt` for write operations; if ever tested for read-only `printgpt` / `r`, ensure a full power-off and stable `0e8d:0003` BROM enumeration first.
 
 ---
 
