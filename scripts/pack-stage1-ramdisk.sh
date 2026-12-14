@@ -29,6 +29,16 @@ install -m 0755 "$INIT_BIN" "$STAGE_DIR/tb330fu-init"
 install -m 0755 "$BUSYBOX_BIN" "$STAGE_DIR/bin/busybox"
 install -m 0755 "$STAGE1_SH" "$STAGE_DIR/etc/stage1.sh"
 
+# Include custom 6.6.118 early-boot helpers (INT_POL fix & expdb kmsg logger)
+for ko in \
+  "$ROOT_DIR/kernel-modules/intpol/tb330fu_intpol.ko" \
+  "$ROOT_DIR/kernel-modules/blklog/tb330fu_blklog.ko"
+do
+  if [ -f "$ko" ]; then
+    install -m 0644 "$ko" "$STAGE_DIR/lib/modules/$(basename "$ko")"
+  fi
+done
+
 # Include aarch64 e2fsck + resize2fs for pre-mount ext4 expansion on first boot
 ARCH_ROOTFS="$ROOT_DIR/build/archarm-rootfs"
 if [ -x "$ARCH_ROOTFS/usr/bin/resize2fs" ] && [ -x "$ARCH_ROOTFS/usr/bin/e2fsck" ]; then

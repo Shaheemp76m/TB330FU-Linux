@@ -109,6 +109,10 @@ module_loaded() {
 }
 
 load_early_modules() {
+	if [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
+		kmsg "loading tb330fu_intpol.ko (apply=1)"
+		bb insmod "$MODULE_DIR/tb330fu_intpol.ko" apply=1 dump=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_intpol failed"
+	fi
 	if [ -d "$MODULE_DIR" ] && [ "${USB_DIAG_ONLY:-1}" = "1" ] && [ -f "$MODULE_DIR/musb_hdrc.ko" ]; then
 		kmsg "USB_DIAG_ONLY=1: loading verified 32-module clock/pinctrl/pmic/mmc/USB-NCM chain"
 		loaded_mods=0
@@ -160,6 +164,16 @@ load_early_modules() {
 			fi
 		done
 		kmsg "USB-NCM chain done: loaded=$loaded_mods failed=$failed_mods"
+		if [ -f "$MODULE_DIR/tb330fu_blklog.ko" ]; then
+			for _i in 1 2 3 4 5; do
+				[ -r "$SYSFS_ROOT/class/block/mmcblk0p6/dev" ] && break
+				bb sleep 1
+			done
+			if [ -r "$SYSFS_ROOT/class/block/mmcblk0p6/dev" ]; then
+				expdb_devt="$(bb cat "$SYSFS_ROOT/class/block/mmcblk0p6/dev" 2>/dev/null || true)"
+				[ -n "$expdb_devt" ] && bb insmod "$MODULE_DIR/tb330fu_blklog.ko" devt="$expdb_devt" 2>"$DEV_ROOT/kmsg" && kmsg "tb330fu_blklog active on $expdb_devt"
+			fi
+		fi
 		return 0
 	fi
 	[ -r "$MODULES_LIST" ] || { kmsg "no modules list at $MODULES_LIST"; return 0; }

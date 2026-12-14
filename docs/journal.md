@@ -1022,3 +1022,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Phase 1 & 2 (`ALL PASS`):** `5cf3b69`, `vendor_boot-tb330fu-linux.img` (`19adc436...`, `28,987,392` B), `13/13` backups OK, `barley_row_wifi`, `unlocked: yes`, `current-slot: a`, `is-userspace: no`, `battery-voltage: 4113mV`.
 - **Phase 3 (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.184s`), `fastboot reboot` → `OKAY`. `boot_a`, `vbmeta_a`, `userdata`, and slot `_b` untouched.
 - **Phase 4 (25s post-reboot):** `lsusb` and `ip -br link` show **no USB gadget enumerated**. Stopped per Phase 5 rules without additional flashes or automatic rollback.
+
+### `2026-12-14 18:05 +05:30` — `tb330fu_intpol.ko` & `tb330fu_blklog.ko` Built for `6.6.118` (`VERIFIED ON HOST / READY FOR APPROVAL`)
+- **Modules built against `build/tb330fu-kernel/vmlinux.symvers` (`6.6.118-android15-8-g0393b5aebcd1-4k`):**
+  - `kernel-modules/intpol/tb330fu_intpol.ko` (`INT_POL` `0x0c53a650` fix, loaded first in `stage1` with `apply=1 dump=1`)
+  - `kernel-modules/blklog/tb330fu_blklog.ko` (writes persistent `kmsg` snapshots to verified all-zero `expdb` window `0x1120000..0x1200000`)
+- **Validation (`ALL PASS`):** `STAGE1_RAMDISK_VALIDATION`, `TEST_INITRAMFS_SUITE` (`4/4`), `TEST_VENDOR_BOOT_V4_SUITE`, `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
+  - `boot.img`: `416c59b0d32f0a2d546fd2c1ddfd84bfe053e1f4677735d5edc3ec75b014ceb4`
+  - `vendor_boot-tb330fu-linux.img`: `29,208,576` B, `eb2402cf9fa6c427387c7e879b2e43e055d1b4dce1b1b541f1e5c7b5b4cd8a27`

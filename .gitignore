@@ -12,6 +12,12 @@ out/
 *.o
 *.a
 *.btf
+*.mod
+*.mod.c
+*.order
+Module.symvers
+.modules.order.cmd
+*.cmd
 
 # External toolchains & upstream checkouts
 toolchains/
