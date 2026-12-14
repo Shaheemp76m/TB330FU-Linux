@@ -891,3 +891,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Authorization:** User explicitly authorized `mtk.py da seccfg unlock` + `mtk.py reset`.
 - **Result:** `XFlashExt - Detected V4 Lockstate`, `SecCfgV4 - hwtype found: V4`, `Write: (0x200/0x200) 100.0%`, `DaHandler - Successfully wrote seccfg.`, `Reset command was sent. Disconnect usb cable to power off.`
 - **Next:** Disconnect USB, power on tablet (expected `ORANGE` state warning & factory reset), and verify `ro.boot.flash.locked=0` / `fastboot getvar unlocked -> yes`.
+
+### `2026-12-14 15:10 +05:30` — Bootloader Unlock Verified on Physical Tablet (`VERIFIED`)
+- **ADB verification:**
+  - `ro.boot.flash.locked = 0`
+  - `ro.boot.verifiedbootstate = orange`
+  - `ro.boot.vbmeta.device_state = unlocked`
+- **Note:** `mtkclient` `seccfg unlock` unlocked the bootloader directly without wiping `userdata`; Orange State warning displayed at boot and Android booted normally.
