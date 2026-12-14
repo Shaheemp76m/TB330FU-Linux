@@ -560,6 +560,19 @@ attempt_boot() {
 		bb mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run 2>/dev/null || true
 		bb cp "$BOOT_LOG" /newroot/run/tb330fu-boot.log 2>/dev/null || true
 	fi
+	# Prevent systemd-modules-load / systemd-udevd from auto-probing all 326 unported
+	# Android vendor modules (mediatek-drm, gz_main, vcodec, mali, etc.) until Milestone D.
+	if [ -d /newroot/etc/modules-load.d ]; then
+		bb mount -t tmpfs -o mode=0755,ro tmpfs /newroot/etc/modules-load.d 2>/dev/null || true
+		kmsg "TB330FU STAGE1: masked /etc/modules-load.d for safe Milestone C boot"
+	fi
+	for _vdir in /newroot/usr/lib/modules/*/vendor /newroot/lib/modules/*/vendor; do
+		if [ -d "$_vdir" ]; then
+			bb mount -t tmpfs -o mode=0755,ro tmpfs "$_vdir" 2>/dev/null || true
+			kmsg "TB330FU STAGE1: masked $_vdir for safe Milestone C boot"
+			break
+		fi
+	done
 	con "[ OK ] Initramfs started"
 	con "[ OK ] Root filesystem mounted ($root_dev)"
 	con "[ OK ] Switching to /sbin/init"

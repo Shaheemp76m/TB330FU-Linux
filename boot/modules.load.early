@@ -8,8 +8,6 @@
 bootprof.ko
 mrdump.ko
 aee_aed.ko
-monitor_hang.ko
-aee_hangdet.ko
 mtk_printk_ctrl.ko
 nvmem_mtk-devinfo.ko
 mtk-socinfo.ko
