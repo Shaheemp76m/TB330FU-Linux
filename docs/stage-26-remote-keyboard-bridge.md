@@ -39,7 +39,7 @@ Laptop physical keyboard
 
 ## 4. Files Created / Modified & Build Hashes (`build/stage26/`)
 
-- [tb330fu-tty.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-tty.c) — Added `input.sock` (`SO_PEERCRED`, `'K'` framing), child zombie reaping, and `--test-pty-sock` host test mode (`aarch64` SHA-256: `de518d5e3011cefb05eaa61cd88ad3967e2f9563d73df0ddc11b29e1c40c4271`).
+- [tb330fu-tty.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-tty.c) — Added `input.sock` (`SO_PEERCRED`, `'K'` framing), child zombie reaping, full OSC/DCS/APC/PM/SOS (`OSC 3008` / `OSC 0`) & charset `ESC (`/`)/`/`*`/`+` state machine + `G`/`d`/`X`/`P`/`@` CSI handling, and `--test-pty-sock` host test mode (`aarch64` SHA-256: `f8ab87e5c6bb1660a50f4537efa44135f7abaff424ca0d98e7b9d910ab888d5b`).
 - [tb330fu-kbd-server.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd-server.c) — Tablet-side `tb330fu` forwarder (`aarch64` SHA-256: `5d51506e85e8d29b58ded91ae74e2cdc66fa1431380aefabf526905ada9bf5dc`).
 - [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) — Laptop client (`x86_64` SHA-256: `7c9d474598b7744cf5914897bfa588c322290ff67e06d0a44ad7e08b678fa381`).
 - [test-remote-kbd.sh](file:///home/ross/projects/TB330FU-Linux/tests/test-remote-kbd.sh) — Automated host test suite.
@@ -51,7 +51,8 @@ Laptop physical keyboard
 - `TB330FU_TTY_HEADLESS_TEST: PASS (120x37 cells)`
 - `Ctrl+]` client detach truncation: `PASS`
 - Unix socket permissions (`660`): `PASS`
-- PTY + socket end-to-end (`STAGE26_OK_ABC_123`, 300-byte sequence, UTF-8, Backspace, `Ctrl+C`, `Ctrl+Z`, arrows/F1, malformed frame rejection, disconnect + reconnect): `PASS`
+- PTY + socket end-to-end (`STAGE26_OK_ABC_123`, 300-byte sequence, UTF-8, Backspace, `Ctrl+C`, `Ctrl+Z`, arrows/F1, `OSC 3008` / `OSC 0` / `DCS` / `ESC ( B`, malformed frame rejection, disconnect + reconnect): `PASS`
+- `clear` (`ESC[H ESC[J`): `PASS`
 - **`TEST_REMOTE_KBD_SUITE: VERIFIED`**
 
 ---

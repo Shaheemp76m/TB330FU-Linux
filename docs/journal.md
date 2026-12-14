@@ -1174,3 +1174,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Created `src/tb330fu-kbd-server.c` (tablet forwarder under `tb330fu`) and `src/tb330fu-kbd.c` (laptop raw-TTY SSH client with `Ctrl+]` detach).
 - Verified `./tests/test-remote-kbd.sh` → `TEST_REMOTE_KBD_SUITE: VERIFIED` (headless render, `660` perms, long input, backspace, `Ctrl+C`/`Z`, malformed frame rejection, disconnect/reconnect).
 - Documented in [stage-26-remote-keyboard-bridge.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-26-remote-keyboard-bridge.md). Stopped before Phase B deployment awaiting approval.
+
+### `2026-12-15 01:39 +05:30` — Fixed `OSC 3008` Shell-Integration Metadata Leak in `tb330fu-tty` (`HOST VERIFIED`)
+- **Root cause:** Arch Linux ARM `systemd` (`262.2-1`) installs `/etc/profile.d/80-systemd-osc-context.sh`, which emits `OSC 3008` (`\e]3008;user=tb330fu;hostname=tb330fu;bootid=...;type=command\e\\`) on Bash prompts/commands. `term_putc()` in `src/tb330fu-tty.c` previously only parsed `ESC [` (`CSI`), dropping out of escape state on `]` and printing the `OSC` payload literally.
+- **Fix (`src/tb330fu-tty.c`):** Added proper `OSC`/`DCS`/`APC`/`PM`/`SOS` (`ESC ]`/`P`/`_`/`^`/`X` terminated by `BEL` `0x07`, `ST` `ESC \\`, or `0x9c`), charset designation (`ESC (`/`)/`/`*`/`+`), `RIS` (`ESC c`), and `CHA`/`VPA`/`ECH`/`DCH`/`ICH` CSI handling.
+- **Validation:** `./tests/test-remote-kbd.sh` → `TEST_REMOTE_KBD_SUITE: VERIFIED` (including `OSC 3008`, `OSC 0`, `DCS`, `ESC ( B`, and `clear` `ESC[H ESC[J`). Rebuilt `build/stage26/tb330fu-tty` (`SHA-256: f8ab87e5c6bb1660a50f4537efa44135f7abaff424ca0d98e7b9d910ab888d5b`). Stopped before tablet deployment.

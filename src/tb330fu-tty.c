@@ -169,10 +169,25 @@ static void term_csi(struct term *t, char final)
 	case 'D':
 		t->cur_x = (t->cur_x > (unsigned int)(p1 ? p1 : 1)) ? t->cur_x - (unsigned int)(p1 ? p1 : 1) : 0;
 		break;
+	case 'G': {
+		unsigned int c = (p1 > 0) ? (unsigned int)(p1 - 1) : 0;
+		t->cur_x = (c < t->cols) ? c : (t->cols - 1);
+		break;
+	}
+	case 'd': {
+		unsigned int r = (p1 > 0) ? (unsigned int)(p1 - 1) : 0;
+		t->cur_y = (r < t->rows) ? r : (t->rows - 1);
+		break;
+	}
 	case 'J':
 		if (p1 == 2 || p1 == 3) {
 			for (unsigned int r = 0; r < t->rows; r++)
 				term_clear_row(t, r);
+		} else if (p1 == 1) {
+			for (unsigned int r = 0; r < t->cur_y; r++)
+				term_clear_row(t, r);
+			for (unsigned int c = 0; c <= t->cur_x && c < t->cols; c++)
+				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
 		} else if (p1 == 0) {
 			for (unsigned int c = t->cur_x; c < t->cols; c++)
 				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
@@ -184,10 +199,46 @@ static void term_csi(struct term *t, char final)
 		if (p1 == 0) {
 			for (unsigned int c = t->cur_x; c < t->cols; c++)
 				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		} else if (p1 == 1) {
+			for (unsigned int c = 0; c <= t->cur_x && c < t->cols; c++)
+				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
 		} else if (p1 == 2) {
 			term_clear_row(t, t->cur_y);
 		}
 		break;
+	case 'X': {
+		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
+		for (unsigned int i = 0; i < n && (t->cur_x + i) < t->cols; i++)
+			t->cells[t->cur_y * t->cols + t->cur_x + i] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		break;
+	}
+	case 'P': {
+		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
+		unsigned int row_off = t->cur_y * t->cols;
+		if (t->cur_x + n < t->cols) {
+			memmove(&t->cells[row_off + t->cur_x],
+				&t->cells[row_off + t->cur_x + n],
+				(t->cols - t->cur_x - n) * sizeof(struct cell));
+		}
+		unsigned int clr_from = (t->cols > n) ? (t->cols - n) : t->cur_x;
+		if (clr_from < t->cur_x)
+			clr_from = t->cur_x;
+		for (unsigned int c = clr_from; c < t->cols; c++)
+			t->cells[row_off + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		break;
+	}
+	case '@': {
+		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
+		unsigned int row_off = t->cur_y * t->cols;
+		if (t->cur_x + n < t->cols) {
+			memmove(&t->cells[row_off + t->cur_x + n],
+				&t->cells[row_off + t->cur_x],
+				(t->cols - t->cur_x - n) * sizeof(struct cell));
+		}
+		for (unsigned int i = 0; i < n && (t->cur_x + i) < t->cols; i++)
+			t->cells[row_off + t->cur_x + i] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		break;
+	}
 	case 'm':
 		if (semi)
 			*semi = ';';
@@ -201,10 +252,24 @@ static void term_csi(struct term *t, char final)
 static void term_putc(struct term *t, uint8_t ch)
 {
 	t->dirty = true;
+	/* esc_state: 0=normal, 1=ESC, 2=CSI, 3=OSC/DCS/APC/PM/SOS, 4=charset, 5=ESC-in-string */
 	if (t->esc_state == 1) {
 		if (ch == '[') {
 			t->esc_state = 2;
 			t->csi_len = 0;
+		} else if (ch == ']' || ch == 'P' || ch == '_' || ch == '^' || ch == 'X') {
+			t->esc_state = 3;
+		} else if (ch == '(' || ch == ')' || ch == '*' || ch == '+') {
+			t->esc_state = 4;
+		} else if (ch == 'c') {
+			t->cur_fg = 7;
+			t->cur_bg = 0;
+			t->bold = false;
+			t->cur_x = 0;
+			t->cur_y = 0;
+			for (unsigned int r = 0; r < t->rows; r++)
+				term_clear_row(t, r);
+			t->esc_state = 0;
 		} else {
 			t->esc_state = 0;
 		}
@@ -221,8 +286,39 @@ static void term_putc(struct term *t, uint8_t ch)
 		}
 		return;
 	}
+	if (t->esc_state == 3) {
+		if (ch == 0x07 || ch == 0x9c) {
+			t->esc_state = 0;
+		} else if (ch == 0x1b) {
+			t->esc_state = 5;
+		}
+		return;
+	}
+	if (t->esc_state == 4) {
+		t->esc_state = 0;
+		return;
+	}
+	if (t->esc_state == 5) {
+		if (ch == '\\') {
+			t->esc_state = 0;
+		} else if (ch == 0x1b) {
+			t->esc_state = 5;
+		} else if (ch == '[') {
+			t->esc_state = 2;
+			t->csi_len = 0;
+		} else if (ch == ']' || ch == 'P' || ch == '_' || ch == '^' || ch == 'X') {
+			t->esc_state = 3;
+		} else {
+			t->esc_state = 0;
+		}
+		return;
+	}
 	if (ch == 0x1b) {
 		t->esc_state = 1;
+		return;
+	}
+	if (ch == 0x9d) { /* 8-bit C1 OSC */
+		t->esc_state = 3;
 		return;
 	}
 	if (ch == '\r') {
