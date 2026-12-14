@@ -990,3 +990,14 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `boot_a.bin` (`32M`, `ANDROID!`, `307712f0...`, matches `firmware/image/boot.img`)
   - `vendor_boot_a.bin` (`64M`, `VNDRBOOT`, `c6020f15...`)
 - **Phase C (Recovery plan, NOT executed):** Restore `vbmeta_a`, `boot_a`, and `vendor_boot_a` on slot `_a` via Fastboot without touching slot `_b`, `lk`, `seccfg`, `nvram`, `nvdata`, or `userdata`. **Caveat:** Since `userdata` currently holds Stage 21 `archarm-rootfs` (`ext4`) instead of Android `F2FS`, Android may require a `userdata` wipe/re-init to finish booting into Android UI.
+
+### `2026-12-14 17:05 +05:30` — Full Stock Android Recovery Executed (`FLASHED / REBOOTING`)
+- **Authorization:** User explicitly approved full stock recovery (`vbmeta_a`, `boot_a`, `vendor_boot_a`, `userdata`).
+- **Pre-flash:** `product: barley_row_wifi`, `unlocked: yes`, `is-userspace: no`, `current-slot: a`.
+- **Fastboot commands executed (all `OKAY`, slot `_b` / `lk` / `seccfg` / `nvram` / `nvdata` untouched):**
+  1. `fastboot flash vbmeta_a build/mtkclient-backups/vbmeta_a.bin` → `OKAY` (`0.321s`)
+  2. `fastboot flash boot_a build/mtkclient-backups/boot_a.bin` → `OKAY` (`1.179s`)
+  3. `fastboot flash vendor_boot_a build/mtkclient-backups/vendor_boot_a.bin` → `OKAY` (`2.487s`)
+  4. `fastboot flash userdata firmware/image/userdata.img` → `OKAY` (`0.470s`)
+  5. `fastboot reboot` → `OKAY` (`0.051s`)
+- **Preservation:** All 13 original BROM backups and custom TB330FU-Linux build artifacts remain intact.
