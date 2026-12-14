@@ -931,3 +931,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `boot.img` (`ANDROID!` v4, `14,812,818` B) verified gzip-compressed (`1f8b0800...`), matching stock `boot_a.bin`.
 - **Earliest blind spot / failure point:** Neither `stage1` nor early kernel brings up the DSI display (`mediatek-drm.ko` is a loadable module) or USB-C NCM (`tb330fu-usb-ncm.service` only runs after `switch_root` to `systemd`), leaving any early kernel hang or `stage1` emergency-shell fallback invisible on the `lk` splash screen.
 - **Proposed next safe steps:** (1) Read-only BROM check of `userdata` / `expdb` via `mtkclient` to see whether `stage1` `resize2fs` ran, OR (2) add early USB-NCM gadget bring-up in `stage1` (`vendor_boot_a` only).
+
+### `2026-12-14 16:17 +05:30` — Option 1 Read-Only BROM Diagnosis (`VERIFIED`)
+- **BROM Read (`build/mtkclient-diag/`):**
+  - `expdb.bin` (`20 MiB`, SHA-256 `f2499e7beb3fcdb268c6f8c59e254a74946b2b9ca32f4c11cf06f1fa266db2df`)
+  - `userdata_1m.bin` (`1 MiB` from offset `0x30f000000`, SHA-256 `8f22eb66bf9d0a637e67c53df14ab3cd5dc6d28823a4d0dd5a26d9f9dccbbac5`)
+- **Findings:**
+  - `userdata_1m.bin` ext4 superblock: `TB330FU_ROOT`, `UUID=7b330f01-a111-4000-8000-000000000001`, `Block count: 655360` (`2.5 GiB`), `Mount count: 0`, `Last mount time: n/a` (`Mon Dec 14 13:30:53 2026`). **Definitively proves `stage1` `resize2fs` and `mount` never executed.**
+  - `expdb.bin` contains no logs from our `28,378,987`-byte `vendor_boot` or `6.6.118` Linux panic (only earlier stock `lk` line `ramdisk @ 0x47c80000 (27583762)`).
+- **Conclusion:** Failure occurs **before `userdata` mounting** — either (a) `boot_a` (`build/tb330fu-boot/boot.img`) hung/panicked before `stage1` started, or (b) `stage1` failed during module loading / storage discovery (`ERR_NO_STORAGE`) and dropped to the silent emergency shell without touching `userdata`.
