@@ -981,3 +981,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Pre-flash:** `barley_row_wifi`, `unlocked: yes`, `is-userspace: no`, `current-slot: a`.
 - **Flash executed:** `boot_a` (`build/tb330fu-boot/boot.img`, `416c59b0...`) → `OKAY` (`0.575s`), `vendor_boot_a` (`firmware-analysis/generated/vendor_boot-tb330fu-linux.img`, `bac87753...`) → `OKAY` (`1.335s`), `fastboot reboot` → `OKAY`.
 - **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` still show **no USB gadget enumerated**. Stopped without further flashing.
+
+### `2026-12-14 16:58 +05:30` — Emergency Boot-Loop Diagnosis & Stock Recovery Plan (`READ-ONLY / AWAITING APPROVAL`)
+- **Symptoms:** After Option 2 (`boot_a` = `build/tb330fu-boot/boot.img`, `vendor_boot_a` = `vendor_boot-tb330fu-linux.img` with `bac87753...`), tablet entered a Lenovo-logo-to-black-screen boot loop.
+- **Phase A (Fastboot read-only):** Primary bootloader Fastboot IS accessible (`HA285WWZ`, `product: barley_row_wifi`, `unlocked: yes`, `current-slot: a`, `is-userspace: no`, `vbmeta_a=0x800000`, `boot_a=0x2000000`, `vendor_boot_a=0x4000000`).
+- **Phase B (Backup verification):** `sha256sum -c build/mtkclient-backups/SHA256SUMS` passed `13/13 OK`:
+  - `vbmeta_a.bin` (`8.0M`, `AVB0`, `ee7b4498...`)
+  - `boot_a.bin` (`32M`, `ANDROID!`, `307712f0...`, matches `firmware/image/boot.img`)
+  - `vendor_boot_a.bin` (`64M`, `VNDRBOOT`, `c6020f15...`)
+- **Phase C (Recovery plan, NOT executed):** Restore `vbmeta_a`, `boot_a`, and `vendor_boot_a` on slot `_a` via Fastboot without touching slot `_b`, `lk`, `seccfg`, `nvram`, `nvdata`, or `userdata`. **Caveat:** Since `userdata` currently holds Stage 21 `archarm-rootfs` (`ext4`) instead of Android `F2FS`, Android may require a `userdata` wipe/re-init to finish booting into Android UI.
