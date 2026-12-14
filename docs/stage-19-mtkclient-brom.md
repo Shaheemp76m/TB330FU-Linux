@@ -92,3 +92,9 @@ r vendor_boot_b build/mtkclient-backups/vendor_boot_b.bin"
 sha256sum build/mtkclient-backups/*.bin > build/mtkclient-backups/SHA256SUMS
 ```
 
+
+### Repeated Preloader (`0e8d:2000`) Observation
+Across three consecutive connection attempts holding **Vol+ + Vol−** on `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`:
+- `lsusb` enumerated **`0e8d:2000 MediaTek Inc. MT65xx Preloader`** rather than `0e8d:0003` (BROM).
+- `mtk.py printgpt` either stalled at `Preloader - Disabling Watchdog...` (`0x10007000`) or looped on `Port - Handshake failed after retries`.
+- **Conclusion:** On this ZUI 17.0.502 unit, Vol+ + Vol− enters Preloader (`0e8d:2000`), not BROM (`0e8d:0003`). Per Stage 19 safety rules, no partition reads/writes or `--skipwdt` workarounds were forced.

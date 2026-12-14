@@ -874,3 +874,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `mtkclient` detected the tablet and identified `CPU: MT6768/MT6769(Helio P65/G85 k68v1)`, `HW version: 0x0`, `WDT: 0x10007000`, `Uart: 0x11002000`, `Brom payload addr: 0x100a00`, `DA payload addr: 0x201000`, `CQ_DMA addr: 0x10212000`, `Var1: 0x25`.
   - Immediately at `Preloader - Disabling Watchdog...` (`setreg_disablewatchdogtimer`), USB dropped with `USBError(5, 'Input/Output Error')` / `struct.error: unpack requires a buffer of 2 bytes`.
 - **Safety action:** Stopped without running `--skipwdt` or attempting partition reads/writes on an unstable link. Documented `--skipwdt` purpose and risks in `docs/stage-19-mtkclient-brom.md`.
+
+### `2026-12-14 14:34 +05:30` — Stage 19 Repeated `0e8d:2000` Preloader Observation (`STOPPED / SAFE`)
+- **Result:** Repeated **Vol+ + Vol−** BROM attempts consistently enumerated **`0e8d:2000 MediaTek Inc. MT65xx Preloader`** instead of `0e8d:0003` (BROM), stalling at `Disabling Watchdog...` or looping on `Handshake failed`.
+- **Conclusion:** BROM `0e8d:0003` is not triggered by Vol+ + Vol− on this ZUI 17.0.502 unit (or BROM is locked down in preloader). No partition reads/writes were performed; tablet remains unmodified.
