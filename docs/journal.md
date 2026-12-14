@@ -1011,3 +1011,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Key architectural findings:**
   - Uses `rdinit=/tb330fu-init` in `vendor_cmdline`, strips `dvfsrc-vcore-supply`/`req-vcore` from `mmc@11230000`, sets `ldo_vdram2` `regulator-always-on`, programs `INT_POL` (`0x0c53a650`) before `i2c-mt65xx`, loads `extcon-mtk-usb` before `tcpci_late_sync` with no sleep, and uses `tb330fu_con`/`simpledrm`/`tb330fu_blklog` for display and `expdb` logging.
 - **Deliverables:** Created `docs/STAGE-22-REFERENCE-ARCHITECTURE-ANALYSIS.md` and `docs/STAGE-22-NEXT-STEPS.md`; updated `.gitignore`. No production boot artifacts, firmware, or backups modified.
+
+### `2026-12-14 17:34 +05:30` — Stage 23 P0/P1 OS Boot Fixes Applied (`VERIFIED ON HOST & QEMU / NOT FLASHED`)
+- **DTB patcher (`scripts/patch-tb330fu-dtb.sh`):** Strips `dvfsrc-vcore-supply`/`req-vcore` from `/mmc@11230000` and `/mmc@11240000`, sets `regulator-always-on` on `ldo_vdram2`, and disables `/mmc@11240000` (SD).
+- **Ramdisk & `vendor_cmdline` (`scripts/pack-stage1-ramdisk.sh`, `scripts/repack-vendor-boot-v4.py`):** Added `/tb330fu-init`, `--dtb` support, and `rdinit=/tb330fu-init printk.devkmsg=on log_buf_len=2m cpuidle.off=1 initcall_debug=0 ignore_loglevel systemd.mask=systemd-pstore.service lsm=bpf`.
+- **`stage1` USB-OTG order (`boot/stage1.sh`):** Loads `extcon-mtk-usb.ko` before `tcpci_late_sync.ko` with no sleep + `usb_role` (`none` → `device`) fallback before binding `ncm.usb0` (`192.168.7.2:8080`).
+- **Verification:** `STAGE1_RAMDISK_VALIDATION`, `TEST_INITRAMFS_SUITE` (`4/4`), `TEST_VENDOR_BOOT_V4_SUITE`, and `TB330FU_RELEASE_ARTIFACTS: VERIFIED` (`vendor_boot-tb330fu-linux.img`: `28,987,392` B, SHA-256 `19adc4363d41077a028584a187469aaa452d1f5bb7eada1fcdbfc4b4bfebaacf`). Physical tablet remains untouched on working stock Android 15.

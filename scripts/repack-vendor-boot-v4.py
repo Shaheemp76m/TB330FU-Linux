@@ -158,6 +158,7 @@ def main() -> int:
     ap.add_argument("--output", required=True, help="Output vendor_boot.img path")
     ap.add_argument("--replace-fragment", action="append", default=[], help="Replace fragment: <index_or_name>=<file>")
     ap.add_argument("--cmdline", default=None, help="Optional replacement vendor cmdline")
+    ap.add_argument("--dtb", default=None, help="Optional replacement Android DT table")
     ap.add_argument("--bootconfig", default=None, help="Optional replacement bootconfig file")
     ap.add_argument("--force", action="store_true", help="Allow overwriting existing --output")
     args = ap.parse_args()
@@ -194,6 +195,10 @@ def main() -> int:
     if args.cmdline is not None:
         parsed["cmdline"] = args.cmdline.encode("ascii")
         print(f"Updated cmdline: {args.cmdline!r}")
+    if args.dtb is not None:
+        with open(args.dtb, "rb") as df:
+            parsed["dtb"] = df.read()
+        print(f"Updated dtb: {len(parsed['dtb'])}B")
     if args.bootconfig is not None:
         with open(args.bootconfig, "rb") as bf:
             parsed["bootconfig"] = bf.read()

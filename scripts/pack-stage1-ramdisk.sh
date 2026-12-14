@@ -25,6 +25,7 @@ mkdir -p "$STAGE_DIR"/{bin,sbin,etc,proc,sys,dev,newroot,lib/modules,usr}
 ln -sfn ../lib "$STAGE_DIR/usr/lib"
 
 install -m 0755 "$INIT_BIN" "$STAGE_DIR/init"
+install -m 0755 "$INIT_BIN" "$STAGE_DIR/tb330fu-init"
 install -m 0755 "$BUSYBOX_BIN" "$STAGE_DIR/bin/busybox"
 install -m 0755 "$STAGE1_SH" "$STAGE_DIR/etc/stage1.sh"
 
@@ -59,7 +60,7 @@ lz4 -l -9 -f "$OUT_CPIO" "$OUT_LZ4"
 # Offline structural validation
 echo "=== Validating CPIO contents ==="
 CPIO_LIST="$(cpio -it < "$OUT_CPIO" 2>/dev/null)"
-for req in "init" "bin/busybox" "etc/stage1.sh" "proc" "sys" "dev" "newroot" "lib/modules"; do
+for req in "init" "tb330fu-init" "bin/busybox" "etc/stage1.sh" "proc" "sys" "dev" "newroot" "lib/modules"; do
   echo "$CPIO_LIST" | grep -qx "$req" || {
     echo "ERROR: missing required CPIO entry: $req" >&2
     exit 1

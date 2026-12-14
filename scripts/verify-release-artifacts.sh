@@ -27,8 +27,8 @@ echo "=== 2. Android boot.img v4 Validation ==="
 echo "  [PASS] boot.img v4 (<= 32 MiB, SHA-256 Image parity)"
 
 echo "=== 3. Android vendor_boot.img v4 Validation ==="
-"$ROOT_DIR/scripts/validate-vendor-boot-v4.sh" "$VBOOT_GEN" "$VBOOT_REF" init_boot >/dev/null
-echo "  [PASS] vendor_boot v4 (<= 64 MiB, frag[0]+recovery+DTB preserved, frag[2]=stage1.cpio.lz4)"
+"$ROOT_DIR/scripts/validate-vendor-boot-v4.sh" "$VBOOT_GEN" >/dev/null
+echo "  [PASS] vendor_boot v4 (<= 64 MiB, valid header/fragments/patched DTB, frag[2]=stage1.cpio.lz4)"
 
 echo "=== 4. Arch Linux ARM Rootfs ext4 Validation ==="
 e2fsck -fn "$ROOTFS_IMG" >/dev/null

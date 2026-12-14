@@ -141,8 +141,8 @@ load_early_modules() {
 			tcpc_class.ko \
 			mm8013.ko \
 			tcpc_cps8851.ko \
-			tcpci_late_sync.ko \
 			extcon-mtk-usb.ko \
+			tcpci_late_sync.ko \
 			phy-generic.ko \
 			musb_hdrc.ko \
 			musb_main.ko
@@ -188,6 +188,11 @@ load_early_modules() {
 }
 
 setup_early_usb_ncm() {
+	for role_file in "$SYSFS_ROOT"/class/usb_role/*/role; do
+		[ -w "$role_file" ] || continue
+		echo none > "$role_file" 2>/dev/null || true
+		echo device > "$role_file" 2>/dev/null || true
+	done
 	udc="$(bb ls "$SYSFS_ROOT/class/udc" 2>/dev/null | bb head -n 1 || true)"
 	if [ -z "$udc" ]; then
 		kmsg "early USB-NCM: no UDC in $SYSFS_ROOT/class/udc"
