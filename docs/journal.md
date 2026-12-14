@@ -965,3 +965,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `STAGE1_RAMDISK_VALIDATION`, `TEST_INITRAMFS_SUITE` (`4/4`), `TEST_VENDOR_BOOT_V4_SUITE`, and `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
 - **What this test will establish:** Isolates whether one of the remaining ~140 non-USB modules in `modules.load` (e.g., `mrdump.ko`, `monitor_hang.ko`, `mtk_wdt.ko`) was hanging `stage1` before `setup_early_usb_ncm()`, OR whether `lk → vendor_boot` fails before `stage1` runs.
 - **Safety:** All 13 BROM backups and stock `boot_a` remain untouched; stopped before flashing.
+
+### `2026-12-14 16:45 +05:30` — Minimal USB-Only `stage1` Flash & Result (`FLASHED / NO USB ENUMERATION`)
+- **Flash (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`06894e10...`) → `OKAY` (`1.144s`), `fastboot reboot` → `OKAY`.
+- **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` still show **no USB gadget enumerated** (`192.168.7.2:8080` unreachable).
+- **Significance:** Even with stock `boot_a.bin` and only the 11-module USB-NCM chain (bypassing all ~140 non-USB modules), no USB gadget enumerates. Checking `vendor_boot_a` structural diff against stock `vendor_boot_a.bin`.
