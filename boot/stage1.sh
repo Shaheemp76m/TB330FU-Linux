@@ -109,7 +109,7 @@ module_loaded() {
 }
 
 load_early_modules() {
-	if [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
+	if [ "${INTPOL_APPLY:-0}" = "1" ] && [ -f "$MODULE_DIR/tb330fu_intpol.ko" ]; then
 		kmsg "loading tb330fu_intpol.ko (apply=1)"
 		bb insmod "$MODULE_DIR/tb330fu_intpol.ko" apply=1 dump=1 2>"$DEV_ROOT/kmsg" || kmsg "WARNING: tb330fu_intpol failed"
 	fi
@@ -119,6 +119,7 @@ load_early_modules() {
 		failed_mods=0
 		for module in \
 			aee_aed.ko \
+			mtk_wdt.ko \
 			clk-common.ko \
 			clk-mt6768.ko \
 			clk-mt6768-pg.ko \
@@ -128,15 +129,11 @@ load_early_modules() {
 			mtk-scpsys-mt6768.ko \
 			mtk-pmic-wrap.ko \
 			clkbuf.ko \
-			mrdump.ko \
 			pinctrl-mtk-common-v2_debug.ko \
 			irq-dbg.ko \
 			blocktag.ko \
 			mtk-mmc-dbg.ko \
-			ufs-mediatek-dbg.ko \
 			rpmb.ko \
-			ufs-mediatek-mod.ko \
-			mcDrvModule.ko \
 			rpmb-mtk.ko \
 			cqhci.ko \
 			mtk-mmc.ko \

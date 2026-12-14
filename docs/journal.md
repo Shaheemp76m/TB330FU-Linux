@@ -1036,3 +1036,17 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Reference projects:** Inspected `Barley-Project/tb330fu-ubuntu` (`684d207`) and `feliksyasnopolski/nevedoma-zverushka` (`118bf0b`).
 - **Root cause:** Sleep test (`5a608a43...`) proved `lk → kernel → /tb330fu-init` succeeds (resetting only on ~30–60 s hardware WDT), isolating the immediate boot-loop to crashing `.ko` modules (`mrdump.ko`, `ufs-mediatek-*`, `mcDrvModule.ko`) in `load_early_modules()`.
 - **Deliverables:** Created `docs/stage23-bootloop-root-cause.md` and `docs/stage23-flash-proposal.md`. No partitions modified.
+
+### `2026-12-14 18:58 +05:30` — Stage 23 Minimal Repair Flash & Result (`vendor_boot_a` Only)
+1. **Date & time:** `2026-12-14 18:58 +05:30`
+2. **Phase & stage:** Stage 23 — Minimal Repair Flash (`vendor_boot_a` Only)
+3. **Objective:** Remove the four crashing modules (`mrdump.ko`, `ufs-mediatek-dbg.ko`, `ufs-mediatek-mod.ko`, `mcDrvModule.ko`) from `boot/stage1.sh`, add `mtk_wdt.ko`, rebuild `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`64 MiB`), flash ONLY `vendor_boot_a`, reboot, and check for USB-NCM enumeration.
+4. **Exact actions performed:**
+   - Updated `boot/stage1.sh` `load_early_modules()`.
+   - Rebuilt `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`64 MiB`, `SHA-256: c89ca9c2e18f9d3147cba3c6dd15ba1ed78d4341ed5731af75787845d61e23d5`) and verified with `./scripts/validate-vendor-boot-v4.sh` (`VENDOR_BOOT_V4_VALIDATION: VERIFIED`).
+   - Executed `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`OKAY`, `2.307s`) and `fastboot reboot` (`OKAY`, `0.056s`).
+   - Waited 25 seconds and checked `lsusb`, `ip -br link`, and `ip -br addr`.
+5. **Results & observed output:**
+   - `lsusb`: No `0x1d6b:0x0104` / no USB-NCM gadget enumerated on host.
+   - `ip -br link` / `ip -br addr`: Only `lo`, `eno1`, `wlan0`, `tailscale0` present (no `usb0`).
+6. **Current project state:** `vendor_boot_a` flashed cleanly; `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched. Awaiting user observation of the tablet screen state to decide next diagnostic step (e.g., `expdb` read via BROM if still bootlooping).
