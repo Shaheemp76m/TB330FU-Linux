@@ -1,17 +1,34 @@
-# TB330FU-Linux Physical Installation Readiness Gate (Stage 11)
+# TB330FU-Linux Physical Installation Readiness Assessment (Stage 12I)
 
-**Status:** `BLOCKED` (Physical device untouched; recovery & bootloader prerequisites pending)
+**Status:** `NO-GO` / `BLOCKED` for physical tablet flashing (`VERIFIED ON HOST` & `VERIFIED IN QEMU` only)
 
 ---
 
-## 1. What Is Verified (Host & QEMU Only)
+## 1. Formal 15-Point Recovery & Readiness Audit
 
-- `VERIFIED ON HOST`: CRC-preserving `6.6.118` kernel `Image` (`0` CRC mismatches vs `boot.img`, `0` broken imports across `344` vendor `.ko`s), `boot.img` v4 packaging/unpack parity, `tb330fu-update` Ed25519 + rollback, `tb330fu-hwtest` 17-subsystem diagnostics.
-- `VERIFIED IN QEMU`: BusyBox `stage1` initramfs (`UUID=`/`LABEL=`/`/dev/*`, 8 failure codes, interactive Emergency Recovery, `/run/tb330fu-boot.log` handoff), Arch Linux ARM `aarch64` + `systemd` PID 1 + `pacman` + `sshd` + `-nic none` resilience.
+| # | Question | Answer | Evidence / Status |
+|---|---|---|---|
+| 1 | Do we have the complete original firmware? | **YES** (except encrypted scatter plaintext) | `110` files (~`11 GiB`) in `firmware/`, `firmware-inventory.csv` |
+| 2 | Does it match the exact `TB330FU` model? | **YES** | `preloader_barley_row_wifi.bin`, `avbtool` fingerprint `Lenovo/TB330FU/TB330FU:15/...` |
+| 3 | Does it match the installed regional firmware? | **YES** | `S2003138_261010_ROW` (`TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010`) |
+| 4 | Are all required partitions represented? | **YES** | `preloader`, `lk`, `boot`, `vendor_boot`, `dtbo`, `vbmeta*`, `super`, `userdata`, `tee/gz/scp/spmfw/sspm/md1img` (`init_boot`/`recovery` inside `vendor_boot`) |
+| 5 | Are checksums recorded? | **YES** | `firmware-analysis/inventory/checksums.sha256` |
+| 6 | Is the official restoration tool available? | **PARTIAL** | `firmware/flash_tool.exe` (Windows) + Linux `fastboot`; Lenovo Software Fix not tested on Windows |
+| 7 | Does it support this exact model? | **YES (packaged)** / `NOT TESTED` | Bundled with `TB330FU` `S2003138_261010_ROW` image |
+| 8 | What bootloader state is required? | **Unlocked** for `fastboot` / **BROM** for SP Flash | Currently `ro.boot.flash.locked=1` |
+| 9 | Does restoration via `fastboot` require unlocking? | **YES** | Locked `lk` rejects flashing |
+| 10 | Does `fastboot` require a functioning `lk`? | **YES** | `lk` provides `fastboot` |
+| 11 | What happens if normal `fastboot` is unavailable? | **MediaTek BROM / SP Flash Tool** | `Rescue.cmd` / `flash.xml` (`BromUSB` + `auth_sv5.auth` + `SLA_Challenge.dll`) |
+| 12 | Are lower-level recovery requirements understood? | **PARTIAL** | Windows drivers & SLA challenge offline auth `NOT TESTED` |
+| 13 | Are anti-rollback restrictions known? | **YES (`0`)** | `avbtool info_image` reports `rollback_index: 0` on `boot`, `vendor_boot`, `dtbo`, `vbmeta` |
+| 14 | Is the restoration procedure documented? | **YES** | `stock-firmware-recovery-plan.md`, `recovery-completeness-matrix.md` |
+| 15 | Has restoration been tested on the exact device? | **NO** | `NOT TESTED ON PHYSICAL DEVICE` |
 
-## 2. Blocking Gates Before Any Physical Tablet Experiment
+---
 
-1. **Exact Stock Recovery Verification (`BLOCKED`):** Complete, authenticated stock `TB330FU_ROW_OPEN_USER_V5_V_ZUI_17.0.502_ST_261010` restoration procedure verified end-to-end.
-2. **Bootloader Unlock State:** Device currently has locked bootloader / Verified Boot (`AVB`).
-3. **`vendor_boot` v4 Repacking (`NOT IMPLEMENTED`):** Offline repacking & validation of `vendor_boot.img` (swapping only `vendor_ramdisk02` with `stage1.cpio.lz4` + `modules.load`) on a verified working copy.
-4. **Explicit User Approval (`AI_RULES.md` §3.2):** Required for every exact partition command before touching the physical tablet.
+## 2. Decision: **NO-GO** (Physical Flashing Remains `BLOCKED`)
+
+While host-side kernel compilation (`0` vendor CRC mismatches), Stage 11 initramfs/QEMU `systemd` boot, and offline `boot.img` v4 + `vendor_boot.img` v4 packaging/validation are **all verified**, physical installation is **NO-GO** until:
+1. Bootloader unlock eligibility (`OEM Unlocking` + `fastboot flashing unlock` / `sn.img` behavior) is safely checked with explicit user approval.
+2. Windows SP Flash Tool (`flash_tool.exe` / `SLA_Challenge.dll`) or Lenovo Software Fix device detection is verified without modifying partitions.
+3. Explicit user approval is granted under `AI_RULES.md` §3.2 for any physical device operation.

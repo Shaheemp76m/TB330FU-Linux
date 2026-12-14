@@ -718,3 +718,14 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Created `tests/test-update-recovery.sh`, `tests/test-firstboot.sh`, and 9 docs under `docs/` (`first-boot-architecture.md`, `initramfs-design.md`, `emergency-recovery.md`, `systemd-integration.md`, `remote-recovery.md`, `boot-failure-testing.md`, `storage-architecture.md`, `boot-image-integration.md`, `installation-readiness.md`).
 - **Physical device status:** `NOT TESTED ON PHYSICAL DEVICE` (`BLOCKED` until stock firmware recovery is verified and device testing is approved).
 - **Next logical milestone:** Offline `vendor_boot.img` v4 repacking/validation (`vendor_ramdisk02` swap in a working copy) + securing verified stock firmware restoration path before any physical tablet test.
+
+### `2026-12-14 10:42 +05:30` — Stage 12 Complete: Stock Recovery Engineering & Offline `vendor_boot` v4 Packaging (`VERIFIED ON HOST` / Physical `NO-GO`)
+- **Objective:** Establish stock firmware completeness & recovery plan, analyze Android Boot v4 / `vendor_boot` v4 (`vendor_ramdisk02` swap), implement deterministic `vendor_boot` v4 repacker & validator, run synthetic/working-copy round-trip tests, and issue a formal installation readiness decision.
+- **Files created/modified:**
+  - Created `scripts/repack-vendor-boot-v4.py`, `scripts/validate-vendor-boot-v4.sh`, `tests/test-vendor-boot-v4.sh`.
+  - Created `firmware-analysis/reports/{stock-firmware-completeness.md,stock-firmware-recovery-plan.md,recovery-completeness-matrix.md,tb330fu-boot-chain-deep-analysis.md,vendor-boot-v4-structure.md,boot-image-integration-plan.md}`.
+  - Created/updated `docs/{native-installation-architecture.md,stock-recovery-procedure-research.md,vendor-boot-v4-engineering.md,installation-readiness.md}`, `README.md`, `ROADMAP.md`, `docs/journal.md`.
+- **Verification results:**
+  - `./tests/test-vendor-boot-v4.sh` -> `TEST_VENDOR_BOOT_V4_SUITE: VERIFIED` (synthetic valid v4, 9 negative corruption tests, working-copy no-op round-trip, and `vendor_ramdisk02` `stage1.cpio.lz4` swap preserving `vendor_ramdisk00`, `recovery`, and `DTB`).
+  - Generated & validated `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`26,738,688` B, `sha256=c9fb1b7c0dac2a19afedb5b6a2898dd229aef01cc6d8c343f9580b130ec4a741`, `VENDOR_BOOT_V4_VALIDATION: VERIFIED`).
+- **Safety & Readiness:** Original `firmware/` (`11G`, `/mnt/extra/TB330FU_firmware`) and physical tablet completely untouched. Formal Stage 12I decision: **`NO-GO`** (`BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE`) until bootloader unlock eligibility and Windows SP Flash / Software Fix detection are verified with explicit user approval.
