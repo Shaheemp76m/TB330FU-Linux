@@ -1050,3 +1050,14 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
    - `lsusb`: No `0x1d6b:0x0104` / no USB-NCM gadget enumerated on host.
    - `ip -br link` / `ip -br addr`: Only `lo`, `eno1`, `wlan0`, `tailscale0` present (no `usb0`).
 6. **Current project state:** `vendor_boot_a` flashed cleanly; `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched. Awaiting user observation of the tablet screen state to decide next diagnostic step (e.g., `expdb` read via BROM if still bootlooping).
+
+### `2026-12-14 19:13 +05:30` — Reference `stage1.sh` `vendor_boot_a` Flash & Result
+1. **Date & time:** `2026-12-14 19:13 +05:30`
+2. **Phase & stage:** Stage 23 — Reference `tb330fu-ubuntu` `stage1.sh` Baseline Test (`vendor_boot_a` Only)
+3. **Objective:** Test `Barley-Project/tb330fu-ubuntu` `stage1.sh` + `stage1.conf` (`LABEL=TB330FU_ROOT`, `UUID=7b330f01-a111-4000-8000-000000000001`) packed onto `ZUI 17.0.502` `vendor_boot_a.bin` (`firmware-analysis/generated/vendor_boot-tb330fu-ref.img`, `64 MiB`, `SHA-256: 62426462c102e5e79bda2d8ec2cae3a406127c4684922c75e6b73c79d0867cfe`).
+4. **Exact actions performed:**
+   - Flashed `vendor_boot_a` (`OKAY`, `2.261s`) and rebooted.
+   - Waited ~20s and checked `lsusb`, `ip -br link`, and `ip -br addr`.
+5. **Results & observed output:**
+   - `lsusb` / `ip -br link`: No USB-NCM gadget (`0x1d6b:0x0104` / `usb0`) enumerated on host.
+6. **Current project state:** `boot_a`, `vbmeta_a`, `userdata`, slot `_b`, `firmware/`, and `build/mtkclient-backups/` remain untouched. Awaiting user observation of tablet screen state.
