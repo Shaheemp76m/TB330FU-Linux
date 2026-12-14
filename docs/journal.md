@@ -793,7 +793,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Observed results (serial redacted):**
   - USB enumeration: `0e8d:201c MediaTek Inc. Android` (`fastboot`).
   - `version-bootloader`: `barley_row_wifi-d87cdc5-20260319103158-`.
-  - `fastboot flashing get_unlock_ability`: `unlock_ability = 0` (`OKAY`; OEM unlocking is OFF in Developer Options).
-  - Exact partition sizes: `boot_a/b` `0x2000000` (`32 MiB`), `vendor_boot_a/b` `0x4000000` (`64 MiB`), `userdata` `0xb54cf8000` (~`45.32 GiB`), `max-download-size` `0x8000000` (`128 MiB`), `current-slot: a`, `slot-successful:a: yes`, `slot-successful:b: no`.
-  - Cleanly returned to Android via `fastboot reboot` (`OKAY`).
+  - `fastboot flashing get_unlock_ability`: `unlock_ability = 0` (`OKAY`, `0.005s`; OEM unlocking is OFF in Developer Options).
+  - Bootloader & hardware vars: `version: 0.5`, `fuse: yes`, `hw-revision: ca00`, `battery-soc-ok: yes`, `battery-voltage: 4180mV`, `logical-block-size: 0x200`, `erase-block-size: 0x80000`, `max-download-size: 0x8000000` (`128 MiB`).
+  - A/B slots: `slot-count: 2`, `current-slot: a`, `slot-retry-count:a: 1`, `slot-successful:a: yes`, `slot-successful:b: no`, `slot-unbootable:a: no`, `slot-unbootable:b: no`.
+  - Exact partition sizes: `lk_a/b` `0x200000` (`2 MiB`), `boot_a/b` `0x2000000` (`32 MiB`), `vendor_boot_a/b` `0x4000000` (`64 MiB`), `init_boot_a/b` `0x800000` (`8 MiB`), `dtbo_a/b` `0x800000` (`8 MiB`), `tee_a/b` `0x600000`, `gz_b` `0x1000000`, `scp_b` `0x600000`, `spmfw_b` `0x100000`, `sspm_b` `0x100000`, `md1img_b` `0x8000000`, `nvram` `0x4000000`, `proinfo` `0x300000`, `sec1` `0x200000`, `logo` `0x800000`, `lenovoraw` `0x1000000`, `lenovocust` `0x13100000`, `super` `0x2c0000000` (`11 GiB`), `userdata` `0xb54cf8000` (~`45.32 GiB`, `f2fs`), `otp` `0x2b00000`, `flashinfo` `0x1000000`, `sgpt` `0x8000`.
+  - Cleanly returned to Android via `fastboot reboot` (`OKAY`, `0.052s`).
 - **Files changed:** Updated `firmware-analysis/reports/fastboot-unlock-eligibility-analysis.md`, `docs/journal.md`.
