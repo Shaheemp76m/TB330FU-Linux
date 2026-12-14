@@ -134,6 +134,33 @@ load_early_modules() {
 	return 0
 }
 
+setup_early_usb_ncm() {
+	udc="$(bb ls "$SYSFS_ROOT/class/udc" 2>/dev/null | bb head -n 1 || true)"
+	if [ -z "$udc" ]; then
+		kmsg "early USB-NCM: no UDC in $SYSFS_ROOT/class/udc"
+		return 0
+	fi
+	bb mkdir -p "$SYSFS_ROOT/kernel/config" /tmp/diag 2>/dev/null || true
+	bb mount -t configfs none "$SYSFS_ROOT/kernel/config" 2>/dev/null || true
+	g="$SYSFS_ROOT/kernel/config/usb_gadget/tb330fu"
+	if [ ! -d "$g" ]; then
+		bb mkdir -p "$g" "$g/strings/0x409" "$g/configs/c.1/strings/0x409" "$g/functions/ncm.usb0" 2>/dev/null || true
+		echo 0x1d6b > "$g/idVendor" 2>/dev/null || true
+		echo 0x0104 > "$g/idProduct" 2>/dev/null || true
+		echo "TB330FU-Linux" > "$g/strings/0x409/manufacturer" 2>/dev/null || true
+		echo "TB330FU Stage1 Diag" > "$g/strings/0x409/product" 2>/dev/null || true
+		echo "tb330fu-stage1" > "$g/strings/0x409/serialnumber" 2>/dev/null || true
+		echo "NCM" > "$g/configs/c.1/strings/0x409/configuration" 2>/dev/null || true
+		bb ln -s "$g/functions/ncm.usb0" "$g/configs/c.1/" 2>/dev/null || true
+		echo "$udc" > "$g/UDC" 2>/dev/null || true
+	fi
+	bb ifconfig usb0 192.168.7.2 netmask 255.255.255.0 up 2>/dev/null || true
+	bb ln -sf "$BOOT_LOG" /tmp/diag/boot.log 2>/dev/null || true
+	bb dmesg > /tmp/diag/dmesg.txt 2>/dev/null || true
+	bb httpd -p 8080 -h /tmp/diag 2>/dev/null || true
+	kmsg "early USB-NCM bound to $udc (192.168.7.2:8080)"
+}
+
 populate_block_nodes() {
 	for dev_file in "$SYSFS_ROOT"/class/block/*/dev; do
 		[ -r "$dev_file" ] || continue
@@ -460,6 +487,7 @@ main() {
 	set_stage "03_EARLY_INIT"
 
 	load_early_modules || recovery_mode "ERR_MODULE_LOAD" "Early kernel module loading failed"
+	setup_early_usb_ncm
 	set_stage "04_HARDWARE_DISCOVERY"
 
 	while :; do

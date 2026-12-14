@@ -940,3 +940,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - `userdata_1m.bin` ext4 superblock: `TB330FU_ROOT`, `UUID=7b330f01-a111-4000-8000-000000000001`, `Block count: 655360` (`2.5 GiB`), `Mount count: 0`, `Last mount time: n/a` (`Mon Dec 14 13:30:53 2026`). **Definitively proves `stage1` `resize2fs` and `mount` never executed.**
   - `expdb.bin` contains no logs from our `28,378,987`-byte `vendor_boot` or `6.6.118` Linux panic (only earlier stock `lk` line `ramdisk @ 0x47c80000 (27583762)`).
 - **Conclusion:** Failure occurs **before `userdata` mounting** — either (a) `boot_a` (`build/tb330fu-boot/boot.img`) hung/panicked before `stage1` started, or (b) `stage1` failed during module loading / storage discovery (`ERR_NO_STORAGE`) and dropped to the silent emergency shell without touching `userdata`.
+
+### `2026-12-14 16:26 +05:30` — Option A Early USB-NCM in `stage1` (`FLASHED / NO USB ENUMERATION`)
+- **Change:** Added `setup_early_usb_ncm()` (`configfs` `ncm.usb0`, `192.168.7.2:8080` BusyBox `httpd` serving `boot.log` + `dmesg.txt`) to `boot/stage1.sh`; repacked `vendor_boot-tb330fu-linux.img` (`28,549,120` B, SHA-256 `8cf64584d24d7a3d83a4a5e6d1239406d24a8a581f79f206eefa5973a8f838dc`).
+- **Validation:** `TEST_INITRAMFS_SUITE`, `TEST_VENDOR_BOOT_V4_SUITE`, `TB330FU_RELEASE_ARTIFACTS: VERIFIED`.
+- **Flash (`vendor_boot_a` ONLY):** `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.132s`), `fastboot reboot` → `OKAY`.
+- **Host diagnostics (25s post-reboot):** `lsusb` and `ip -br link` show **no USB gadget device enumerated**. Stopped per Option A rules without additional flashing or rollback.
