@@ -907,3 +907,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Sparse transfer (`img2simg`):** Converted `build/archarm-rootfs.ext4` (`2.5 GiB`) → `build/archarm-rootfs.simg` (`703 MiB`, `b07cf01b...`); validated `0xed26ff3a` sparse header, `98` chunks, max chunk payload `64.00 MiB <= 128 MiB` (`max-download-size`), and byte-for-byte `simg2img` round-trip (`df38c0e8...`).
 - **Pre-mount `resize2fs` in `stage1`:** Added aarch64 `e2fsck`, `resize2fs`, shared libraries, and `/usr/lib -> ../lib` symlink to `scripts/pack-stage1-ramdisk.sh` and `boot/stage1.sh`; repacked `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`28,549,120` B, `baaaa143...`).
 - **Verification:** `tests/test-initramfs.sh` (`4/4` including `16384 -> 65536` block QEMU auto-expansion), `tests/test-vendor-boot-v4.sh`, and `scripts/verify-release-artifacts.sh` all passed. Physical flashing remains unexecuted.
+
+### `2026-12-14 15:44 +05:30` — First Native TB330FU-Linux Fastboot Deployment (`FLASHED / CHECKING FIRST BOOT`)
+- **Pre-write verification:** `HA285WWZ` (`product: barley_row_wifi`), `unlocked: yes`, `is-userspace: no`, `current-slot: a`; all 4 image SHA-256 checksums and 13 BROM backups verified.
+- **Fastboot commands executed (all `OKAY`, slot `_b`/`lk`/other partitions untouched):**
+  1. `fastboot flash --disable-verity --disable-verification vbmeta_a build/mtkclient-backups/vbmeta_a.bin` → `OKAY` (`0.453s`)
+  2. `fastboot flash boot_a build/tb330fu-boot/boot.img` → `OKAY` (`0.609s`)
+  3. `fastboot flash vendor_boot_a firmware-analysis/generated/vendor_boot-tb330fu-linux.img` → `OKAY` (`1.192s`)
+  4. `fastboot flash userdata build/archarm-rootfs.simg` → `6/6` sparse chunks `OKAY` (`56.916s`)
+  5. `fastboot reboot` → `OKAY` (`0.051s`)
+- **First-boot host USB check (20s post-reboot):** No USB gadget device enumerated on `lsusb` yet; checking physical screen state.
