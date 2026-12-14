@@ -16,8 +16,10 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <termios.h>
 #include <time.h>
@@ -470,7 +472,7 @@ static void kbd_handle_event(struct kbd_state *ks, const struct input_event *ev,
 	}
 }
 
-static int spawn_login(unsigned int cols, unsigned int rows, pid_t *out_pid)
+static int spawn_pty_cmd(unsigned int cols, unsigned int rows, const char *cmd, pid_t *out_pid)
 {
 	int master = posix_openpt(O_RDWR | O_NOCTTY);
 	if (master < 0)
@@ -505,14 +507,19 @@ static int spawn_login(unsigned int cols, unsigned int rows, pid_t *out_pid)
 		if (slave > 2)
 			close(slave);
 		setenv("TERM", "linux", 1);
-		char *argv[] = { "/bin/login", NULL };
-		execv("/bin/login", argv);
+		char *argv[] = { (char *)cmd, NULL };
+		execv(cmd, argv);
 		_exit(127);
 	}
 	int flags = fcntl(master, F_GETFL, 0);
 	fcntl(master, F_SETFL, flags | O_NONBLOCK);
 	*out_pid = pid;
 	return master;
+}
+
+static int spawn_login(unsigned int cols, unsigned int rows, pid_t *out_pid)
+{
+	return spawn_pty_cmd(cols, rows, "/bin/login", out_pid);
 }
 
 #ifdef HAVE_DRM
@@ -668,18 +675,217 @@ static int run_headless_test(void)
 	return 0;
 }
 
+#define KBD_FRAME_MAGIC 0x4bu /* 'K' */
+#define KBD_FRAME_MAX 250u
+
+static int setup_input_sock(const char *sock_path)
+{
+	if (!sock_path || !*sock_path || strlen(sock_path) >= sizeof(((struct sockaddr_un *)0)->sun_path))
+		return -1;
+
+	char dir[256];
+	snprintf(dir, sizeof(dir), "%s", sock_path);
+	char *slash = strrchr(dir, '/');
+	if (slash && slash != dir) {
+		*slash = '\0';
+		(void)mkdir(dir, 0750);
+		if (geteuid() == 0) {
+			(void)chown(dir, 0, 1000);
+			(void)chmod(dir, 0750);
+		}
+	}
+
+	(void)unlink(sock_path);
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return -1;
+
+	struct sockaddr_un addr;
+	memset(&addr, 0, sizeof(addr));
+	addr.sun_family = AF_UNIX;
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", sock_path);
+	if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0 || listen(fd, 4) < 0) {
+		close(fd);
+		return -1;
+	}
+	if (geteuid() == 0)
+		(void)chown(sock_path, 0, 1000);
+	(void)chmod(sock_path, 0660);
+	return fd;
+}
+
+static int accept_input_client(int srv_fd)
+{
+	int cfd = accept4(srv_fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+	if (cfd < 0)
+		return -1;
+	struct ucred cred;
+	socklen_t clen = sizeof(cred);
+	if (getsockopt(cfd, SOL_SOCKET, SO_PEERCRED, &cred, &clen) < 0) {
+		close(cfd);
+		return -1;
+	}
+	uid_t self_uid = geteuid();
+	bool ok = (cred.uid == self_uid || cred.uid == 0 || cred.uid == 1000);
+	if (!ok) {
+		fprintf(stderr, "tb330fu-tty: rejected unauthorized input client uid=%u\n", cred.uid);
+		close(cfd);
+		return -1;
+	}
+	return cfd;
+}
+
+static void read_input_client(int *cli_fd, uint8_t *rx, size_t *rxlen, int pty_fd)
+{
+	for (;;) {
+		if (*rxlen >= 512) {
+			close(*cli_fd);
+			*cli_fd = -1;
+			*rxlen = 0;
+			return;
+		}
+		ssize_t n = read(*cli_fd, rx + *rxlen, 512 - *rxlen);
+		if (n < 0) {
+			if (errno == EAGAIN || errno == EWOULDBLOCK)
+				break;
+			close(*cli_fd);
+			*cli_fd = -1;
+			*rxlen = 0;
+			return;
+		}
+		if (n == 0) {
+			close(*cli_fd);
+			*cli_fd = -1;
+			*rxlen = 0;
+			return;
+		}
+		*rxlen += (size_t)n;
+		while (*rxlen >= 2) {
+			if (rx[0] != KBD_FRAME_MAGIC || rx[1] == 0 || rx[1] > KBD_FRAME_MAX) {
+				fprintf(stderr, "tb330fu-tty: rejected malformed input frame (magic=0x%02x len=%u)\n",
+					rx[0], rx[1]);
+				close(*cli_fd);
+				*cli_fd = -1;
+				*rxlen = 0;
+				return;
+			}
+			size_t flen = 2u + (size_t)rx[1];
+			if (*rxlen < flen)
+				break;
+			(void)write(pty_fd, rx + 2, rx[1]);
+			memmove(rx, rx + flen, *rxlen - flen);
+			*rxlen -= flen;
+		}
+	}
+}
+
+static int run_pty_sock_test(const char *sock_path, const char *dump_path)
+{
+	struct term t = {
+		.cw = 1920, .ch = 1200, .gw = 16, .gh = 32,
+		.cols = 120, .rows = 37,
+		.cur_fg = 7, .cur_bg = 0, .font = font_ter16x32,
+	};
+	t.cells = calloc(t.cols * t.rows, sizeof(struct cell));
+	if (!t.cells)
+		return 1;
+	for (unsigned int r = 0; r < t.rows; r++)
+		term_clear_row(&t, r);
+
+	int srv_fd = setup_input_sock(sock_path);
+	if (srv_fd < 0) {
+		perror("setup_input_sock");
+		return 1;
+	}
+	pid_t child = -1;
+	int pty_fd = spawn_pty_cmd(t.cols, t.rows, "/bin/sh", &child);
+	if (pty_fd < 0) {
+		perror("spawn_pty_cmd");
+		close(srv_fd);
+		return 1;
+	}
+
+	int cli_fd = -1;
+	uint8_t rx[512];
+	size_t rxlen = 0;
+	time_t start = time(NULL);
+	while (time(NULL) - start < 10) {
+		struct pollfd pfds[3];
+		nfds_t nfds = 0;
+		pfds[nfds++] = (struct pollfd){ .fd = pty_fd, .events = POLLIN };
+		pfds[nfds++] = (struct pollfd){ .fd = srv_fd, .events = POLLIN };
+		if (cli_fd >= 0)
+			pfds[nfds++] = (struct pollfd){ .fd = cli_fd, .events = POLLIN };
+		(void)poll(pfds, nfds, 50);
+
+		if (pfds[0].revents & POLLIN) {
+			char buf[2048];
+			ssize_t n;
+			while ((n = read(pty_fd, buf, sizeof(buf))) > 0) {
+				for (ssize_t i = 0; i < n; i++)
+					term_putc(&t, (uint8_t)buf[i]);
+			}
+		}
+		if (pfds[1].revents & POLLIN) {
+			int nfd = accept_input_client(srv_fd);
+			if (nfd >= 0) {
+				if (cli_fd >= 0)
+					close(cli_fd);
+				cli_fd = nfd;
+				rxlen = 0;
+			}
+		}
+		if (nfds == 3 && (pfds[2].revents & (POLLIN | POLLHUP | POLLERR)))
+			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
+		if (pfds[0].revents & (POLLHUP | POLLERR))
+			break;
+	}
+
+	if (dump_path) {
+		FILE *fp = fopen(dump_path, "w");
+		if (fp) {
+			for (unsigned int r = 0; r < t.rows; r++) {
+				for (unsigned int c = 0; c < t.cols; c++)
+					fputc(t.cells[r * t.cols + c].ch, fp);
+				fputc('\n', fp);
+			}
+			fclose(fp);
+		}
+	}
+	int st = 0;
+	(void)waitpid(child, &st, WNOHANG);
+	if (cli_fd >= 0)
+		close(cli_fd);
+	close(pty_fd);
+	close(srv_fd);
+	(void)unlink(sock_path);
+	free(t.cells);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	const char *drm_dev = "/dev/dri/card0";
+	const char *input_sock = "/run/tb330fu-tty/input.sock";
+	const char *test_sock = NULL;
+	const char *dump_path = NULL;
 	unsigned int rotate = 1;
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--headless-test") == 0)
 			return run_headless_test();
+		if (strncmp(argv[i], "--test-pty-sock=", 16) == 0)
+			test_sock = argv[i] + 16;
+		if (strncmp(argv[i], "--dump=", 7) == 0)
+			dump_path = argv[i] + 7;
 		if (strncmp(argv[i], "--drm=", 6) == 0)
 			drm_dev = argv[i] + 6;
+		if (strncmp(argv[i], "--input-sock=", 13) == 0)
+			input_sock = argv[i] + 13;
 		if (strncmp(argv[i], "--rotate=", 9) == 0)
 			rotate = (unsigned int)atoi(argv[i] + 9) & 3u;
 	}
+	if (test_sock)
+		return run_pty_sock_test(test_sock, dump_path);
 
 #ifndef HAVE_DRM
 	fprintf(stderr, "Built without DRM support\n");
@@ -716,18 +922,36 @@ int main(int argc, char **argv)
 		perror("spawn_login");
 		return 1;
 	}
+	int srv_fd = setup_input_sock(input_sock);
+	if (srv_fd < 0)
+		perror("setup_input_sock (continuing without remote socket)");
+	int cli_fd = -1;
+	uint8_t rx[512];
+	size_t rxlen = 0;
 
 	time_t last_scan = time(NULL);
 	bool cursor_on = true;
 	for (;;) {
-		struct pollfd pfds[1 + MAX_KBD];
-		pfds[0].fd = pty_fd;
-		pfds[0].events = POLLIN;
-		for (int i = 0; i < ks.nfds; i++) {
-			pfds[1 + i].fd = ks.fds[i];
-			pfds[1 + i].events = POLLIN;
+		int st = 0;
+		while (waitpid(-1, &st, WNOHANG) > 0)
+			;
+
+		struct pollfd pfds[2 + MAX_KBD];
+		nfds_t nfds = 0;
+		pfds[nfds++] = (struct pollfd){ .fd = pty_fd, .events = POLLIN };
+		int srv_idx = -1, cli_idx = -1;
+		if (srv_fd >= 0) {
+			srv_idx = (int)nfds;
+			pfds[nfds++] = (struct pollfd){ .fd = srv_fd, .events = POLLIN };
 		}
-		(void)poll(pfds, (nfds_t)(1 + ks.nfds), 200);
+		if (cli_fd >= 0) {
+			cli_idx = (int)nfds;
+			pfds[nfds++] = (struct pollfd){ .fd = cli_fd, .events = POLLIN };
+		}
+		int kbd_base = (int)nfds;
+		for (int i = 0; i < ks.nfds && nfds < (nfds_t)(2 + MAX_KBD); i++)
+			pfds[nfds++] = (struct pollfd){ .fd = ks.fds[i], .events = POLLIN };
+		(void)poll(pfds, nfds, 200);
 
 		if (pfds[0].revents & POLLIN) {
 			char buf[2048];
@@ -737,8 +961,18 @@ int main(int argc, char **argv)
 					term_putc(&t, (uint8_t)buf[i]);
 			}
 		}
+		if (srv_idx >= 0 && (pfds[srv_idx].revents & POLLIN)) {
+			int nfd = accept_input_client(srv_fd);
+			if (nfd >= 0) {
+				if (cli_fd >= 0)
+					close(cli_fd);
+				cli_fd = nfd;
+				rxlen = 0;
+			}
+		}
+		if (cli_idx >= 0 && (pfds[cli_idx].revents & (POLLIN | POLLHUP | POLLERR)))
+			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
 		if (pfds[0].revents & (POLLHUP | POLLERR)) {
-			int st = 0;
 			(void)waitpid(child, &st, WNOHANG);
 			close(pty_fd);
 			for (unsigned int r = 0; r < t.rows; r++)
@@ -750,8 +984,8 @@ int main(int argc, char **argv)
 			if (pty_fd < 0)
 				break;
 		}
-		for (int i = 0; i < ks.nfds; i++) {
-			if (pfds[1 + i].revents & POLLIN) {
+		for (int i = 0; i < ks.nfds && (kbd_base + i) < (int)nfds; i++) {
+			if (pfds[kbd_base + i].revents & POLLIN) {
 				struct input_event ev;
 				while (read(ks.fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev))
 					kbd_handle_event(&ks, &ev, pty_fd);

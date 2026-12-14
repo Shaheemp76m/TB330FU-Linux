@@ -1168,3 +1168,9 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Physical backlight verified:** writing `900` / `200` / `494` to `/sys/class/backlight/tb330fu_bl/brightness` visibly changed tablet screen brightness.
 - **USB-NCM & SSH:** remained operational across cable unplug/replug (`enp0s20u2` `192.168.7.1/24` ↔ `192.168.7.2`).
 - **Pending:** Local interactive keyboard login (user's USB keyboard/adapter did not work on phone either) and Stage 25 follow-up touchscreen (`nvt_36523n.ko`) test.
+
+### `2026-12-15 01:30 +05:30` — Stage 26 Phase A Remote Keyboard Bridge (`HOST VERIFIED / NO TABLET CHANGES`)
+- Added authenticated Unix-domain socket input (`--input-sock=/run/tb330fu-tty/input.sock`, `0660 root:1000`, `SO_PEERCRED` UID `0`/`1000` check, `'K'` framed `<=250` B payloads) + child reaping to `src/tb330fu-tty.c`.
+- Created `src/tb330fu-kbd-server.c` (tablet forwarder under `tb330fu`) and `src/tb330fu-kbd.c` (laptop raw-TTY SSH client with `Ctrl+]` detach).
+- Verified `./tests/test-remote-kbd.sh` → `TEST_REMOTE_KBD_SUITE: VERIFIED` (headless render, `660` perms, long input, backspace, `Ctrl+C`/`Z`, malformed frame rejection, disconnect/reconnect).
+- Documented in [stage-26-remote-keyboard-bridge.md](file:///home/ross/projects/TB330FU-Linux/docs/stage-26-remote-keyboard-bridge.md). Stopped before Phase B deployment awaiting approval.
