@@ -1001,3 +1001,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   4. `fastboot flash userdata firmware/image/userdata.img` → `OKAY` (`0.470s`)
   5. `fastboot reboot` → `OKAY` (`0.051s`)
 - **Preservation:** All 13 original BROM backups and custom TB330FU-Linux build artifacts remain intact.
+
+### `2026-12-14 17:16 +05:30` — Stock Android 15 Boot Verified (`RECOVERED`)
+- **Result:** User confirmed the `TB330FU` booted cleanly into fresh stock Android 15 and all functionality works.
+- **State:** Bootloader remains unlocked (`seccfg`), all 13 original BROM backups and custom TB330FU-Linux build artifacts remain intact for future debugging.
