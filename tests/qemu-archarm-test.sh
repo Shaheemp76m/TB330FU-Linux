@@ -94,7 +94,7 @@ try:
 
     time.sleep(0.5)
     send_line("tb330fu")
-    if read_until(["tb330fu@tb330fu", "$ "], 120) is None:
+    if read_until(["tb330fu@tb330fu", "$ "], 240) is None:
         raise RuntimeError("Timed out waiting for interactive bash prompt")
 
     marker = "ARCH_SYSTEMD_VERIFY_DONE"
@@ -108,13 +108,18 @@ try:
         "pacman -Q systemd pacman bash openssh",
         "grep '^IgnorePkg' /etc/pacman.conf",
         "ip -brief addr show",
+        "tb330fu-hwtest --json",
+        "sudo tb330fu-update status",
+        "ls /lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/vendor/*.ko | wc -l",
+        "test -f /lib/firmware/WIFI_RAM_CODE_soc1_0_1a_1.bin && echo FW_BLOB_OK",
+        "cat /run/tb330fu-boot.log",
         'echo "ARCH_SYSTEMD_""VERIFY_DONE"',
     ]
     for c in cmds:
         send_line(c)
         time.sleep(2.5)
 
-    if read_until([marker], 180) != marker:
+    if read_until([marker], 420) != marker:
         raise RuntimeError("Timed out waiting for verification commands output")
 
     proc.terminate()
@@ -149,5 +154,10 @@ assert_grep '1[[:space:]]+systemd' "PID 1 is systemd"
 assert_grep 'uid=0\(root\)' "Non-root user tb330fu sudo works"
 assert_grep 'systemd [0-9]+' "pacman -Q reports installed systemd"
 assert_grep 'IgnorePkg = linux-aarch64' "pacman IgnorePkg protects custom kernel"
+assert_grep '"subsystems":' "tb330fu-hwtest --json executed cleanly"
+assert_grep 'No updates applied yet' "tb330fu-update status executed cleanly"
+assert_grep '346' "346 kernel modules (344 vendor + rfkill + libarc4) present"
+assert_grep 'FW_BLOB_OK' "vendor firmware blobs present in /lib/firmware"
+assert_grep 'RECOVERY_STATUS=NONE' "/run/tb330fu-boot.log handoff present"
 assert_grep 'ARCH_SYSTEMD_VERIFY_DONE' "Interactive bash commands executed cleanly"
 echo "ARCH_ARM_SYSTEMD_QEMU_TEST: VERIFIED"

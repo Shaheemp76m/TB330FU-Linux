@@ -224,8 +224,39 @@ EOF
     sed -i "s|^#\?PasswordAuthentication.*|PasswordAuthentication yes|" "$ROOTFS_DIR/etc/ssh/sshd_config"
   fi
 
-  # Persistent journald directory
+  # Persistent journald directory & 128 MiB cap (Stage 11J)
   install -d -m 2755 "$ROOTFS_DIR/var/log/journal"
+  install -d -m 0755 "$ROOTFS_DIR/etc/systemd/journald.conf.d"
+  cat > "$ROOTFS_DIR/etc/systemd/journald.conf.d/tb330fu.conf" <<'\''EOF'\''
+[Journal]
+Storage=persistent
+SystemMaxUse=128M
+EOF
+
+  # Integrate stock 6.6.118 vendor modules & firmware blobs (if extracted locally)
+  KMOD_REL="6.6.118-android15-8-g0393b5aebcd1-4k"
+  if [ -d "$ROOT_DIR/firmware-analysis/extracted/vendor_ramdisk00/lib/modules" ]; then
+    install -d "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/vendor"
+    cp -a "$ROOT_DIR/firmware-analysis/extracted/vendor_ramdisk00/lib/modules/"*.ko \
+      "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/vendor/" 2>/dev/null || true
+    cp -a "$ROOT_DIR/firmware-analysis/extracted/vendor_dlkm/lib/modules/"*.ko \
+      "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/vendor/" 2>/dev/null || true
+    for sysko in rfkill.ko libarc4.ko; do
+      [ -f "$ROOT_DIR/firmware-analysis/extracted/system_dlkm/lib/modules/$sysko" ] && \
+        cp -a "$ROOT_DIR/firmware-analysis/extracted/system_dlkm/lib/modules/$sysko" \
+          "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/vendor/"
+    done
+    : > "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/modules.order"
+    : > "$ROOTFS_DIR/usr/lib/modules/$KMOD_REL/modules.builtin"
+    if command -v depmod >/dev/null 2>&1; then
+      depmod -b "$ROOTFS_DIR" "$KMOD_REL" 2>/dev/null || true
+    fi
+  fi
+  if [ -d "$ROOT_DIR/firmware-analysis/extracted/vendor/firmware/firmware" ]; then
+    install -d "$ROOTFS_DIR/usr/lib/firmware"
+    cp -a "$ROOT_DIR/firmware-analysis/extracted/vendor/firmware/firmware/"* \
+      "$ROOTFS_DIR/usr/lib/firmware/"
+  fi
 
   # Install TB330FU helpers and systemd units
   if [ -x "$ROOT_DIR/build/userspace/tb330fu-devd" ]; then
@@ -329,10 +360,11 @@ EOF
   # Ensure /etc/resolv.conf points to systemd-resolved stub or fallback cleanly
   ln -sf ../run/systemd/resolve/stub-resolv.conf "$ROOTFS_DIR/etc/resolv.conf"
 
-  # Create disposable 2.5 GiB sparse ext4 image preserving fakeroot UID/GID/suid modes
+  # Create disposable 2.5 GiB sparse ext4 image with deterministic UUID/LABEL
   rm -f "$OUT_IMG"
   truncate -s 2560M "$OUT_IMG"
-  mke2fs -t ext4 -d "$ROOTFS_DIR" -F -q "$OUT_IMG"
+  mke2fs -t ext4 -U 7b330f01-a111-4000-8000-000000000001 -L TB330FU_ROOT -d "$ROOTFS_DIR" -F -q "$OUT_IMG"
+  e2fsck -fn "$OUT_IMG" >/dev/null
   # Optimize htree directories so metadata_csum has leaf checksum space
   e2fsck -fyD "$OUT_IMG"
 '

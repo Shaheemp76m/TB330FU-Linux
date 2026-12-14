@@ -753,3 +753,18 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Created `firmware-analysis/reports/{scatter-file-discrepancy-analysis.md,mtk-authentication-deep-analysis.md,sp-flash-formatall-risk-analysis.md,lenovo-rescue-verification-analysis.md,fastboot-unlock-eligibility-analysis.md,recovery-readiness-reassessment.md}`; updated `firmware-analysis/reports/recovery-failure-decision-tree.md`.
   - Updated `docs/{installation-readiness.md,stock-recovery-procedure-research.md,journal.md}`, `README.md`, `ROADMAP.md`.
 - **Installation decision:** **`NO-GO`** (`NOT TESTED ON PHYSICAL DEVICE`).
+
+### `2026-12-14 12:15 +05:30` — Host Release Artifacts (`TB330FU_RELEASE_ARTIFACTS: VERIFIED`) & Stage 15A Live Wireless ADB Hardware Reconnaissance (`VERIFIED FROM LIVE ANDROID ADB`)
+- **Objective:** Integrate `346` stock modules + `26` `/lib/firmware/` blobs + `journald` `128M` cap + deterministic `UUID`/`LABEL` into `build/archarm-rootfs.ext4`, validate all release artifacts (`build/release/SHA256SUMS`), and perform strictly read-only Stage 15A live ADB reconnaissance on the physical `TB330FU`.
+- **Host-side artifacts verified (`./scripts/verify-release-artifacts.sh` -> `TB330FU_RELEASE_ARTIFACTS: VERIFIED`):**
+  - `build/archarm-rootfs.ext4` (`2.5G`, `UUID=7b330f01-a111-4000-8000-000000000001`, `LABEL=TB330FU_ROOT`, `e2fsck -fn` clean).
+  - `build/tb330fu-boot/boot.img` (`14,819,328` B v4), `firmware-analysis/generated/vendor_boot-tb330fu-linux.img` (`26,738,688` B v4), `build/tb330fu-kernel/arch/arm64/boot/Image` (`35M`), `vmlinux.symvers` (`0` broken vendor imports).
+- **Stage 15A live ADB findings (read-only; serial/IP/MAC redacted; raw dumps gitignored in `firmware-analysis/android-live/`):**
+  - `TB330FU` (`barley_row_wifi`), `MT8786V/N` (`6×A55 + 2×A75`), `3,905,668 kB` RAM, Android `15` (`17.0.502_ST_261010`), `6.6.118-android15-8-gf9c84f40b6ba-ab14657223-4k`.
+  - Display: `1200×1920` @ `90.00 Hz`, `Mali-G52 MC2` (`OpenGL ES 3.2 v1.r49p1`, `ro.hardware.vulkan=mali`).
+  - Input: `NVTCapacitiveTouchScreen` (`nvt_36523n.ko`), `lenovo-stylus`, `hall_irq`, `mt6768-mt6358 Headset Jack`, `mtk-pmic-keys`, `mtk-kpd`.
+  - USB-C UDC: `musb-hdrc` (`11200000.usb0`, USB 2.0 OTG); Wi-Fi/BT: `wlan0` (`wlan_drv_gen4m_6768.ko` + `wmt_drv.ko` + `bt_drv_connac1x.ko`); Audio: `mt6768_mt6358.ko` + `snd_soc_aw883xx.ko`; Power: `battery` (`7-0055`, ~`7040 mAh`) + `mt6370` (`7-006a`); `390` live `/proc/modules`; `2` cameras (`ccu_isp4`) & `18` sensors (`hf_manager`) deferred.
+- **Files created/modified:**
+  - Modified `.gitignore`, `scripts/build-archarm-rootfs.sh`, `rootfs/overlay/usr/local/bin/tb330fu-hwtest`, `tests/qemu-archarm-test.sh`, `docs/installation-readiness.md`, `README.md`, `ROADMAP.md`, `docs/journal.md`.
+  - Created `scripts/verify-release-artifacts.sh`, `docs/physical-device-preflight.md`, `docs/adb-hardware-reconnaissance.md`, and 14 reports under `firmware-analysis/reports/` (`live-*.md`, `android-hal-dependency-analysis.md`, `tb330fu-linux-hardware-compatibility-matrix.md`).
+- **Safety:** Physical tablet unmodified (`NOT TESTED ON PHYSICAL LINUX`, flashing remains `NO-GO`).

@@ -50,7 +50,11 @@ check_mem() {
 check_kernel() {
   local rel mods
   rel="$(uname -r)"
-  mods="$(wc -l < /proc/modules 2>/dev/null || echo 0)"
+  if [ -r /proc/modules ]; then
+    mods="$(wc -l < /proc/modules 2>/dev/null || echo 0)"
+  else
+    mods=0
+  fi
   record 3 "kernel-abi" "FUNCTIONAL" "release=$rel loaded_modules=$mods"
 }
 

@@ -31,3 +31,4 @@ vendor-blobs/
 *.pem
 *.key
 .codegraph/
+firmware-analysis/android-live/

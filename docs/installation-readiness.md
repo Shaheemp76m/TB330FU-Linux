@@ -28,7 +28,7 @@
 
 ## 2. Decision: **NO-GO** (Stage 14 Corrected Recovery Readiness: **Level 1**, Physical Flashing Remains `BLOCKED`)
 
-While host-side kernel compilation (`0` vendor CRC mismatches), Stage 11 initramfs/QEMU `systemd` boot, and offline `boot.img` v4 + `vendor_boot.img` v4 packaging/validation are **all verified**, Stage 14 recovery audit corrects readiness from Stage 13's `Level 3` to **Level 1** (`Level 0` firmware inventory complete; `Level 2–3` incomplete). Physical installation remains **NO-GO** until:
+While host-side kernel compilation (`0` vendor CRC mismatches), Stage 11 initramfs/QEMU `systemd` boot, offline `boot.img` v4 + `vendor_boot.img` v4 packaging/validation, `archarm-rootfs.ext4` (`346` `.ko`s + `26` FW blobs), and Stage 15A live read-only ADB hardware reconnaissance are **all verified**, Stage 14 recovery audit corrects readiness from Stage 13's `Level 3` to **Level 1** (`Level 0` firmware inventory complete; `Level 2–3` incomplete). Physical installation remains **NO-GO** until:
 1. Official bootloader unlock eligibility (`fastboot getvar` / Lenovo `sn.img`, since `fastboot flashing unlock` is community-reported as unsupported on `TB330FU` A15 `lk`) is clarified without unauthorized exploits.
 2. Windows **Lenovo Software Fix** (`ht102605`) is verified to install, authenticate with Lenovo ID, offer `17.0.502_ST_261010`, and recognize the device cleanly—avoiding the unverified `flash.xml` `FormatAll` / missing `MT6768_Android_scatter.txt` SP Flash Tool path.
 3. Explicit user approval is granted under `AI_RULES.md` §3.2 for any physical device operation.
