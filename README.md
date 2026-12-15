@@ -13,7 +13,9 @@ An independent, reproducible, terminal-first **ARM64 Linux** operating system an
 > - **Stage 12 (Stock Recovery Engineering & Offline `vendor_boot` v4 Packaging):** `VERIFIED ON HOST` (`repack-vendor-boot-v4.py`, `validate-vendor-boot-v4.sh`, `test-vendor-boot-v4.sh`)
 > - **Stage 13–14 (Stock Recovery Audit & Tool/Auth Analysis):** `VERIFIED ON HOST` (Corrected Readiness: **Level 1**, formal decision: **`NO-GO`** / `NOT TESTED ON PHYSICAL DEVICE`)
 > - **Stage 15A–B (Live ADB Recon & Driver/Diagnostic Integration):** `VERIFIED FROM LIVE ANDROID ADB` & `VERIFIED ON HOST` (`11/11` priority drivers `0` bad CRCs via `audit-driver-integration.py`; `25`-subsystem `tb330fu-hwtest`; `10-usb-ncm.network` + `modules-load.d/tb330fu.conf`; `NOT TESTED ON PHYSICAL LINUX`)
-> - **Physical Tablet Boot / Flashing:** `BLOCKED` / `NOT TESTED ON PHYSICAL DEVICE` (bootloader locked; requires Level 4/5 recovery verification & explicit user approval)
+> - **Stage 16–23 (Physical Boot, `systemd` PID 1, USB-NCM & SSH):** `VERIFIED ON PHYSICAL DEVICE` (`v0.1-first-working-prototype`, `v0.2-arch-systemd-otg`, `v0.3-arch-ssh-usb-ncm`: `usb0` `192.168.7.2/24`, `sshd` active)
+> - **Stage 25–26 (Native DRM Display, TTY & Remote Keyboard):** `VERIFIED ON PHYSICAL DEVICE` (`v0.4-display-tty-kbd`: `tb330fu_fb.ko` + `simpledrm.ko` + `tb330fu-tty` + `tb330fu-kbd` persistent; `pacman` working via USB-NCM NAT)
+> - **Stage 27 (Native Wi-Fi `wlan_drv_gen4m_6768`):** `BLOCKED` (all 12 modules load cleanly; blocked at `/dev/wmtWifi` `WMT-CORE: no hif info!` / `g_pdev is NULL` — see [docs/issue-wifi-bringup.md](docs/issue-wifi-bringup.md))
 
 ---
 
