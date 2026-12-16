@@ -6,6 +6,8 @@ ConditionPathExists=!/var/lib/tb330fu/no-display
 
 [Service]
 Type=simple
+Environment=LANG=C.UTF-8
+Environment=TERM=tb330fu
 ExecStartPre=/bin/sh -c 'i=0; while [ ! -e /dev/dri/card0 ] && [ "$i" -lt 10 ]; do i=$((i+1)); sleep 0.5; done; [ -e /dev/dri/card0 ]'
 ExecStart=/usr/local/bin/tb330fu-tty
 Restart=always

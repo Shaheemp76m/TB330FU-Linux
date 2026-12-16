@@ -5,9 +5,33 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 B="$ROOT_DIR/build/stage26"
-TDIR="$ROOT_DIR/build/tests/remote-kbd"
-rm -rf "$TDIR"
-mkdir -p "$TDIR"
+TDIR="$(mktemp -d "${TMPDIR:-/tmp}/tb330fu-remote-kbd.XXXXXX")"
+TTY_PID=""
+TTY_PID2=""
+TTY_PID3=""
+cleanup() {
+  for pid in "$TTY_PID" "$TTY_PID2" "$TTY_PID3"; do
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+    fi
+  done
+  rm -rf "$TDIR"
+}
+trap cleanup EXIT
+
+"$ROOT_DIR/scripts/build-tb330fu-tty.sh" --host-only
+
+echo "=== Test 0a: Verify truthful terminfo capabilities ==="
+TERMINFO_ENTRY="$(infocmp -x -A "$B/terminfo" tb330fu)"
+grep -q 'cup=' <<<"$TERMINFO_ENTRY"
+if grep -Eq 'smcup=|rmcup=|civis=|cnorm=' <<<"$TERMINFO_ENTRY"; then
+  echo "ERROR: terminfo advertises unsupported screen/cursor modes" >&2
+  exit 1
+fi
+
+echo "=== Test 0: UTF-8 decoder, Unicode cell widths, malformed input, and glyph raster ==="
+"$B/tb330fu-tty-host" --unicode-test
 
 echo "=== Test 1: Headless DRM terminal render ==="
 "$B/tb330fu-tty-host" --headless-test
@@ -36,11 +60,15 @@ echo "  [PASS] Socket permissions verified: $PERM"
 
 # Session 1: ordinary chars, Shift/uppercase, long input, UTF-8, Backspace, Tab, Ctrl+C, Ctrl+Z
 {
+  printf 'stty -echo\r'
+  sleep 0.1
   printf 'echo STAGE26_OK_ABC_123\r'
   sleep 0.1
   printf 'echo LONG_%0300d\r' 0
   sleep 0.1
   printf 'echo UTF8_αβγ\r'
+  sleep 0.1
+  printf 'printf "UNICODE_┌─┐ ✓ ✗ ← → ░▒▓█\\n"\r'
   sleep 0.1
   printf 'echox\x7f\x20BS_OK\r'
   sleep 0.1
@@ -77,11 +105,13 @@ PY
 } | "$B/tb330fu-kbd-server-host" --sock="$SOCK"
 
 wait "$TTY_PID" || true
+TTY_PID=""
 
 # Verify Session 1 + Session 2 output is present AND OSC/DCS payloads did NOT leak onto the terminal grid
 grep -q 'STAGE26_OK_ABC_123' "$DUMP"
 grep -q 'LONG_0000000000' "$DUMP"
 grep -q 'BS_OK' "$DUMP"
+grep -Fq 'UNICODE_┌─┐ ✓ ✗ ← → ░▒▓█' "$DUMP"
 grep -q 'AFTER_OSC_RECONNECT_OK' "$DUMP"
 if grep -qE 'user=tb330fu|bootid=deadbeef|type=command|HIDDEN_TITLE|HIDDEN_DCS' "$DUMP"; then
   echo "ERROR: leaked OSC/DCS metadata in terminal dump" >&2
@@ -110,10 +140,41 @@ done
   printf 'exit\r'
 } | "$B/tb330fu-kbd-server-host" --sock="$SOCK2"
 wait "$TTY_PID2" || true
+TTY_PID2=""
 if grep -q 'BEFORE_CLEAR_MARKER' "$DUMP2"; then
   echo "ERROR: BEFORE_CLEAR_MARKER remained after clear" >&2
   exit 1
 fi
 grep -q 'AFTER_CLEAR_MARKER' "$DUMP2"
 echo "  [PASS] clear (ESC[H ESC[J) cleared previous text cleanly"
+
+if command -v btop >/dev/null 2>&1; then
+  echo "=== Test 5: btop TUI through the custom terminal PTY ==="
+  SOCK3="$TDIR/btop.sock"
+  DUMP3="$TDIR/btop_screen.txt"
+  TERMINFO="$B/terminfo" "$B/tb330fu-tty-host" \
+    --test-pty-sock="$SOCK3" --dump="$DUMP3" 2>"$TDIR/btop.log" &
+  TTY_PID3=$!
+  for _ in $(seq 1 40); do
+    [ -S "$SOCK3" ] && break
+    sleep 0.05
+  done
+  [ -S "$SOCK3" ]
+  {
+    printf 'stty -echo\r'
+    sleep 0.1
+    printf 'btop && printf "BTOP_EXITED\\n"\r'
+    sleep 1
+    printf 'q'
+    sleep 0.2
+    printf 'exit\r'
+  } | "$B/tb330fu-kbd-server-host" --sock="$SOCK3"
+  wait "$TTY_PID3" || true
+  TTY_PID3=""
+  grep -q 'BTOP_EXITED' "$DUMP3"
+  echo "  [PASS] btop launched, accepted input, and returned through the custom terminal PTY"
+else
+  echo "  [SKIP] btop is not installed on this host"
+fi
+
 echo "TEST_REMOTE_KBD_SUITE: VERIFIED"

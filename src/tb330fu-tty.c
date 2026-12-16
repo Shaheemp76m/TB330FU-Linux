@@ -8,12 +8,15 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/input.h>
+#include <locale.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
@@ -25,14 +28,21 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <fontconfig/fontconfig.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+
 #ifdef HAVE_DRM
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
 #endif
 
-#include "../kernel-modules/console/fonts.h"
-
 #define MAX_KBD 8
+#define MAX_COMBINING 8
+#define MAX_FONT_FACES 32
+#define GLYPH_CACHE_SIZE 2048
+#define FONT_PIXEL_SIZE 26
+#define TERM_NAME "tb330fu"
 
 static const uint32_t ansi_pal[16] = {
 	0xff000000u, 0xffcc3333u, 0xff44bb55u, 0xffddaa33u,
@@ -42,9 +52,36 @@ static const uint32_t ansi_pal[16] = {
 };
 
 struct cell {
-	uint8_t ch;
+	uint32_t codepoint;
+	uint32_t combining[MAX_COMBINING];
+	uint8_t combining_count;
+	uint8_t width;
 	uint8_t fg;
 	uint8_t bg;
+};
+
+struct loaded_font {
+	char *path;
+	FT_Face face;
+};
+
+struct glyph_cache_entry {
+	uint32_t codepoint;
+	FT_Face face;
+	FT_UInt glyph;
+	bool valid;
+};
+
+struct font_state {
+	FcConfig *config;
+	FT_Library library;
+	FT_Face primary;
+	struct loaded_font faces[MAX_FONT_FACES];
+	size_t face_count;
+	struct glyph_cache_entry glyph_cache[GLYPH_CACHE_SIZE];
+	unsigned int cell_w;
+	unsigned int cell_h;
+	unsigned int baseline;
 };
 
 struct term {
@@ -58,16 +95,64 @@ struct term {
 	char csi[64];
 	size_t csi_len;
 	struct cell *cells;
-	const unsigned char *font;
+	struct font_state *fonts;
+	uint32_t utf8_value;
+	uint32_t utf8_min;
+	uint8_t utf8_remaining;
 	bool dirty;
 };
+
+static struct cell term_blank_cell(const struct term *t)
+{
+	return (struct cell){ .codepoint = ' ', .width = 1, .fg = t->cur_fg, .bg = t->cur_bg };
+}
 
 static void term_clear_row(struct term *t, unsigned int r)
 {
 	for (unsigned int c = 0; c < t->cols; c++) {
-		t->cells[r * t->cols + c].ch = ' ';
-		t->cells[r * t->cols + c].fg = t->cur_fg;
-		t->cells[r * t->cols + c].bg = t->cur_bg;
+		t->cells[r * t->cols + c] = term_blank_cell(t);
+	}
+}
+
+static void term_clear_cell(struct term *t, unsigned int r, unsigned int c)
+{
+	if (r >= t->rows || c >= t->cols)
+		return;
+	unsigned int row = r * t->cols;
+	unsigned int start = c;
+	if (t->cells[row + c].width == 0 && c > 0 && t->cells[row + c - 1].width == 2)
+		start = c - 1;
+	unsigned int end = c;
+	if (t->cells[row + c].width == 2 && c + 1 < t->cols)
+		end = c + 1;
+	if (start > 0 && t->cells[row + start - 1].width == 2)
+		start--;
+	if (end + 1 < t->cols && t->cells[row + end + 1].width == 0)
+		end++;
+	for (unsigned int i = start; i <= end; i++)
+		t->cells[row + i] = term_blank_cell(t);
+}
+
+static void term_normalize_row(struct term *t, unsigned int r)
+{
+	unsigned int row = r * t->cols;
+	for (unsigned int c = 0; c < t->cols; c++) {
+		struct cell *cell = &t->cells[row + c];
+		if (cell->width == 2) {
+			if (c + 1 >= t->cols) {
+				*cell = term_blank_cell(t);
+			} else {
+				t->cells[row + c + 1] = (struct cell){
+					.width = 0, .fg = cell->fg, .bg = cell->bg,
+				};
+				c++;
+			}
+		} else if (cell->width == 0) {
+			if (c == 0 || t->cells[row + c - 1].width != 2)
+				*cell = term_blank_cell(t);
+		} else if (cell->width != 1) {
+			*cell = term_blank_cell(t);
+		}
 	}
 }
 
@@ -83,6 +168,215 @@ static void term_newline(struct term *t)
 	if (++t->cur_y >= t->rows) {
 		term_scroll(t);
 		t->cur_y = t->rows - 1;
+	}
+}
+
+static void font_destroy(struct font_state *fonts)
+{
+	for (size_t i = 0; i < fonts->face_count; i++) {
+		if (fonts->faces[i].face)
+			FT_Done_Face(fonts->faces[i].face);
+		free(fonts->faces[i].path);
+	}
+	if (fonts->library)
+		FT_Done_FreeType(fonts->library);
+	if (fonts->config)
+		FcConfigDestroy(fonts->config);
+	memset(fonts, 0, sizeof(*fonts));
+}
+
+static FT_Face font_load_file(struct font_state *fonts, const char *path)
+{
+	for (size_t i = 0; i < fonts->face_count; i++) {
+		if (strcmp(fonts->faces[i].path, path) == 0)
+			return fonts->faces[i].face;
+	}
+	if (fonts->face_count >= MAX_FONT_FACES)
+		return NULL;
+
+	FT_Face face = NULL;
+	if (FT_New_Face(fonts->library, path, 0, &face) != 0)
+		return NULL;
+	if (FT_Set_Pixel_Sizes(face, 0, FONT_PIXEL_SIZE) != 0) {
+		FT_Done_Face(face);
+		return NULL;
+	}
+	char *copy = strdup(path);
+	if (!copy) {
+		FT_Done_Face(face);
+		return NULL;
+	}
+	fonts->faces[fonts->face_count++] = (struct loaded_font){ .path = copy, .face = face };
+	return face;
+}
+
+static int font_init(struct font_state *fonts)
+{
+	memset(fonts, 0, sizeof(*fonts));
+	if (FT_Init_FreeType(&fonts->library) != 0) {
+		fprintf(stderr, "tb330fu-tty: FreeType initialization failed\n");
+		return -1;
+	}
+	fonts->config = FcInitLoadConfigAndFonts();
+	if (!fonts->config) {
+		fprintf(stderr, "tb330fu-tty: Fontconfig initialization failed\n");
+		font_destroy(fonts);
+		return -1;
+	}
+
+	FcPattern *pattern = FcPatternCreate();
+	if (!pattern) {
+		font_destroy(fonts);
+		return -1;
+	}
+	FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)"JetBrainsMono Nerd Font Mono");
+	FcPatternAddInteger(pattern, FC_WEIGHT, FC_WEIGHT_REGULAR);
+	FcConfigSubstitute(fonts->config, pattern, FcMatchPattern);
+	FcDefaultSubstitute(pattern);
+	FcResult result;
+	FcPattern *match = FcFontMatch(fonts->config, pattern, &result);
+	FcPatternDestroy(pattern);
+	if (!match) {
+		fprintf(stderr, "tb330fu-tty: Fontconfig found no monospace font\n");
+		font_destroy(fonts);
+		return -1;
+	}
+	FcChar8 *path = NULL;
+	if (FcPatternGetString(match, FC_FILE, 0, &path) == FcResultMatch)
+		fonts->primary = font_load_file(fonts, (const char *)path);
+	FcPatternDestroy(match);
+	if (!fonts->primary) {
+		fprintf(stderr, "tb330fu-tty: unable to load primary monospace font\n");
+		font_destroy(fonts);
+		return -1;
+	}
+
+	if (FT_Load_Char(fonts->primary, 'M', FT_LOAD_DEFAULT) != 0) {
+		fprintf(stderr, "tb330fu-tty: primary font has no monospace metric glyph\n");
+		font_destroy(fonts);
+		return -1;
+	}
+	fonts->cell_w = (unsigned int)((fonts->primary->glyph->advance.x + 32) >> 6);
+	if (fonts->cell_w == 0)
+		fonts->cell_w = 1;
+	fonts->cell_h = 32;
+	unsigned int ascender = (unsigned int)((fonts->primary->size->metrics.ascender + 63) >> 6);
+	unsigned int descender = (unsigned int)((-fonts->primary->size->metrics.descender + 63) >> 6);
+	unsigned int text_h = ascender + descender;
+	fonts->baseline = (fonts->cell_h > text_h ? (fonts->cell_h - text_h) / 2 : 0) + ascender;
+	return 0;
+}
+
+static bool font_get_glyph(struct font_state *fonts, uint32_t codepoint, FT_Face *out_face, FT_UInt *out_glyph)
+{
+	struct glyph_cache_entry *cached = &fonts->glyph_cache[codepoint % GLYPH_CACHE_SIZE];
+	if (cached->valid && cached->codepoint == codepoint) {
+		*out_face = cached->face;
+		*out_glyph = cached->glyph;
+		return cached->glyph != 0;
+	}
+
+	FT_Face face = fonts->primary;
+	FT_UInt glyph = FT_Get_Char_Index(face, codepoint);
+	if (!glyph) {
+		FcPattern *pattern = FcPatternCreate();
+		FcCharSet *charset = FcCharSetCreate();
+		if (pattern && charset) {
+			FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)"JetBrainsMono Nerd Font Mono");
+			FcCharSetAddChar(charset, codepoint);
+			FcPatternAddCharSet(pattern, FC_CHARSET, charset);
+			FcCharSetDestroy(charset);
+			FcConfigSubstitute(fonts->config, pattern, FcMatchPattern);
+			FcDefaultSubstitute(pattern);
+			FcResult result;
+			FcFontSet *set = FcFontSort(fonts->config, pattern, FcTrue, NULL, &result);
+			if (set) {
+				for (int i = 0; i < set->nfont; i++) {
+					FcChar8 *path = NULL;
+					if (FcPatternGetString(set->fonts[i], FC_FILE, 0, &path) != FcResultMatch)
+						continue;
+					FT_Face candidate = font_load_file(fonts, (const char *)path);
+					if (!candidate)
+						continue;
+					FT_UInt candidate_glyph = FT_Get_Char_Index(candidate, codepoint);
+					if (candidate_glyph) {
+						face = candidate;
+						glyph = candidate_glyph;
+						break;
+					}
+				}
+				FcFontSetDestroy(set);
+			}
+			FcPatternDestroy(pattern);
+		} else {
+			if (pattern)
+				FcPatternDestroy(pattern);
+			if (charset)
+				FcCharSetDestroy(charset);
+		}
+	}
+	cached->codepoint = codepoint;
+	cached->face = face;
+	cached->glyph = glyph;
+	cached->valid = true;
+	*out_face = face;
+	*out_glyph = glyph;
+	return glyph != 0;
+}
+
+static int term_init_screen(struct term *t, struct font_state *fonts, unsigned int cw, unsigned int ch)
+{
+	memset(t, 0, sizeof(*t));
+	t->cw = cw;
+	t->ch = ch;
+	t->gw = fonts->cell_w;
+	t->gh = fonts->cell_h;
+	t->cols = cw / t->gw;
+	t->rows = ch / t->gh;
+	t->cur_fg = 7;
+	t->cur_bg = 0;
+	t->fonts = fonts;
+	if (t->cols == 0 || t->rows == 0)
+		return -1;
+	t->cells = calloc((size_t)t->cols * t->rows, sizeof(*t->cells));
+	if (!t->cells)
+		return -1;
+	for (unsigned int r = 0; r < t->rows; r++)
+		term_clear_row(t, r);
+	return 0;
+}
+
+static void term_dump_codepoint(FILE *fp, uint32_t codepoint)
+{
+	if (codepoint <= 0x7fu) {
+		fputc((int)codepoint, fp);
+	} else if (codepoint <= 0x7ffu) {
+		fputc((int)(0xc0u | (codepoint >> 6)), fp);
+		fputc((int)(0x80u | (codepoint & 0x3fu)), fp);
+	} else if (codepoint <= 0xffffu) {
+		fputc((int)(0xe0u | (codepoint >> 12)), fp);
+		fputc((int)(0x80u | ((codepoint >> 6) & 0x3fu)), fp);
+		fputc((int)(0x80u | (codepoint & 0x3fu)), fp);
+	} else {
+		fputc((int)(0xf0u | (codepoint >> 18)), fp);
+		fputc((int)(0x80u | ((codepoint >> 12) & 0x3fu)), fp);
+		fputc((int)(0x80u | ((codepoint >> 6) & 0x3fu)), fp);
+		fputc((int)(0x80u | (codepoint & 0x3fu)), fp);
+	}
+}
+
+static void term_dump(FILE *fp, const struct term *t)
+{
+	for (unsigned int r = 0; r < t->rows; r++) {
+		for (unsigned int c = 0; c < t->cols; c++) {
+			const struct cell *cell = &t->cells[r * t->cols + c];
+			if (cell->width == 0)
+				continue;
+			term_dump_codepoint(fp, cell->codepoint);
+			for (unsigned int i = 0; i < cell->combining_count; i++)
+				term_dump_codepoint(fp, cell->combining[i]);
+		}
+		fputc('\n', fp);
 	}
 }
 
@@ -127,6 +421,66 @@ static void term_apply_sgr(struct term *t, const char *s)
 	}
 }
 
+static void term_clear_range(struct term *t, unsigned int row, unsigned int first, unsigned int last)
+{
+	if (row >= t->rows || first >= t->cols)
+		return;
+	if (last >= t->cols)
+		last = t->cols - 1;
+	for (unsigned int c = first; c <= last; c++)
+		term_clear_cell(t, row, c);
+}
+
+static void term_cursor_to_cell_start(struct term *t)
+{
+	if (t->cur_y < t->rows && t->cur_x < t->cols &&
+	    t->cells[t->cur_y * t->cols + t->cur_x].width == 0 && t->cur_x > 0)
+		t->cur_x--;
+}
+
+static void term_write_codepoint(struct term *t, uint32_t codepoint)
+{
+	t->dirty = true;
+	int width = wcwidth((wchar_t)codepoint);
+	if (width < 0)
+		width = 1;
+	if (width == 0) {
+		if (t->cur_x == 0) {
+			term_write_codepoint(t, 0x25cc);
+			term_write_codepoint(t, codepoint);
+			return;
+		}
+		unsigned int col = t->cur_x - 1;
+		if (t->cells[t->cur_y * t->cols + col].width == 0 && col > 0)
+			col--;
+		struct cell *base = &t->cells[t->cur_y * t->cols + col];
+		if (base->combining_count < MAX_COMBINING)
+			base->combining[base->combining_count++] = codepoint;
+		return;
+	}
+	if (width > 2)
+		width = 1;
+	if (t->cur_x >= t->cols || (width == 2 && t->cur_x + 1 >= t->cols))
+		term_newline(t);
+	if (t->cur_x >= t->cols)
+		return;
+
+	term_clear_cell(t, t->cur_y, t->cur_x);
+	if (width == 2)
+		term_clear_cell(t, t->cur_y, t->cur_x + 1);
+	unsigned int index = t->cur_y * t->cols + t->cur_x;
+	t->cells[index] = (struct cell){
+		.codepoint = codepoint, .width = (uint8_t)width,
+		.fg = t->cur_fg, .bg = t->cur_bg,
+	};
+	if (width == 2) {
+		t->cells[index + 1] = (struct cell){
+			.width = 0, .fg = t->cur_fg, .bg = t->cur_bg,
+		};
+	}
+	t->cur_x += (unsigned int)width;
+}
+
 static void term_csi(struct term *t, char final)
 {
 	t->csi[t->csi_len] = '\0';
@@ -151,6 +505,7 @@ static void term_csi(struct term *t, char final)
 		unsigned int c = (p2 > 0) ? (unsigned int)(p2 - 1) : 0;
 		t->cur_y = (r < t->rows) ? r : (t->rows - 1);
 		t->cur_x = (c < t->cols) ? c : (t->cols - 1);
+		term_cursor_to_cell_start(t);
 		break;
 	}
 	case 'A':
@@ -172,6 +527,7 @@ static void term_csi(struct term *t, char final)
 	case 'G': {
 		unsigned int c = (p1 > 0) ? (unsigned int)(p1 - 1) : 0;
 		t->cur_x = (c < t->cols) ? c : (t->cols - 1);
+		term_cursor_to_cell_start(t);
 		break;
 	}
 	case 'd': {
@@ -186,57 +542,54 @@ static void term_csi(struct term *t, char final)
 		} else if (p1 == 1) {
 			for (unsigned int r = 0; r < t->cur_y; r++)
 				term_clear_row(t, r);
-			for (unsigned int c = 0; c <= t->cur_x && c < t->cols; c++)
-				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+			term_clear_range(t, t->cur_y, 0, t->cur_x);
 		} else if (p1 == 0) {
-			for (unsigned int c = t->cur_x; c < t->cols; c++)
-				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+			term_clear_range(t, t->cur_y, t->cur_x, t->cols - 1);
 			for (unsigned int r = t->cur_y + 1; r < t->rows; r++)
 				term_clear_row(t, r);
 		}
 		break;
 	case 'K':
 		if (p1 == 0) {
-			for (unsigned int c = t->cur_x; c < t->cols; c++)
-				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+			term_clear_range(t, t->cur_y, t->cur_x, t->cols - 1);
 		} else if (p1 == 1) {
-			for (unsigned int c = 0; c <= t->cur_x && c < t->cols; c++)
-				t->cells[t->cur_y * t->cols + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+			term_clear_range(t, t->cur_y, 0, t->cur_x);
 		} else if (p1 == 2) {
 			term_clear_row(t, t->cur_y);
 		}
 		break;
 	case 'X': {
 		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
-		for (unsigned int i = 0; i < n && (t->cur_x + i) < t->cols; i++)
-			t->cells[t->cur_y * t->cols + t->cur_x + i] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		unsigned int last = t->cur_x + n - 1;
+		if (last < t->cur_x)
+			last = t->cols - 1;
+		term_clear_range(t, t->cur_y, t->cur_x, last);
 		break;
 	}
 	case 'P': {
 		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
+		if (n > t->cols - t->cur_x)
+			n = t->cols - t->cur_x;
 		unsigned int row_off = t->cur_y * t->cols;
-		if (t->cur_x + n < t->cols) {
-			memmove(&t->cells[row_off + t->cur_x],
-				&t->cells[row_off + t->cur_x + n],
-				(t->cols - t->cur_x - n) * sizeof(struct cell));
-		}
-		unsigned int clr_from = (t->cols > n) ? (t->cols - n) : t->cur_x;
-		if (clr_from < t->cur_x)
-			clr_from = t->cur_x;
-		for (unsigned int c = clr_from; c < t->cols; c++)
-			t->cells[row_off + c] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		memmove(&t->cells[row_off + t->cur_x],
+			&t->cells[row_off + t->cur_x + n],
+			(t->cols - t->cur_x - n) * sizeof(struct cell));
+		for (unsigned int c = t->cols - n; c < t->cols; c++)
+			t->cells[row_off + c] = term_blank_cell(t);
+		term_normalize_row(t, t->cur_y);
 		break;
 	}
 	case '@': {
 		unsigned int n = (p1 > 0) ? (unsigned int)p1 : 1u;
+		if (n > t->cols - t->cur_x)
+			n = t->cols - t->cur_x;
 		unsigned int row_off = t->cur_y * t->cols;
-		if (t->cur_x + n < t->cols) {
-			memmove(&t->cells[row_off + t->cur_x + n],
-				&t->cells[row_off + t->cur_x],
-				(t->cols - t->cur_x - n) * sizeof(struct cell));
-		}
-		for (unsigned int i = 0; i < n && (t->cur_x + i) < t->cols; i++)
-			t->cells[row_off + t->cur_x + i] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+		memmove(&t->cells[row_off + t->cur_x + n],
+			&t->cells[row_off + t->cur_x],
+			(t->cols - t->cur_x - n) * sizeof(struct cell));
+		for (unsigned int c = t->cur_x; c < t->cur_x + n; c++)
+			t->cells[row_off + c] = term_blank_cell(t);
+		term_normalize_row(t, t->cur_y);
 		break;
 	}
 	case 'm':
@@ -249,7 +602,7 @@ static void term_csi(struct term *t, char final)
 	}
 }
 
-static void term_putc(struct term *t, uint8_t ch)
+static void term_put_ascii(struct term *t, uint8_t ch)
 {
 	t->dirty = true;
 	/* esc_state: 0=normal, 1=ESC, 2=CSI, 3=OSC/DCS/APC/PM/SOS, 4=charset, 5=ESC-in-string */
@@ -330,39 +683,163 @@ static void term_putc(struct term *t, uint8_t ch)
 		return;
 	}
 	if (ch == '\b' || ch == 0x7f) {
-		if (t->cur_x > 0)
+		if (t->cur_x > 0) {
 			t->cur_x--;
+			if (t->cells[t->cur_y * t->cols + t->cur_x].width == 0 && t->cur_x > 0)
+				t->cur_x--;
+		}
 		return;
 	}
 	if (ch == '\t') {
 		unsigned int next = (t->cur_x + 8u) & ~7u;
 		while (t->cur_x < next && t->cur_x < t->cols) {
-			t->cells[t->cur_y * t->cols + t->cur_x++] = (struct cell){ ' ', t->cur_fg, t->cur_bg };
+			term_write_codepoint(t, ' ');
 		}
 		return;
 	}
 	if (ch < 0x20)
 		return;
-	if (t->cur_x >= t->cols)
-		term_newline(t);
-	t->cells[t->cur_y * t->cols + t->cur_x++] = (struct cell){ ch, t->cur_fg, t->cur_bg };
+	term_write_codepoint(t, ch);
 }
 
-static void term_render(const struct term *t, uint32_t *shadow, bool cursor_on)
+static void term_put_byte(struct term *t, uint8_t ch)
 {
-	memset(shadow, 0, (size_t)t->cw * t->ch * 4);
+	if (t->esc_state != 0) {
+		term_put_ascii(t, ch);
+		return;
+	}
+	if (t->utf8_remaining) {
+		if ((ch & 0xc0u) == 0x80u) {
+			t->utf8_value = (t->utf8_value << 6) | (ch & 0x3fu);
+			if (--t->utf8_remaining == 0) {
+				uint32_t codepoint = t->utf8_value;
+				if (codepoint < t->utf8_min || codepoint > 0x10ffffu ||
+				    (codepoint >= 0xd800u && codepoint <= 0xdfffu))
+					codepoint = 0xfffdu;
+				term_write_codepoint(t, codepoint);
+			}
+			return;
+		}
+		t->utf8_remaining = 0;
+		t->utf8_value = 0;
+		t->dirty = true;
+		term_write_codepoint(t, 0xfffdu);
+	}
+	if (ch < 0x80u) {
+		term_put_ascii(t, ch);
+		return;
+	}
+	if (ch == 0x9du) {
+		term_put_ascii(t, ch);
+		return;
+	}
+	if (ch >= 0xc2u && ch <= 0xdfu) {
+		t->utf8_value = ch & 0x1fu;
+		t->utf8_min = 0x80u;
+		t->utf8_remaining = 1;
+		return;
+	}
+	if (ch >= 0xe0u && ch <= 0xefu) {
+		t->utf8_value = ch & 0x0fu;
+		t->utf8_min = 0x800u;
+		t->utf8_remaining = 2;
+		return;
+	}
+	if (ch >= 0xf0u && ch <= 0xf4u) {
+		t->utf8_value = ch & 0x07u;
+		t->utf8_min = 0x10000u;
+		t->utf8_remaining = 3;
+		return;
+	}
+	t->dirty = true;
+	term_write_codepoint(t, 0xfffdu);
+}
+
+static void term_flush_utf8(struct term *t)
+{
+	if (t->utf8_remaining) {
+		t->utf8_remaining = 0;
+		t->utf8_value = 0;
+		term_write_codepoint(t, 0xfffdu);
+	}
+}
+
+static uint32_t blend_pixel(uint32_t background, uint32_t foreground, unsigned int alpha)
+{
+	unsigned int inverse = 255u - alpha;
+	unsigned int r = (((foreground >> 16) & 0xffu) * alpha + ((background >> 16) & 0xffu) * inverse) / 255u;
+	unsigned int g = (((foreground >> 8) & 0xffu) * alpha + ((background >> 8) & 0xffu) * inverse) / 255u;
+	unsigned int b = ((foreground & 0xffu) * alpha + (background & 0xffu) * inverse) / 255u;
+	return 0xff000000u | (r << 16) | (g << 8) | b;
+}
+
+static void render_glyph(struct term *t, uint32_t *shadow, unsigned int row, unsigned int col,
+			 unsigned int cell_width, uint32_t codepoint, uint32_t fg)
+{
+	FT_Face face = NULL;
+	FT_UInt glyph = 0;
+	if (!font_get_glyph(t->fonts, codepoint, &face, &glyph)) {
+		if (codepoint != 0x25a1u && font_get_glyph(t->fonts, 0x25a1u, &face, &glyph)) {
+			/* Use a visible notdef box when the requested character is unavailable. */
+		} else if (!font_get_glyph(t->fonts, '?', &face, &glyph)) {
+			return;
+		}
+	}
+	if (FT_Load_Glyph(face, glyph, FT_LOAD_DEFAULT) != 0 ||
+	    FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) != 0)
+		return;
+	FT_GlyphSlot slot = face->glyph;
+	unsigned int span = cell_width * t->gw;
+	unsigned int advance = (unsigned int)(slot->advance.x > 0 ? (slot->advance.x + 32) >> 6 : 0);
+	int x = (int)(col * t->gw) + (span > advance ? (int)((span - advance) / 2) : 0) + slot->bitmap_left;
+	int y = (int)(row * t->gh + t->fonts->baseline) - slot->bitmap_top;
+	for (unsigned int by = 0; by < slot->bitmap.rows; by++) {
+		int py = y + (int)by;
+		if (py < 0 || py >= (int)t->ch)
+			continue;
+		const uint8_t *src;
+		if (slot->bitmap.pitch >= 0)
+			src = slot->bitmap.buffer + (size_t)by * (size_t)slot->bitmap.pitch;
+		else
+			src = slot->bitmap.buffer + (size_t)(slot->bitmap.rows - 1 - by) * (size_t)(-slot->bitmap.pitch);
+		for (unsigned int bx = 0; bx < slot->bitmap.width; bx++) {
+			int px = x + (int)bx;
+			if (px < (int)(col * t->gw) || px >= (int)(col * t->gw + span) || px >= (int)t->cw)
+				continue;
+			unsigned int alpha = 0;
+			if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
+				alpha = src[bx];
+				if (slot->bitmap.num_grays > 1 && slot->bitmap.num_grays != 256)
+					alpha = alpha * 255u / (slot->bitmap.num_grays - 1u);
+			} else if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+				alpha = (src[bx >> 3] & (0x80u >> (bx & 7u))) ? 255u : 0u;
+			}
+			if (alpha)
+				shadow[(size_t)py * t->cw + (unsigned int)px] =
+					blend_pixel(shadow[(size_t)py * t->cw + (unsigned int)px], fg, alpha);
+		}
+	}
+}
+
+static void term_render(struct term *t, uint32_t *shadow, bool cursor_on)
+{
+	for (size_t i = 0; i < (size_t)t->cw * t->ch; i++)
+		shadow[i] = ansi_pal[0];
 	for (unsigned int r = 0; r < t->rows; r++) {
 		for (unsigned int c = 0; c < t->cols; c++) {
-			struct cell cell = t->cells[r * t->cols + c];
-			uint32_t fg = ansi_pal[cell.fg & 15];
-			uint32_t bg = ansi_pal[cell.bg & 15];
-			const unsigned char *g = t->font + (size_t)cell.ch * 2 * t->gh;
+			struct cell *cell = &t->cells[r * t->cols + c];
+			uint32_t bg = ansi_pal[cell->bg & 15];
 			for (unsigned int y = 0; y < t->gh; y++) {
-				unsigned int bits = ((unsigned int)g[2 * y] << 8) | g[2 * y + 1];
 				uint32_t *dst = shadow + (size_t)(r * t->gh + y) * t->cw + c * t->gw;
 				for (unsigned int x = 0; x < t->gw; x++)
-					dst[x] = (bits & (0x8000u >> x)) ? fg : bg;
+					dst[x] = bg;
 			}
+			if (cell->width == 0)
+				continue;
+			uint32_t fg = ansi_pal[cell->fg & 15];
+			render_glyph(t, shadow, r, c, cell->width, cell->codepoint, fg);
+			for (unsigned int i = 0; i < cell->combining_count; i++)
+				render_glyph(t, shadow, r, c, cell->width, cell->combining[i], fg);
 		}
 	}
 	if (cursor_on && t->cur_y < t->rows && t->cur_x < t->cols) {
@@ -602,7 +1079,7 @@ static int spawn_pty_cmd(unsigned int cols, unsigned int rows, const char *cmd, 
 		dup2(slave, STDERR_FILENO);
 		if (slave > 2)
 			close(slave);
-		setenv("TERM", "linux", 1);
+		setenv("TERM", TERM_NAME, 1);
 		char *argv[] = { (char *)cmd, NULL };
 		execv(cmd, argv);
 		_exit(127);
@@ -743,30 +1220,181 @@ static int setup_drm(const char *dev_path, uint32_t *out_w, uint32_t *out_h,
 }
 #endif
 
+static void term_test_reset(struct term *t)
+{
+	t->cur_x = 0;
+	t->cur_y = 0;
+	t->esc_state = 0;
+	t->utf8_value = 0;
+	t->utf8_min = 0;
+	t->utf8_remaining = 0;
+	for (unsigned int r = 0; r < t->rows; r++)
+		term_clear_row(t, r);
+}
+
+static void term_test_feed(struct term *t, const uint8_t *bytes, size_t length)
+{
+	for (size_t i = 0; i < length; i++)
+		term_put_byte(t, bytes[i]);
+}
+
+static int run_unicode_test(void)
+{
+	struct font_state fonts;
+	if (font_init(&fonts) < 0)
+		return 1;
+	struct term t;
+	if (term_init_screen(&t, &fonts, 256, 160) < 0) {
+		font_destroy(&fonts);
+		return 1;
+	}
+#define CHECK_UNICODE(condition, name) do { \
+	if (!(condition)) { \
+		fprintf(stderr, "UNICODE_TEST_FAIL: %s\n", name); \
+		free(t.cells); \
+		font_destroy(&fonts); \
+		return 1; \
+	} \
+} while (0)
+	static const uint8_t mixed[] = "ABC123456789";
+	static const uint8_t accented[] = { 'e', 0xcc, 0x81 };
+	static const uint8_t wide[] = { 0xe7, 0x95, 0x8c };
+	static const uint8_t invalid_continuation[] = { 0xe2, '(', 0xa1 };
+	static const uint8_t overlong[] = { 0xc0, 0xaf };
+	static const uint8_t surrogate[] = { 0xed, 0xa0, 0x80 };
+	static const uint8_t out_of_range[] = { 0xf4, 0x90, 0x80, 0x80 };
+	static const uint8_t incomplete[] = { 0xf0, 0x9f };
+
+	CHECK_UNICODE(wcwidth((wchar_t)0x301) == 0, "combining width");
+	CHECK_UNICODE(wcwidth((wchar_t)0x754c) == 2, "double width");
+	term_test_feed(&t, mixed, sizeof(mixed) - 1);
+	CHECK_UNICODE(t.cur_x == sizeof(mixed) - 1 && t.cells[0].codepoint == 'A' &&
+		      t.cells[11].codepoint == '9', "ASCII and mixed alignment");
+
+	term_test_reset(&t);
+	term_test_feed(&t, accented, sizeof(accented));
+	CHECK_UNICODE(t.cur_x == 1 && t.cells[0].codepoint == 'e' &&
+		      t.cells[0].combining_count == 1 && t.cells[0].combining[0] == 0x301,
+		      "combining mark attaches to base cell");
+
+	term_test_reset(&t);
+	term_test_feed(&t, wide, sizeof(wide));
+	CHECK_UNICODE(t.cur_x == 2 && t.cells[0].codepoint == 0x754c &&
+		      t.cells[0].width == 2 && t.cells[1].width == 0,
+		      "double-width cell occupies two columns");
+
+	term_test_reset(&t);
+	for (unsigned int row = 0; row < t.rows; row++) {
+		term_write_codepoint(&t, (uint32_t)('0' + row));
+		term_newline(&t);
+	}
+	CHECK_UNICODE(t.cells[0].codepoint == '1' &&
+		      t.cells[(t.rows - 1) * t.cols].codepoint == ' ',
+		      "scroll preserves row order and clears the final row");
+
+	term_test_reset(&t);
+	t.cur_x = t.cols - 1;
+	term_test_feed(&t, wide, sizeof(wide));
+	CHECK_UNICODE(t.cur_y == 1 && t.cur_x == 2 && t.cells[t.cols].codepoint == 0x754c,
+		      "double-width glyph wraps before final column");
+
+	term_test_reset(&t);
+	static const uint8_t lone_continuation[] = { 0x80 };
+	term_test_feed(&t, lone_continuation, sizeof(lone_continuation));
+	CHECK_UNICODE(t.cells[0].codepoint == 0xfffd, "lone continuation replaced");
+
+	term_test_reset(&t);
+	term_test_feed(&t, invalid_continuation, sizeof(invalid_continuation));
+	CHECK_UNICODE(t.cur_x == 3 && t.cells[0].codepoint == 0xfffd &&
+		      t.cells[1].codepoint == '(' && t.cells[2].codepoint == 0xfffd,
+		      "invalid continuation reprocessed");
+
+	term_test_reset(&t);
+	term_test_feed(&t, overlong, sizeof(overlong));
+	CHECK_UNICODE(t.cur_x == 2 && t.cells[0].codepoint == 0xfffd &&
+		      t.cells[1].codepoint == 0xfffd, "invalid lead bytes replaced");
+
+	term_test_reset(&t);
+	term_test_feed(&t, surrogate, sizeof(surrogate));
+	CHECK_UNICODE(t.cur_x == 1 && t.cells[0].codepoint == 0xfffd, "surrogate rejected");
+
+	term_test_reset(&t);
+	term_test_feed(&t, out_of_range, sizeof(out_of_range));
+	CHECK_UNICODE(t.cur_x == 1 && t.cells[0].codepoint == 0xfffd, "out-of-range scalar rejected");
+
+	term_test_reset(&t);
+	term_test_feed(&t, incomplete, sizeof(incomplete));
+	CHECK_UNICODE(t.cur_x == 0 && t.utf8_remaining == 2, "incomplete sequence remains pending");
+	term_flush_utf8(&t);
+	CHECK_UNICODE(t.cur_x == 1 && t.cells[0].codepoint == 0xfffd, "incomplete sequence flushed as replacement");
+
+	term_test_reset(&t);
+	term_write_codepoint(&t, 0x10ffff);
+	uint32_t *shadow = calloc((size_t)t.cw * t.ch, sizeof(*shadow));
+	CHECK_UNICODE(shadow != NULL, "raster buffer allocation");
+	term_render(&t, shadow, false);
+	bool visible = false;
+	for (unsigned int y = 0; y < t.gh && !visible; y++) {
+		for (unsigned int x = 0; x < t.gw; x++) {
+			if (shadow[(size_t)y * t.cw + x] != ansi_pal[0]) {
+				visible = true;
+				break;
+			}
+		}
+	}
+	free(shadow);
+	CHECK_UNICODE(visible, "missing glyph renders visible fallback");
+	free(t.cells);
+	font_destroy(&fonts);
+#undef CHECK_UNICODE
+	printf("TB330FU_TTY_UNICODE_TEST: PASS\n");
+	return 0;
+}
+
 static int run_headless_test(void)
 {
-	struct term t = {
-		.cw = 1920, .ch = 1200, .gw = 16, .gh = 32,
-		.cols = 1920 / 16, .rows = 1200 / 32,
-		.cur_fg = 7, .cur_bg = 0, .font = font_ter16x32,
-	};
-	t.cells = calloc(t.cols * t.rows, sizeof(struct cell));
-	uint32_t *shadow = calloc((size_t)t.cw * t.ch, sizeof(uint32_t));
-	uint8_t *fb = calloc((size_t)1200 * 1920, 4);
-	if (!t.cells || !shadow || !fb)
+	struct font_state fonts;
+	if (font_init(&fonts) < 0)
 		return 1;
-	for (unsigned int r = 0; r < t.rows; r++)
-		term_clear_row(&t, r);
+	struct term t;
+	if (term_init_screen(&t, &fonts, 1920, 1200) < 0) {
+		font_destroy(&fonts);
+		return 1;
+	}
+	uint32_t *shadow = calloc((size_t)t.cw * t.ch, sizeof(*shadow));
+	uint8_t *fb = calloc((size_t)1200 * 1920, 4);
+	if (!shadow || !fb) {
+		free(t.cells);
+		free(shadow);
+		free(fb);
+		font_destroy(&fonts);
+		return 1;
+	}
 	const char *msg = "\x1b[2J\x1b[H\x1b[1;32mtb330fu login:\x1b[0m ";
 	for (const char *p = msg; *p; p++)
-		term_putc(&t, (uint8_t)*p);
+		term_put_byte(&t, (uint8_t)*p);
 	term_render(&t, shadow, true);
 	blit_rotated(fb, 1200 * 4, 1200, 1920, shadow, t.cw, 1);
-	if (t.cells[0].ch != 't' || t.cur_x != 15 || t.cur_y != 0)
+	bool glyph_pixels = false;
+	for (unsigned int y = 0; y < t.gh && !glyph_pixels; y++) {
+		for (unsigned int x = 0; x < t.gw; x++) {
+			if (shadow[(size_t)y * t.cw + x] != ansi_pal[0]) {
+				glyph_pixels = true;
+				break;
+			}
+		}
+	}
+	if (t.cells[0].codepoint != 't' || t.cur_x != 15 || t.cur_y != 0 || !glyph_pixels) {
+		free(t.cells);
+		free(shadow);
+		free(fb);
+		font_destroy(&fonts);
 		return 2;
+	}
 	free(t.cells);
 	free(shadow);
 	free(fb);
+	font_destroy(&fonts);
 	printf("TB330FU_TTY_HEADLESS_TEST: PASS (%ux%u cells)\n", t.cols, t.rows);
 	return 0;
 }
@@ -877,20 +1505,20 @@ static void read_input_client(int *cli_fd, uint8_t *rx, size_t *rxlen, int pty_f
 
 static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 {
-	struct term t = {
-		.cw = 1920, .ch = 1200, .gw = 16, .gh = 32,
-		.cols = 120, .rows = 37,
-		.cur_fg = 7, .cur_bg = 0, .font = font_ter16x32,
-	};
-	t.cells = calloc(t.cols * t.rows, sizeof(struct cell));
-	if (!t.cells)
+	struct font_state fonts;
+	if (font_init(&fonts) < 0)
 		return 1;
-	for (unsigned int r = 0; r < t.rows; r++)
-		term_clear_row(&t, r);
+	struct term t;
+	if (term_init_screen(&t, &fonts, 1920, 1200) < 0) {
+		font_destroy(&fonts);
+		return 1;
+	}
 
 	int srv_fd = setup_input_sock(sock_path);
 	if (srv_fd < 0) {
 		perror("setup_input_sock");
+		free(t.cells);
+		font_destroy(&fonts);
 		return 1;
 	}
 	pid_t child = -1;
@@ -898,6 +1526,8 @@ static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 	if (pty_fd < 0) {
 		perror("spawn_pty_cmd");
 		close(srv_fd);
+		free(t.cells);
+		font_destroy(&fonts);
 		return 1;
 	}
 
@@ -919,7 +1549,7 @@ static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 			ssize_t n;
 			while ((n = read(pty_fd, buf, sizeof(buf))) > 0) {
 				for (ssize_t i = 0; i < n; i++)
-					term_putc(&t, (uint8_t)buf[i]);
+					term_put_byte(&t, (uint8_t)buf[i]);
 			}
 		}
 		if (pfds[1].revents & POLLIN) {
@@ -936,31 +1566,52 @@ static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 		if (pfds[0].revents & (POLLHUP | POLLERR))
 			break;
 	}
+	term_flush_utf8(&t);
 
 	if (dump_path) {
 		FILE *fp = fopen(dump_path, "w");
-		if (fp) {
-			for (unsigned int r = 0; r < t.rows; r++) {
-				for (unsigned int c = 0; c < t.cols; c++)
-					fputc(t.cells[r * t.cols + c].ch, fp);
-				fputc('\n', fp);
-			}
+		if (!fp)
+			perror("fopen dump");
+		else {
+			term_dump(fp, &t);
 			fclose(fp);
 		}
 	}
-	int st = 0;
-	(void)waitpid(child, &st, WNOHANG);
+	if (child > 0) {
+		(void)kill(-child, SIGTERM);
+		int st = 0;
+		bool reaped = false;
+		for (unsigned int attempt = 0; attempt < 20; attempt++) {
+			pid_t result = waitpid(child, &st, WNOHANG);
+			if (result == child || (result < 0 && errno != EINTR)) {
+				reaped = true;
+				break;
+			}
+			usleep(10000);
+		}
+		if (!reaped) {
+			(void)kill(-child, SIGKILL);
+			while (waitpid(child, &st, 0) < 0 && errno == EINTR)
+				;
+		}
+	}
 	if (cli_fd >= 0)
 		close(cli_fd);
 	close(pty_fd);
 	close(srv_fd);
 	(void)unlink(sock_path);
 	free(t.cells);
+	font_destroy(&fonts);
 	return 0;
 }
 
 int main(int argc, char **argv)
 {
+	if (!setlocale(LC_CTYPE, "C.UTF-8") &&
+	    (!setlocale(LC_CTYPE, "") || MB_CUR_MAX < 4)) {
+		fprintf(stderr, "tb330fu-tty: a UTF-8 LC_CTYPE locale is required\n");
+		return 1;
+	}
 	const char *drm_dev = "/dev/dri/card0";
 	const char *input_sock = "/run/tb330fu-tty/input.sock";
 	const char *test_sock = NULL;
@@ -969,6 +1620,8 @@ int main(int argc, char **argv)
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--headless-test") == 0)
 			return run_headless_test();
+		if (strcmp(argv[i], "--unicode-test") == 0)
+			return run_unicode_test();
 		if (strncmp(argv[i], "--test-pty-sock=", 16) == 0)
 			test_sock = argv[i] + 16;
 		if (strncmp(argv[i], "--dump=", 7) == 0)
@@ -998,15 +1651,27 @@ int main(int argc, char **argv)
 
 	unsigned int cw = (rotate & 1u) ? fb_h : fb_w;
 	unsigned int ch = (rotate & 1u) ? fb_w : fb_h;
-	struct term t = {
-		.cw = cw, .ch = ch, .gw = 16, .gh = 32,
-		.cols = cw / 16, .rows = ch / 32,
-		.cur_fg = 7, .cur_bg = 0, .font = font_ter16x32,
-	};
-	t.cells = calloc(t.cols * t.rows, sizeof(struct cell));
+	struct font_state fonts;
+	if (font_init(&fonts) < 0) {
+		munmap(fb_map, fb_map_size);
+		close(drm_fd);
+		return 1;
+	}
+	struct term t;
+	if (term_init_screen(&t, &fonts, cw, ch) < 0) {
+		font_destroy(&fonts);
+		munmap(fb_map, fb_map_size);
+		close(drm_fd);
+		return 1;
+	}
 	uint32_t *shadow = calloc((size_t)cw * ch, sizeof(uint32_t));
-	for (unsigned int r = 0; r < t.rows; r++)
-		term_clear_row(&t, r);
+	if (!shadow) {
+		free(t.cells);
+		font_destroy(&fonts);
+		munmap(fb_map, fb_map_size);
+		close(drm_fd);
+		return 1;
+	}
 
 	struct kbd_state ks;
 	memset(&ks, 0, sizeof(ks));
@@ -1054,7 +1719,7 @@ int main(int argc, char **argv)
 			ssize_t n;
 			while ((n = read(pty_fd, buf, sizeof(buf))) > 0) {
 				for (ssize_t i = 0; i < n; i++)
-					term_putc(&t, (uint8_t)buf[i]);
+					term_put_byte(&t, (uint8_t)buf[i]);
 			}
 		}
 		if (srv_idx >= 0 && (pfds[srv_idx].revents & POLLIN)) {
@@ -1070,11 +1735,14 @@ int main(int argc, char **argv)
 			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
 		if (pfds[0].revents & (POLLHUP | POLLERR)) {
 			(void)waitpid(child, &st, WNOHANG);
+			term_flush_utf8(&t);
 			close(pty_fd);
 			for (unsigned int r = 0; r < t.rows; r++)
 				term_clear_row(&t, r);
 			t.cur_x = 0;
 			t.cur_y = 0;
+			t.utf8_remaining = 0;
+			t.esc_state = 0;
 			t.dirty = true;
 			pty_fd = spawn_login(t.cols, t.rows, &child);
 			if (pty_fd < 0)
@@ -1103,6 +1771,9 @@ int main(int argc, char **argv)
 			t.dirty = false;
 		}
 	}
+	free(t.cells);
+	free(shadow);
+	font_destroy(&fonts);
 	munmap(fb_map, fb_map_size);
 	close(drm_fd);
 	return 0;
