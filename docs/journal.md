@@ -1186,3 +1186,33 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Persistence setup (rootfs-only, zero partition flashing):**
   - Added [tb330fu-display.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-display.service) and [tb330fu-tty.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-tty.service) (`After=tb330fu-usb-ncm.service sshd.service`, kill-switch `/var/lib/tb330fu/no-display`).
   - Updated `src/tb330fu-kbd.c` default remote server to `/usr/local/bin/tb330fu-kbd-server` and created `scripts/install-display-tty.sh`, staging all files to `/dev/shm/tb330fu-persist/` on the tablet.
+
+### `2026-12-15 19:15 +05:30` — Copilot Contribution: Terminal Renderer Repair (`src/tb330fu-tty.c`, Fonts & Terminfo)
+*Attributed to **GitHub Copilot** (`copilot/.planning/2026-12-15-unicode-tty-rendering-fix/`, `2026-12-15-deploy-tablet-unicode-renderer/`).*
+- **Objective:** Fix broken Unicode, UTF-8, and Nerd Font glyph rendering in the native DRM/KMS terminal (`tb330fu-tty`).
+- **Root cause:** `src/tb330fu-tty.c` stored each cell as a single `uint8_t` and indexed a fixed 256-entry bitmap font (`font_ter16x32`), with no UTF-8 decoder, no Unicode character-width (`wcwidth`) or combining-mark handling, no font fallback, and static linking without FreeType/Fontconfig.
+- **Implementation performed:**
+  - Replaced the 256-entry bitmap font path in `src/tb330fu-tty.c` with FreeType + Fontconfig TTF rasterization into the existing DRM shadow buffer, with Unicode glyph fallback.
+  - Added a streaming UTF-8 byte decoder with malformed/incomplete sequence replacement (`U+FFFD`), Unicode codepoint/combining-mark/width cell fields, and width-aware clear/insert/delete/wrapping helpers for double-width characters.
+  - Added `scripts/build-tb330fu-tty.sh` (host and AArch64 cross-build), `rootfs/overlay/etc/fonts/` (monospace Fontconfig preference), and `rootfs/terminfo/` (`tb330fu` terminfo entry compiled with `tic -x`, referenced by `rootfs/overlay/etc/systemd/system/tb330fu-tty.service`).
+  - Updated `scripts/build-archarm-rootfs.sh` to install FreeType/Fontconfig/DejaVu runtime dependencies and extract JetBrains Mono Nerd Font Regular/Bold TTFs + OFL license.
+  - Hardened `tests/test-remote-kbd.sh` with UTF-8/malformed input, combining/double-width cells, scrolling, raster fallback, terminfo, direct Unicode PTY output, and `btop` PTY integration tests.
+- **Testing & physical deployment:** Host `--unicode-test`, `--headless-test`, `tic -x`, `bash -n`, and `tests/test-remote-kbd.sh` all passed. Built `build/deploy/tb330fu-tty.aarch64` (`SHA-256: c0451b363b1e561ac611211c211f74425eb79045033ed0761dff63b852badff1`), deployed to the physical Lenovo TB330FU, and verified Unicode and Nerd Font glyphs render correctly on the tablet display.
+
+### `2026-12-15 20:06 +05:30` — Copilot Contribution: ARM64 Rootfs Build Workflow Hardening (`scripts/build-archarm-rootfs.sh`)
+*Attributed to **GitHub Copilot** (`copilot/.planning/2026-12-15-arm64-rootfs-build-workflow/`).*
+- **Objective:** Make `scripts/build-archarm-rootfs.sh` safe, atomic, and architecture-verified so failed builds cannot corrupt existing rootfs/ext4 outputs.
+- **Investigation performed:** Identified that the previous builder deleted `build/archarm-rootfs` before package operations, could leave a stale `build/archarm-rootfs.ext4` on early failure, ignored `systemd-sysusers` errors, and printed `VERIFIED` without ELF/identity checks.
+- **Implementation performed:** Added x86_64 host guard, explicit `aarch64` config assertion, unique staged rootfs/image paths with failure cleanup traps, `aarch64-linux-gnu-readelf` ELF verification, canonical `/usr/lib/os-release` + `/etc/os-release` validation, `e2fsck`/`debugfs` image checks, atomic publication, and timestamped backup of the prior rootfs tree.
+- **Files changed:** `scripts/build-archarm-rootfs.sh`.
+- **Tests performed:** `bash -n`, `git diff --check`, injected-failure cleanup test, and full build (`ARCH_ARM_ROOTFS_BUILD: VERIFIED`, `build/archarm-rootfs.ext4` `SHA-256: c3acd05d2ce202bc588bc83674d659bdd852e869ccf790de38a25476108729a1`).
+- **Final result & limitations:** Host-side rootfs build is reproducible and atomic; no tablet flashing was performed.
+
+### `2026-12-15 18:21 +05:30` — Copilot Contribution: Bluetooth Hardware Enablement Investigation
+*Attributed to **GitHub Copilot** (`copilot/bluetooth-investigation.md`, `copilot/.planning/2026-12-15-bluetooth-hardware-enablement/`).*
+- **Objective:** Diagnose why no Bluetooth HCI controller (`hci0`) exists on the Arch Linux ARM tablet.
+- **Investigation performed:** Read-only SSH inspection of the tablet, DT (`dtb.dts`), `vendor_dlkm` module dependencies, and stock Android init/services. Confirmed `btif@1100c000` (`mediatek,btif`) and firmware (`BT_FW.cfg`, `soc1_0_ram_bt_1a_1_hdr.bin`) are present, and the stock path is `BTIF -> WMT -> bt_drv_connac1x -> /dev/stpbt`.
+- **Implementation performed:** Investigation only; no kernel, rootfs, firmware, or tablet changes were made.
+- **Files changed:** Moved report to [bluetooth-investigation.md](file:///home/ross/projects/TB330FU-Linux/docs/bluetooth-investigation.md).
+- **Tests performed:** Read-only SSH inspection (`bluetooth.service` skipped due to missing `/sys/class/bluetooth`), firmware SHA-256 comparison, and static module dependency audit.
+- **Final result & remaining limitations:** Identified missing `bluetooth.ko`/`hci_uart.ko` in the kernel build/rootfs, missing `/lib/modules/<release>` payload on the live tablet, and missing WMT initialization + H4 `btattach` bridge. Blocked on verified WMT initialization sequence.
