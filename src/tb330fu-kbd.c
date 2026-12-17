@@ -55,14 +55,14 @@ int main(int argc, char **argv)
 			pipe_only = true;
 		} else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
 			printf("Usage: %s [host|user@host] [--target=user@host] [--key=path] [--remote-bin=path]\n"
-			       "Defaults to $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or tb330fu@192.168.7.2\n",
+			       "Defaults to $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or max@192.168.7.2\n",
 			       argv[0]);
 			return 0;
 		} else if (argv[i][0] != '-' && !target) {
 			if (strchr(argv[i], '@')) {
 				target = argv[i];
 			} else {
-				snprintf(target_buf, sizeof(target_buf), "tb330fu@%s", argv[i]);
+				snprintf(target_buf, sizeof(target_buf), "max@%s", argv[i]);
 				target = target_buf;
 			}
 		}
@@ -74,7 +74,7 @@ int main(int argc, char **argv)
 			if (strchr(env_t, '@')) {
 				target = env_t;
 			} else {
-				snprintf(target_buf, sizeof(target_buf), "tb330fu@%s", env_t);
+				snprintf(target_buf, sizeof(target_buf), "max@%s", env_t);
 				target = target_buf;
 			}
 		}
@@ -93,8 +93,8 @@ int main(int argc, char **argv)
 						if (!strchr(target_buf, '@')) {
 							char tmp[256];
 							snprintf(tmp, sizeof(tmp), "%s", target_buf);
-							snprintf(target_buf, sizeof(target_buf), "tb330fu@%.*s",
-								 (int)(sizeof(target_buf) - 9), tmp);
+							snprintf(target_buf, sizeof(target_buf), "max@%.*s",
+								 (int)(sizeof(target_buf) - 5), tmp);
 						}
 						target = target_buf;
 					}
@@ -104,7 +104,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (!target)
-		target = "tb330fu@192.168.7.2";
+		target = "max@192.168.7.2";
 
 	char default_key[256];
 	if (!key) {
