@@ -1,6 +1,6 @@
 [Unit]
 Description=TB330FU MediaTek WMT Launcher Daemon
-After=tb330fu-usb-ncm.service sshd.service
+After=sshd.service
 
 [Service]
 Type=simple

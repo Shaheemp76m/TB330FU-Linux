@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Stage display, tb330fu-tty, and tb330fu-kbd-server onto the running tablet's
 # /dev/shm/tb330fu-persist for clean, reversible installation into /usr/local.
-# Never touches boot_a, vendor_boot_a, vbmeta_a, USB-NCM, or SSH.
+# Never touches boot_a, vendor_boot_a, vbmeta_a, or SSH.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET="${1:-tb330fu@192.168.7.2}"
+TARGET="${1:?Usage: $0 user@host}"
 KEY="${TB330FU_SSH_KEY:-$HOME/.ssh/id_ed25519_tb330fu}"
 
 for f in \

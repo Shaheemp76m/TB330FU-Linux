@@ -1,7 +1,7 @@
 [Unit]
 Description=TB330FU Native Wi-Fi Bring-Up (CONNSYS + wlan_drv_gen4m_6768)
-After=tb330fu-usb-ncm.service sshd.service tb330fu-otg.service
-Wants=tb330fu-usb-ncm.service sshd.service
+After=sshd.service tb330fu-otg.service
+Wants=sshd.service
 Before=NetworkManager.service
 
 [Service]

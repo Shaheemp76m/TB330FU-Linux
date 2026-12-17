@@ -335,17 +335,8 @@ fi
 EOF
   chmod 0644 "$ROOTFS_DIR/etc/profile.d/tb330fu.sh"
 
-  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en* and static USB-C NCM usb*)
+  # Networking (systemd-networkd DHCP on wired/QEMU eth0/en*)
   install -d "$ROOTFS_DIR/etc/systemd/network"
-  cat > "$ROOTFS_DIR/etc/systemd/network/10-usb-ncm.network" <<'\''EOF'\''
-[Match]
-Name=usb*
-
-[Network]
-Address=192.168.7.2/24
-ConfigureWithoutCarrier=yes
-IgnoreCarrierLoss=yes
-EOF
   cat > "$ROOTFS_DIR/etc/systemd/network/20-wired.network" <<'\''EOF'\''
 [Match]
 Name=en* eth*
@@ -369,13 +360,12 @@ mali_kbase_mt6768_r49
 musb_boost
 EOF
 
-  # Configure sshd cleanly (non-root login allowed; key auth preferred; bound to USB-NCM)
+  # Configure sshd cleanly (non-root login allowed; key auth preferred)
   if [ -f "$ROOTFS_DIR/etc/ssh/sshd_config" ]; then
     sed -i "s|^#\?PermitRootLogin.*|PermitRootLogin no|" "$ROOTFS_DIR/etc/ssh/sshd_config"
     sed -i "s|^#\?PasswordAuthentication.*|PasswordAuthentication yes|" "$ROOTFS_DIR/etc/ssh/sshd_config"
     install -d "$ROOTFS_DIR/etc/ssh/sshd_config.d"
     cat > "$ROOTFS_DIR/etc/ssh/sshd_config.d/10-tb330fu.conf" <<'\''EOF'\''
-ListenAddress 192.168.7.2
 PermitRootLogin no
 PubkeyAuthentication yes
 EOF
@@ -505,7 +495,6 @@ EOF
   ln -sf /etc/systemd/system/tb330fu-firstboot.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/tb330fu-firstboot.service"
   ln -sf /etc/systemd/system/tb330fu-devd.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/tb330fu-devd.service"
   ln -sf /etc/systemd/system/tb330fu-zram.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/tb330fu-zram.service"
-  ln -sf /etc/systemd/system/tb330fu-usb-ncm.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/tb330fu-usb-ncm.service"
   ln -sf /usr/lib/systemd/system/systemd-networkd.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
   ln -sf /usr/lib/systemd/system/systemd-resolved.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/systemd-resolved.service"
   ln -sf /usr/lib/systemd/system/sshd.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/sshd.service"

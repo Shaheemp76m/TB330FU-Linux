@@ -44,13 +44,12 @@ install -d "$ROOTFS_DIR/usr/local/sbin" "$ROOTFS_DIR/etc/systemd/system" "$ROOTF
 install -m 0755 "$ROOT_DIR/build/userspace/tb330fu-devd" "$ROOTFS_DIR/usr/local/sbin/tb330fu-devd"
 install -m 0644 "$ROOT_DIR/systemd/"*.service "$ROOTFS_DIR/etc/systemd/system/"
 
-for svc in tb330fu-devd.service tb330fu-zram.service tb330fu-usb-ncm.service; do
+for svc in tb330fu-devd.service tb330fu-zram.service; do
   ln -sf "/etc/systemd/system/$svc" "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/$svc"
 done
 
 # Validate shell scripts & QEMU AArch64 execution inside staged rootfs
 sh -n "$ROOTFS_DIR/usr/libexec/tb330fu-zram"
-sh -n "$ROOTFS_DIR/usr/libexec/tb330fu-usb-ncm"
 file "$ROOTFS_DIR/bin/dash"
 qemu-aarch64 -L "$ROOTFS_DIR" "$ROOTFS_DIR/usr/bin/ls" -l "$ROOTFS_DIR/etc/systemd/system/tb330fu-"*.service
 qemu-aarch64 -L "$ROOTFS_DIR" "$ROOTFS_DIR/usr/local/sbin/tb330fu-devd" 2>&1 || true

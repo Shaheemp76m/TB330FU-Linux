@@ -1230,3 +1230,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 ### `2026-12-17 21:34 +05:30` — Updated `tb330fu-kbd` for Wireless SSH Operation (`HOST VERIFIED`)
 - Updated [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) to accept positional `[host|user@host]`, `$TB330FU_TARGET`, or `~/.config/tb330fu-kbd.target` (falling back to `tb330fu@192.168.7.2`) with `ConnectTimeout=3`.
 - Rebuilt `build/stage26/tb330fu-kbd` (`-Wall -Wextra -Werror`) and verified `./tests/test-remote-kbd.sh` (`TEST_REMOTE_KBD_SUITE: VERIFIED`).
+
+### `2026-12-17 22:15 +05:30` — Removed USB-NCM & Migrated SSH to Wi-Fi (`VERIFIED ON PHYSICAL TABLET`)
+- **Pre-removal verification:** Verified SSH over Wi-Fi (`tb330fu@10.201.155.68`) before removing USB-NCM.
+- **Tablet & repository cleanup:**
+  - Removed `tb330fu-usb-ncm.service`, `/usr/libexec/tb330fu-usb-ncm`, `10-usb-ncm.network`, `sshd.service.d/10-usb-ncm.conf`, `10-unmanaged-usb0.conf`, `scripts/setup-host-usb-ncm.sh`, `scripts/diag-usb-ncm.sh`, and `tests/test-usb-ncm.sh`.
+  - Updated [10-tb330fu.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/ssh/sshd_config.d/10-tb330fu.conf) (removed `ListenAddress 192.168.7.2`), [tb330fu-wifi.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-wifi.service), [tb330fu-wmt-launcher.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-wmt-launcher.service), [tb330fu-display.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-display.service), [build-archarm-rootfs.sh](file:///home/ross/projects/TB330FU-Linux/scripts/build-archarm-rootfs.sh), [build-rootfs-base.sh](file:///home/ross/projects/TB330FU-Linux/scripts/build-rootfs-base.sh), and [install-display-tty.sh](file:///home/ross/projects/TB330FU-Linux/scripts/install-display-tty.sh).
+  - Preserved all normal USB, OTG, Type-C, and charging functionality (`tb330fu-otg`, `tb330fu-charger.service`).
