@@ -1,0 +1,9 @@
+[Unit]
+Description=TB330FU MediaTek STPBT to H4 HCI Bridge (tb330fu-btd)
+After=tb330fu-wifi.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/tb330fu-btd
+Restart=on-failure
+RestartSec=2
