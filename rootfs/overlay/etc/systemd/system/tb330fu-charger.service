@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330FU MediaTek Charger Framework and PD Charging
+After=tb330fu-otg.service
+Wants=tb330fu-otg.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'D=/usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra; for m in mtk_pd_adapter.ko mtk_chg_type_det.ko mtk_charger_algorithm_class.ko mtk_charger_framework.ko mtk_pd_charging.ko; do mod_name=${m%%.ko}; lsmod | grep -q "^${mod_name} " || insmod "$D/$m"; done'
+
+[Install]
+WantedBy=multi-user.target
