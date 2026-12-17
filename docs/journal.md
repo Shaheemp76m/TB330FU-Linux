@@ -1216,3 +1216,17 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Files changed:** Moved report to [bluetooth-investigation.md](file:///home/ross/projects/TB330FU-Linux/docs/bluetooth-investigation.md).
 - **Tests performed:** Read-only SSH inspection (`bluetooth.service` skipped due to missing `/sys/class/bluetooth`), firmware SHA-256 comparison, and static module dependency audit.
 - **Final result & remaining limitations:** Identified missing `bluetooth.ko`/`hci_uart.ko` in the kernel build/rootfs, missing `/lib/modules/<release>` payload on the live tablet, and missing WMT initialization + H4 `btattach` bridge. Blocked on verified WMT initialization sequence.
+
+### `2026-12-16 18:10 +05:30` — Stage 28: Fixed Slow Charging via MediaTek Charger Framework & PD Modules (`VERIFIED ON PHYSICAL TABLET`)
+- **Root cause:** `sc8989x_charger_probe` resets `ICHG` to `60 mA` (`reg 0x04 = 0x01`), waiting for `mtk-master-charger`, while `/run/tb330fu-otg/otg.sh` omitted `mtk_charger_algorithm_class.ko`, `mtk_charger_framework.ko`, `mtk_pd_adapter.ko`, `mtk_chg_type_det.ko`, and `mtk_pd_charging.ko`.
+- **Fix & persistence:** Deployed the 5 modules to `/usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra/` and added/enabled [tb330fu-charger.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-charger.service) (`After=tb330fu-otg.service`).
+- **Verification:** `CONSTANT_CHARGE_CURRENT` increased `60000` → `480000`/`500000` uA, `mm8013` `VBUS` updated `0` → `4967` mV, and user confirmed fast charging on the 20 W wall charger.
+
+### `2026-12-17 21:27 +05:30` — Stage 27: Native Wi-Fi Bring-Up & Persistence (`VERIFIED ON PHYSICAL TABLET`)
+- **Root cause of `/dev/wmtWifi` `EIO`:** `tb330fu-wmt-loader` requires `COMBO_IOCTL_CONNSYS_SOC_HW_INIT` (`IOR(10)`) before `DO_MODULE_INIT`; `tb330fu-wmt-launcher` requires `SET_STP_MODE` `(2 << 4) | 3` (`0x23`) and `srh_patch`/`srh_rom_patch` firmware service; and `wlan_drv_gen4m_6768.ko` requires factory NVRAM (`"WR-BUF:NVRAM"` from `mmcblk0p17` `nvdata/APCFG/APRDEB/WIFI`) before `echo 1 > /dev/wmtWifi`.
+- **Userspace:** `iwd` failed due to missing `CONFIG_CRYPTO_USER_API_HASH` (`AF_ALG`) in GKI; switched to `NetworkManager` (`nmcli`) + `wpa_supplicant` with `usb0` (`192.168.7.2`) marked `unmanaged` in `/etc/NetworkManager/conf.d/10-unmanaged-usb0.conf`.
+- **Persistence:** Installed the 12 Wi-Fi `.ko` modules, `tb330fu-wmt-loader`, `tb330fu-wmt-launcher`, `tb330fu-wlan-nvram`, `/var/lib/tb330fu/nvram/WIFI`, [tb330fu-wifi.sh](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/usr/local/libexec/tb330fu-wifi.sh), [tb330fu-wmt-launcher.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-wmt-launcher.service), and [tb330fu-wifi.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-wifi.service) (`enabled`, `Before=NetworkManager.service`).
+
+### `2026-12-17 21:34 +05:30` — Updated `tb330fu-kbd` for Wireless SSH Operation (`HOST VERIFIED`)
+- Updated [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) to accept positional `[host|user@host]`, `$TB330FU_TARGET`, or `~/.config/tb330fu-kbd.target` (falling back to `tb330fu@192.168.7.2`) with `ConnectTimeout=3`.
+- Rebuilt `build/stage26/tb330fu-kbd` (`-Wall -Wextra -Werror`) and verified `./tests/test-remote-kbd.sh` (`TEST_REMOTE_KBD_SUITE: VERIFIED`).
