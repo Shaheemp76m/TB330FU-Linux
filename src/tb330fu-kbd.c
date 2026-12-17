@@ -38,25 +38,73 @@ static void on_sig(int sig)
 
 int main(int argc, char **argv)
 {
-	const char *target = "tb330fu@192.168.7.2";
+	const char *target = NULL;
 	const char *key = NULL;
 	const char *remote_bin = "/usr/local/bin/tb330fu-kbd-server";
 	bool pipe_only = false;
+	char target_buf[256];
 
 	for (int i = 1; i < argc; i++) {
-		if (strncmp(argv[i], "--target=", 9) == 0)
+		if (strncmp(argv[i], "--target=", 9) == 0) {
 			target = argv[i] + 9;
-		else if (strncmp(argv[i], "--key=", 6) == 0)
+		} else if (strncmp(argv[i], "--key=", 6) == 0) {
 			key = argv[i] + 6;
-		else if (strncmp(argv[i], "--remote-bin=", 13) == 0)
+		} else if (strncmp(argv[i], "--remote-bin=", 13) == 0) {
 			remote_bin = argv[i] + 13;
-		else if (strcmp(argv[i], "--pipe-only") == 0)
+		} else if (strcmp(argv[i], "--pipe-only") == 0) {
 			pipe_only = true;
-		else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-			printf("Usage: %s [--target=user@host] [--key=path] [--remote-bin=path]\n", argv[0]);
+		} else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+			printf("Usage: %s [host|user@host] [--target=user@host] [--key=path] [--remote-bin=path]\n"
+			       "Defaults to $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or tb330fu@192.168.7.2\n",
+			       argv[0]);
 			return 0;
+		} else if (argv[i][0] != '-' && !target) {
+			if (strchr(argv[i], '@')) {
+				target = argv[i];
+			} else {
+				snprintf(target_buf, sizeof(target_buf), "tb330fu@%s", argv[i]);
+				target = target_buf;
+			}
 		}
 	}
+
+	if (!target) {
+		const char *env_t = getenv("TB330FU_TARGET");
+		if (env_t && env_t[0]) {
+			if (strchr(env_t, '@')) {
+				target = env_t;
+			} else {
+				snprintf(target_buf, sizeof(target_buf), "tb330fu@%s", env_t);
+				target = target_buf;
+			}
+		}
+	}
+	if (!target) {
+		const char *home = getenv("HOME");
+		if (home) {
+			char cfg_path[256];
+			snprintf(cfg_path, sizeof(cfg_path), "%s/.config/tb330fu-kbd.target", home);
+			FILE *f = fopen(cfg_path, "r");
+			if (f) {
+				if (fgets(target_buf, sizeof(target_buf), f)) {
+					size_t len = strcspn(target_buf, " \t\r\n");
+					target_buf[len] = '\0';
+					if (len > 0) {
+						if (!strchr(target_buf, '@')) {
+							char tmp[256];
+							snprintf(tmp, sizeof(tmp), "%s", target_buf);
+							snprintf(target_buf, sizeof(target_buf), "tb330fu@%.*s",
+								 (int)(sizeof(target_buf) - 9), tmp);
+						}
+						target = target_buf;
+					}
+				}
+				fclose(f);
+			}
+		}
+	}
+	if (!target)
+		target = "tb330fu@192.168.7.2";
 
 	char default_key[256];
 	if (!key) {
@@ -89,13 +137,15 @@ int main(int argc, char **argv)
 			if (key) {
 				char *args[] = {
 					"ssh", "-T", "-o", "BatchMode=yes",
+					"-o", "ConnectTimeout=3",
 					"-i", (char *)key,
 					(char *)target, (char *)remote_bin, NULL
 				};
 				execvp("ssh", args);
 			} else {
 				char *args[] = {
-					"ssh", "-T", (char *)target, (char *)remote_bin, NULL
+					"ssh", "-T", "-o", "ConnectTimeout=3",
+					(char *)target, (char *)remote_bin, NULL
 				};
 				execvp("ssh", args);
 			}
