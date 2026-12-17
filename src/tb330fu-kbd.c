@@ -6,7 +6,10 @@
  */
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
+#include <arpa/inet.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -14,9 +17,37 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
+
+static bool usb_ssh_available(void)
+{
+	int fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return false;
+	struct sockaddr_in sa;
+	memset(&sa, 0, sizeof(sa));
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons(22);
+	inet_pton(AF_INET, "192.168.7.2", &sa.sin_addr);
+	int rc = connect(fd, (struct sockaddr *)&sa, sizeof(sa));
+	bool ok = false;
+	if (rc == 0) {
+		ok = true;
+	} else if (errno == EINPROGRESS) {
+		struct pollfd pfd = { .fd = fd, .events = POLLOUT };
+		if (poll(&pfd, 1, 150) == 1) {
+			int err = 0;
+			socklen_t len = sizeof(err);
+			if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) == 0 && err == 0)
+				ok = true;
+		}
+	}
+	close(fd);
+	return ok;
+}
 
 static struct termios orig_termios;
 static bool termios_saved;
@@ -55,7 +86,7 @@ int main(int argc, char **argv)
 			pipe_only = true;
 		} else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
 			printf("Usage: %s [host|user@host] [--target=user@host] [--key=path] [--remote-bin=path]\n"
-			       "Defaults to $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or max@192.168.7.2\n",
+			       "Prefers USB (max@192.168.7.2) when reachable, then $TB330FU_TARGET or ~/.config/tb330fu-kbd.target\n",
 			       argv[0]);
 			return 0;
 		} else if (argv[i][0] != '-' && !target) {
@@ -68,6 +99,8 @@ int main(int argc, char **argv)
 		}
 	}
 
+	if (!target && !pipe_only && usb_ssh_available())
+		target = "max@192.168.7.2";
 	if (!target) {
 		const char *env_t = getenv("TB330FU_TARGET");
 		if (env_t && env_t[0]) {

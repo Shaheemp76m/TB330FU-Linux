@@ -1280,3 +1280,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **BTCVSD discovery:** `mt6768-mt6358.ko` initially returned `-EPROBE_DEFER` (`-517`) until `mtk-btcvsd.ko` (`18050000.mtk-btcvsd-snd`) was loaded, after which `card 0: mt6768mt6358` registered cleanly (`aplay -l`, `arecord -l`).
 - **Speaker routing & physical verification:** Enabled `I2S1_CH1 DL1_CH1`, `I2S1_CH2 DL1_CH2` (`MTK_SPK_I2S_1`), `Ext_Speaker_Amp`, and `aw_dev_0..3_switch` (`Enable`), and confirmed audible 440 Hz tone playback through the built-in 4× `aw883xx` speakers via `speaker-test -D plughw:0,0 -c 2 -r 48000 -t sine -f 440`.
 - **Persistence:** Installed all 11 audio `.ko` modules, [tb330fu-audio.sh](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/usr/local/libexec/tb330fu-audio.sh), and [tb330fu-audio.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-audio.service) (`enabled`, `active`).
+
+### `2026-12-18 00:26 +05:30` — USB-First Auto-Detection in `tb330fu-kbd` (`HOST VERIFIED`)
+- Added `usb_ssh_available()` (`192.168.7.2:22` non-blocking 150 ms probe) to [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) so `./build/stage26/tb330fu-kbd` automatically uses USB (`max@192.168.7.2`) when directly connected and falls back to Wi-Fi (`$TB330FU_TARGET` / `~/.config/tb330fu-kbd.target`) when disconnected.
+- Verified with `-Wall -Wextra -Werror` and `./tests/test-remote-kbd.sh` (`TEST_REMOTE_KBD_SUITE: VERIFIED`).
