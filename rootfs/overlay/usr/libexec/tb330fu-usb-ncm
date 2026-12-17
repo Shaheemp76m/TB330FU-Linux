@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+
+# Configure deterministic USB NCM gadget via configfs for host-to-tablet SSH (192.168.7.2/24).
+G=/sys/kernel/config/usb_gadget/tb330fu
+mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+
+if [ ! -d "$G" ]; then
+  mkdir -p "$G" "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/ncm.usb0"
+  echo 0x1d6b > "$G/idVendor"
+  echo 0x0104 > "$G/idProduct"
+  echo "TB330FU-Linux" > "$G/strings/0x409/manufacturer"
+  echo "TB330FU USB NCM" > "$G/strings/0x409/product"
+  echo "tb330fu-ncm" > "$G/strings/0x409/serialnumber"
+  echo "NCM" > "$G/configs/c.1/strings/0x409/configuration"
+  echo "02:33:0f:00:00:02" > "$G/functions/ncm.usb0/dev_addr" 2>/dev/null || true
+  echo "02:33:0f:00:00:01" > "$G/functions/ncm.usb0/host_addr" 2>/dev/null || true
+  ln -s "$G/functions/ncm.usb0" "$G/configs/c.1/"
+fi
+
+if [ -z "$(cat "$G/UDC" 2>/dev/null || true)" ]; then
+  UDC="$(ls /sys/class/udc 2>/dev/null | head -n 1 || true)"
+  [ -n "$UDC" ] || { echo "No UDC found" >&2; exit 1; }
+  echo "$UDC" > "$G/UDC"
+fi
+
+IFACE="$(cat "$G/functions/ncm.usb0/ifname" 2>/dev/null || true)"
+[ -n "$IFACE" ] || IFACE="$(ls -d /sys/class/net/usb* 2>/dev/null | head -n 1 | xargs -r basename || true)"
+[ -n "$IFACE" ] || IFACE="usb0"
+
+ip link set "$IFACE" up 2>/dev/null || true
+ip addr replace 192.168.7.2/24 dev "$IFACE" 2>/dev/null || true

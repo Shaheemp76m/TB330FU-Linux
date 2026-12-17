@@ -1269,3 +1269,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **`s2idle` (`freeze`):** Entered and exited cleanly (`rtcwake -m freeze -s 8`), though active `wlan0` (`IRQ 218`) triggers immediate wakeup (`nicEventWowWakeUpReason:15`).
 - **`deep` (`mem`):** With `wlan0` active, `IRQ 218` aborts suspend (`Wakeup pending. Abort CPU freeze`). With `nmcli radio wifi off`, entering `deep` suspend caused the tablet to power off / cold-boot on the next power-button press.
 - **Conclusion:** Keep `tb330fu-powerd` (`8014614`) display blanking (`bl_power` `4` ↔ `0`) as the safe, reliable daily-use power-button behavior; do **not** use `deep` (`mem`) suspend on this kernel/bootloader stack.
+
+### `2026-12-17 23:58 +05:30` — Restored USB-NCM (`192.168.7.2/24`) Alongside Wi-Fi SSH (`VERIFIED ON PHYSICAL TABLET`)
+- Restored `tb330fu-usb-ncm`, `tb330fu-usb-ncm.service`, `10-usb-ncm.network`, `scripts/setup-host-usb-ncm.sh`, `scripts/diag-usb-ncm.sh`, and `tests/test-usb-ncm.sh`, plus added [10-unmanaged-usb0.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/NetworkManager/conf.d/10-unmanaged-usb0.conf) so NetworkManager leaves `usb0` to `systemd-networkd`.
+- Kept `ListenAddress 192.168.7.2` removed from `10-tb330fu.conf` so `sshd` listens on **both** Wi-Fi (`10.201.155.68`) and USB-NCM (`192.168.7.2`).
+- Verified on the tablet: `tb330fu-usb-ncm.service` and `sshd.service` are `active` and `enabled`, with `usb0` `192.168.7.2/24` and `wlan0` `10.201.155.68/24`.
