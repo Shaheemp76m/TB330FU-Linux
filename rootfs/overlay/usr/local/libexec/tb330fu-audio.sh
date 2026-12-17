@@ -18,6 +18,9 @@ while ! grep -q '[0-9]' /proc/asound/cards 2>/dev/null && [ "$i" -lt 20 ]; do
     sleep 1
 done
 
+chgrp -R audio /dev/snd 2>/dev/null || true
+chmod 0660 /dev/snd/* 2>/dev/null || true
+
 amixer -c 0 sset "I2S1_CH1 DL1_CH1" on >/dev/null 2>&1 || true
 amixer -c 0 sset "I2S1_CH2 DL1_CH2" on >/dev/null 2>&1 || true
 amixer -c 0 sset "Ext_Speaker_Amp" on >/dev/null 2>&1 || true
