@@ -1240,3 +1240,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 
 ### `2026-12-17 22:18 +05:30` — Default `tb330fu-kbd` SSH User Updated to `max`
 - Updated [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) to default to `max@<host>` (and `max@192.168.7.2` fallback) instead of `tb330fu`, and rebuilt `build/stage26/tb330fu-kbd` (`-Wall -Wextra -Werror`).
+
+### `2026-12-17 22:21 +05:30` — Enabled `max` (`uid=1001`, `wheel`) Access on `/run/tb330fu-tty/input.sock` (`VERIFIED ON PHYSICAL TABLET`)
+- Installed `~/.ssh/id_ed25519_tb330fu` public key for `max` on the tablet and updated [tb330fu-tty.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-tty.c) to `chown` `/run/tb330fu-tty/input.sock` to `root:wheel` (`998`) and accept `cred.uid == 1001` (`max`).
+- Cross-built `build/deploy/tb330fu-tty.aarch64`, deployed to `/usr/local/bin/tb330fu-tty` (backup at `/usr/local/bin/tb330fu-tty.bak`), restarted `tb330fu-tty.service` (`active`), and verified `max@10.201.155.68` can access `/run/tb330fu-tty/input.sock` (`srw-rw---- 1 root wheel`).

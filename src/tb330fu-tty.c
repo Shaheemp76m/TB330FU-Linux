@@ -1414,7 +1414,7 @@ static int setup_input_sock(const char *sock_path)
 		*slash = '\0';
 		(void)mkdir(dir, 0750);
 		if (geteuid() == 0) {
-			(void)chown(dir, 0, 1000);
+			(void)chown(dir, 0, 998);
 			(void)chmod(dir, 0750);
 		}
 	}
@@ -1433,7 +1433,7 @@ static int setup_input_sock(const char *sock_path)
 		return -1;
 	}
 	if (geteuid() == 0)
-		(void)chown(sock_path, 0, 1000);
+		(void)chown(sock_path, 0, 998);
 	(void)chmod(sock_path, 0660);
 	return fd;
 }
@@ -1450,7 +1450,7 @@ static int accept_input_client(int srv_fd)
 		return -1;
 	}
 	uid_t self_uid = geteuid();
-	bool ok = (cred.uid == self_uid || cred.uid == 0 || cred.uid == 1000);
+	bool ok = (cred.uid == self_uid || cred.uid == 0 || cred.uid == 1000 || cred.uid == 1001);
 	if (!ok) {
 		fprintf(stderr, "tb330fu-tty: rejected unauthorized input client uid=%u\n", cred.uid);
 		close(cfd);
