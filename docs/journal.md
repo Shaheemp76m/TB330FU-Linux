@@ -1254,3 +1254,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Root cause:** `/proc/<pid>/stack` of `bluetoothd` showed it blocked in `rfkill_fop_read` on `/dev/rfkill` (opened without `O_NONBLOCK`, `flags: 0400002`).
 - **Fix:** Added [10-no-rfkill.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/bluetooth.service.d/10-no-rfkill.conf) (`InaccessiblePaths=/dev/rfkill`) for `bluetooth.service` and enabled `bluetooth.service` on the tablet.
 - **Verification:** `bluetoothctl list` → `Controller C8:05:A4:68:FD:6C tb330fu [default]` (`Powered: yes`), and `bluetoothctl --timeout 4 scan on` discovered `[NEW] Device 5E:A5:68:06:22:F7`.
+
+### `2026-12-17 23:12 +05:30` — Enabled PipeWire + WirePlumber Bluetooth A2DP Audio (`VERIFIED ON PHYSICAL TABLET`)
+- **Root cause of `a2dp-sink profile connect failed: Protocol not available`:** No PipeWire/WirePlumber A2DP endpoint was installed/registered, and WirePlumber 0.5's `monitor.bluez.seat-monitoring` prevented A2DP registration without an active graphical seat.
+- **Fix:** Installed `pipewire`, `wireplumber`, `pipewire-pulse`, and `pipewire-alsa` on the tablet, enabled `loginctl enable-linger max` + user services (`pipewire`, `pipewire-pulse`, `wireplumber`), and added [10-bluez.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/wireplumber/wireplumber.conf.d/10-bluez.conf) (`monitor.bluez.seat-monitoring = disabled`, deployed to `/home/max/.config/wireplumber/wireplumber.conf.d/10-bluez.conf`).
+- **Verification:** `bluetoothctl show` confirmed `Audio Source` (`0000110a`) and `Audio Sink` (`0000110b`) A2DP endpoints registered.
