@@ -1264,3 +1264,8 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - Configured `systemd-logind` with `HandlePowerKey=ignore` and `HandlePowerKeyLongPress=ignore` in [10-tb330fu.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/logind.conf.d/10-tb330fu.conf).
 - Added [tb330fu-powerd](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/usr/local/sbin/tb330fu-powerd) and [tb330fu-powerd.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-powerd.service) to load `mtk-pmic-keys.ko` (`/dev/input/event0`) + `mtk-kpd.ko` (`/dev/input/event1`) and toggle `/sys/class/backlight/tb330fu_bl/bl_power` (`4` ↔ `0`) on `KEY_POWER` press.
 - Verified physically on the tablet: pressing the power button turns the display off and pressing again restores it immediately while keeping Linux, Wi-Fi, SSH, and all running processes active.
+
+### `2026-12-17 23:34 +05:30` — Stage 30 Phase B: Suspend (`s2idle` / `deep`) Hardware Findings (`VERIFIED ON PHYSICAL TABLET`)
+- **`s2idle` (`freeze`):** Entered and exited cleanly (`rtcwake -m freeze -s 8`), though active `wlan0` (`IRQ 218`) triggers immediate wakeup (`nicEventWowWakeUpReason:15`).
+- **`deep` (`mem`):** With `wlan0` active, `IRQ 218` aborts suspend (`Wakeup pending. Abort CPU freeze`). With `nmcli radio wifi off`, entering `deep` suspend caused the tablet to power off / cold-boot on the next power-button press.
+- **Conclusion:** Keep `tb330fu-powerd` (`8014614`) display blanking (`bl_power` `4` ↔ `0`) as the safe, reliable daily-use power-button behavior; do **not** use `deep` (`mem`) suspend on this kernel/bootloader stack.
