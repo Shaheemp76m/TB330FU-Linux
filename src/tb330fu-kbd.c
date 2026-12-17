@@ -86,7 +86,7 @@ int main(int argc, char **argv)
 			pipe_only = true;
 		} else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
 			printf("Usage: %s [host|user@host] [--target=user@host] [--key=path] [--remote-bin=path]\n"
-			       "Prefers USB (max@192.168.7.2) when reachable, then $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or max@10.201.7.2\n",
+			       "Prefers USB (max@192.168.7.2) when reachable, then $TB330FU_TARGET, ~/.config/tb330fu-kbd.target, or max@10.201.155.68\n",
 			       argv[0]);
 			return 0;
 		} else if (argv[i][0] != '-' && !target) {
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (!target)
-		target = "max@10.201.7.2";
+		target = "max@10.201.155.68";
 
 	char default_key[256];
 	if (!key) {
