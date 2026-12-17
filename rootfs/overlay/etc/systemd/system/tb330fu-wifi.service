@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU Native Wi-Fi Bring-Up (CONNSYS + wlan_drv_gen4m_6768)
+After=tb330fu-usb-ncm.service sshd.service tb330fu-otg.service
+Wants=tb330fu-usb-ncm.service sshd.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/libexec/tb330fu-wifi.sh
+
+[Install]
+WantedBy=multi-user.target

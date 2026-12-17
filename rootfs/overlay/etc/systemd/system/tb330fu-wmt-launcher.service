@@ -1,0 +1,9 @@
+[Unit]
+Description=TB330FU MediaTek WMT Launcher Daemon
+After=tb330fu-usb-ncm.service sshd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/tb330fu-wmt-launcher -o 1
+Restart=on-failure
+RestartSec=2
