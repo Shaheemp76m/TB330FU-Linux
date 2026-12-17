@@ -1,0 +1,73 @@
+#!/usr/bin/python3
+"""TB330FU power button daemon: toggles display blanking (bl_power 4 <-> 0) on KEY_POWER."""
+import os
+import select
+import struct
+import time
+
+KEY_POWER = 116
+EV_KEY = 1
+DEBOUNCE_S = 0.20
+BL_POWER = "/sys/class/backlight/tb330fu_bl/bl_power"
+FMT = "llHHi"
+SZ = struct.calcsize(FMT)
+
+
+def find_power_key_dev():
+    for name in sorted(os.listdir("/sys/class/input")):
+        if not name.startswith("event"):
+            continue
+        try:
+            dev_name = open(f"/sys/class/input/{name}/device/name").read().strip()
+        except OSError:
+            continue
+        if dev_name == "mtk-pmic-keys":
+            return f"/dev/input/{name}"
+    return None
+
+
+def toggle_screen():
+    try:
+        cur = open(BL_POWER).read().strip()
+    except OSError as e:
+        print(f"tb330fu-powerd: cannot read {BL_POWER}: {e}", flush=True)
+        return
+    nxt = "4" if cur == "0" else "0"
+    try:
+        with open(BL_POWER, "w") as f:
+            f.write(nxt)
+        print(f"tb330fu-powerd: screen {'off' if nxt != '0' else 'on'} (bl_power={nxt})", flush=True)
+    except OSError as e:
+        print(f"tb330fu-powerd: cannot write {BL_POWER}: {e}", flush=True)
+
+
+def main():
+    dev = None
+    for _ in range(30):
+        dev = find_power_key_dev()
+        if dev and os.path.exists(dev):
+            break
+        time.sleep(0.5)
+    if not dev:
+        raise SystemExit("tb330fu-powerd: mtk-pmic-keys input device not found")
+
+    fd = os.open(dev, os.O_RDONLY)
+    print(f"tb330fu-powerd: listening on {dev} (mtk-pmic-keys)", flush=True)
+    last_toggle = 0.0
+    poller = select.poll()
+    poller.register(fd, select.POLLIN)
+
+    while True:
+        poller.poll()
+        data = os.read(fd, SZ * 16)
+        for off in range(0, len(data) - SZ + 1, SZ):
+            _, _, ev_type, code, value = struct.unpack_from(FMT, data, off)
+            if ev_type == EV_KEY and code == KEY_POWER and value == 1:
+                now = time.monotonic()
+                if now - last_toggle >= DEBOUNCE_S:
+                    last_toggle = now
+                    toggle_screen()
+
+
+if __name__ == "__main__":
+    main()

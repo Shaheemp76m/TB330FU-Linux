@@ -1,0 +1,14 @@
+[Unit]
+Description=TB330FU Power Button Display Blanking Daemon
+After=tb330fu-display.service systemd-logind.service
+Wants=tb330fu-display.service systemd-logind.service
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'M=/usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra; insmod "$M/mtk-pmic-keys.ko" 2>/dev/null || true; insmod "$M/mtk-kpd.ko" 2>/dev/null || true'
+ExecStart=/usr/bin/python3 /usr/local/sbin/tb330fu-powerd
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
