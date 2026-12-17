@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330FU ALSA Audio Bring-Up (MT6768 AFE + MT6358 + 4x AW883xx)
+After=tb330fu-otg.service
+Wants=tb330fu-otg.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/libexec/tb330fu-audio.sh
+
+[Install]
+WantedBy=multi-user.target
