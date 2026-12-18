@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build out-of-tree panfrost.ko against build/kernel-6.6.118/ using Android Clang r510928.
-# NOTE: Uses KBUILD_MODPOST_WARN=1 until stock 17.0.502 Module.symvers is extracted.
+# Build out-of-tree panfrost.ko against build/tb330fu-kernel/ using Android Clang r510928.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 KSRC="$ROOT_DIR/upstream/kernel-common"
-KOUT="$ROOT_DIR/build/kernel-6.6.118"
+KOUT="$ROOT_DIR/build/tb330fu-kernel"
 CLANG_BIN="$ROOT_DIR/toolchains/clang-r510928/bin"
 MOD_SRC="$ROOT_DIR/kernel/modules/panfrost"
 WORK_DIR="$ROOT_DIR/build/modules/panfrost"
 
 [ -x "$CLANG_BIN/clang" ] || { echo "ERROR: missing clang" >&2; exit 1; }
-[ -f "$KOUT/include/generated/utsrelease.h" ] || { echo "ERROR: run scripts/prepare-kernel.sh first" >&2; exit 1; }
+[ -f "$KOUT/vmlinux.symvers" ] || { echo "ERROR: missing $KOUT/vmlinux.symvers" >&2; exit 1; }
 
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
@@ -34,8 +33,9 @@ export LLVM=1
 export LLVM_IAS=1
 export LOCALVERSION=""
 
-make -C "$KOUT" M="$WORK_DIR" -j2 KBUILD_MODPOST_WARN=1 modules
+make -C "$KOUT" M="$WORK_DIR" KBUILD_EXTRA_SYMBOLS="$KOUT/vmlinux.symvers" -j"$(nproc)" modules
 
 file "$WORK_DIR/panfrost.ko"
+/sbin/modinfo "$WORK_DIR/panfrost.ko" | grep -E "^(filename|vermagic|depends):"
 ls -lh "$WORK_DIR/panfrost.ko"
 sha256sum "$WORK_DIR/panfrost.ko"

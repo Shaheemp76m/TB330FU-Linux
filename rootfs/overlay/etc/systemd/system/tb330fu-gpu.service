@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU Panfrost GPU bring-up (Mali-G52 MC2 + simpledrm kmsro)
+After=local-fs.target tb330fu-cpufreq.service
+Wants=tb330fu-cpufreq.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/libexec/tb330fu-gpu.sh
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

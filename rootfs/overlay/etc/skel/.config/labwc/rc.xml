@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <touch mapToOutput="DSI-1" />
+  <theme>
+    <font place="ActiveWindow">
+      <name>DejaVu Sans</name>
+      <size>12</size>
+      <weight>bold</weight>
+    </font>
+    <font place="InactiveWindow">
+      <name>DejaVu Sans</name>
+      <size>12</size>
+    </font>
+    <font place="MenuItem">
+      <name>DejaVu Sans</name>
+      <size>12</size>
+    </font>
+  </theme>
+  <keyboard>
+    <default />
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="A-F4">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-S-e">
+      <action name="Exit" />
+    </keybind>
+  </keyboard>
+</labwc_config>

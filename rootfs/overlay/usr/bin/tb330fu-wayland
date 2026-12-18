@@ -1,0 +1,3 @@
+#!/bin/sh
+# Launch labwc Wayland session via systemd (yields tb330fu-tty cleanly and restores it on exit).
+exec sudo systemctl start tb330fu-wayland.service

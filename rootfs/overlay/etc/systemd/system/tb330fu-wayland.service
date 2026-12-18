@@ -1,0 +1,16 @@
+[Unit]
+Description=TB330FU Minimal Wayland Desktop (labwc + Panfrost)
+After=tb330fu-gpu.service
+Conflicts=tb330fu-tty.service
+
+[Service]
+Type=simple
+User=max
+Group=max
+SupplementaryGroups=video input audio seat wheel
+Environment=HOME=/home/max
+Environment=XDG_RUNTIME_DIR=/run/user/1001
+Environment=LIBSEAT_BACKEND=noop
+Environment=WLR_RENDERER=gles2
+ExecStart=/usr/bin/labwc
+ExecStopPost=+/usr/bin/systemctl start --no-block tb330fu-tty.service
