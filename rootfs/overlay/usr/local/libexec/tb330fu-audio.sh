@@ -21,9 +21,13 @@ done
 chgrp -R audio /dev/snd 2>/dev/null || true
 chmod 0660 /dev/snd/* 2>/dev/null || true
 
-amixer -c 0 sset "I2S1_CH1 DL1_CH1" on >/dev/null 2>&1 || true
-amixer -c 0 sset "I2S1_CH2 DL1_CH2" on >/dev/null 2>&1 || true
+amixer -c 0 sset "I2S1_CH1 DL1_CH1" off >/dev/null 2>&1 || true
+amixer -c 0 sset "I2S1_CH2 DL1_CH2" off >/dev/null 2>&1 || true
+amixer -c 0 sset "I2S1_HD_Mux" Low_Jitter >/dev/null 2>&1 || true
+amixer -c 0 sset "I2S1_CH1 DL3_CH1" on >/dev/null 2>&1 || true
+amixer -c 0 sset "I2S1_CH2 DL3_CH2" on >/dev/null 2>&1 || true
 amixer -c 0 sset "Ext_Speaker_Amp" on >/dev/null 2>&1 || true
 for n in 0 1 2 3; do
     amixer -c 0 sset "aw_dev_${n}_switch" Enable >/dev/null 2>&1 || true
+    amixer -c 0 sset "aw_dev_${n}_rx_volume" 40 >/dev/null 2>&1 || true
 done
