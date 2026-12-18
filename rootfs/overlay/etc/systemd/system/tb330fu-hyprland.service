@@ -1,7 +1,10 @@
 [Unit]
 Description=TB330FU Hyprland Wayland Desktop (Aquamarine + Panfrost)
-After=tb330fu-gpu.service
+After=tb330fu-display.service tb330fu-gpu.service systemd-user-sessions.service user@1001.service
+Requires=tb330fu-display.service user@1001.service
+Wants=tb330fu-gpu.service
 Conflicts=tb330fu-tty.service tb330fu-wayland.service
+ConditionPathExists=!/var/lib/tb330fu/no-display
 
 [Service]
 Type=simple
@@ -13,5 +16,9 @@ Environment=XDG_RUNTIME_DIR=/run/user/1001
 Environment=LIBSEAT_BACKEND=noop
 Environment=AQ_DRM_DEVICES=/dev/dri/card0:/dev/dri/card1
 Environment=XCURSOR_SIZE=32
+ExecStartPre=/bin/sh -c 'i=0; while [ ! -e /dev/dri/card0 ] && [ "$i" -lt 10 ]; do i=$((i+1)); sleep 0.5; done; [ -e /dev/dri/card0 ]'
 ExecStart=/usr/bin/start-hyprland
 ExecStopPost=+/bin/sh -c 'systemctl list-jobs --no-legend | grep -qE "shutdown|reboot|poweroff|halt" || systemctl start --no-block tb330fu-tty.service'
+
+[Install]
+WantedBy=graphical.target
