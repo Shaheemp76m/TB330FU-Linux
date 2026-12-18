@@ -52,13 +52,18 @@ static const uint32_t ansi_pal[16] = {
 	0xff66aaffu, 0xffee77ffu, 0xff66eeeeu, 0xffffffffu,
 };
 
+#define ATTR_BOLD      (1u << 0)
+#define ATTR_REVERSE   (1u << 1)
+#define ATTR_UNDERLINE (1u << 2)
+
 struct cell {
 	uint32_t codepoint;
 	uint32_t combining[MAX_COMBINING];
+	uint32_t fg;
+	uint32_t bg;
 	uint8_t combining_count;
 	uint8_t width;
-	uint8_t fg;
-	uint8_t bg;
+	uint8_t attrs;
 };
 
 struct loaded_font {
@@ -97,12 +102,17 @@ struct term {
 	unsigned int gw, gh;
 	unsigned int cols, rows;
 	unsigned int cur_x, cur_y;
-	uint8_t cur_fg, cur_bg;
-	bool bold;
+	unsigned int saved_cur_x, saved_cur_y;
+	uint32_t cur_fg, cur_bg;
+	int8_t cur_fg_idx;
+	bool bold, reverse, underline;
+	bool cursor_hidden;
+	bool in_alt_screen;
 	int esc_state; /* 0=normal, 1=ESC, 2=CSI */
 	char csi[64];
 	size_t csi_len;
 	struct cell *cells;
+	struct cell *alt_cells;
 	struct cell *scrollback;
 	unsigned int sb_cap;
 	unsigned int sb_count;
@@ -117,7 +127,12 @@ struct term {
 
 static struct cell term_blank_cell(const struct term *t)
 {
-	return (struct cell){ .codepoint = ' ', .width = 1, .fg = t->cur_fg, .bg = t->cur_bg };
+	uint8_t attrs = 0;
+	if (t->bold)
+		attrs |= ATTR_BOLD;
+	if (t->reverse)
+		attrs |= ATTR_REVERSE;
+	return (struct cell){ .codepoint = ' ', .width = 1, .fg = t->cur_fg, .bg = t->cur_bg, .attrs = attrs };
 }
 
 static void term_clear_row(struct term *t, unsigned int r)
@@ -156,7 +171,7 @@ static void term_normalize_row(struct term *t, unsigned int r)
 				*cell = term_blank_cell(t);
 			} else {
 				t->cells[row + c + 1] = (struct cell){
-					.width = 0, .fg = cell->fg, .bg = cell->bg,
+					.width = 0, .fg = cell->fg, .bg = cell->bg, .attrs = cell->attrs,
 				};
 				c++;
 			}
@@ -203,7 +218,7 @@ static void term_scroll_view(struct term *t, int delta)
 
 static void term_scroll(struct term *t)
 {
-	if (t->scrollback && t->sb_cap > 0) {
+	if (!t->in_alt_screen && t->scrollback && t->sb_cap > 0) {
 		unsigned int slot;
 		if (t->sb_count < t->sb_cap) {
 			slot = (t->sb_head + t->sb_count) % t->sb_cap;
@@ -433,18 +448,22 @@ static int term_init_screen(struct term *t, struct font_state *fonts, unsigned i
 	t->gh = fonts->cell_h;
 	t->cols = cw / t->gw;
 	t->rows = ch / t->gh;
-	t->cur_fg = 7;
-	t->cur_bg = 0;
+	t->cur_fg = ansi_pal[7];
+	t->cur_bg = ansi_pal[0];
+	t->cur_fg_idx = 7;
 	t->fonts = fonts;
 	if (t->cols == 0 || t->rows == 0)
 		return -1;
 	t->cells = calloc((size_t)t->cols * t->rows, sizeof(*t->cells));
+	t->alt_cells = calloc((size_t)t->cols * t->rows, sizeof(*t->cells));
 	t->sb_cap = SCROLLBACK_MAX_LINES;
 	t->scrollback = calloc((size_t)t->sb_cap * t->cols, sizeof(*t->cells));
-	if (!t->cells || !t->scrollback) {
+	if (!t->cells || !t->alt_cells || !t->scrollback) {
 		free(t->cells);
+		free(t->alt_cells);
 		free(t->scrollback);
 		t->cells = NULL;
+		t->alt_cells = NULL;
 		t->scrollback = NULL;
 		return -1;
 	}
@@ -487,44 +506,134 @@ static void term_dump(FILE *fp, const struct term *t)
 	}
 }
 
+static uint32_t xterm_256_color(int idx)
+{
+	if (idx < 0)
+		idx = 0;
+	if (idx < 16)
+		return ansi_pal[idx];
+	if (idx < 232) {
+		static const uint8_t levels[6] = { 0, 95, 135, 175, 215, 255 };
+		int c = idx - 16;
+		uint32_t r = levels[(c / 36) % 6];
+		uint32_t g = levels[(c / 6) % 6];
+		uint32_t b = levels[c % 6];
+		return 0xff000000u | (r << 16) | (g << 8) | b;
+	}
+	if (idx < 256) {
+		uint32_t v = (uint32_t)(8 + (idx - 232) * 10);
+		return 0xff000000u | (v << 16) | (v << 8) | v;
+	}
+	return ansi_pal[7];
+}
+
+static uint8_t clamp_u8(int v)
+{
+	if (v < 0)
+		return 0;
+	if (v > 255)
+		return 255;
+	return (uint8_t)v;
+}
+
+static void term_reset_attrs(struct term *t)
+{
+	t->cur_fg = ansi_pal[7];
+	t->cur_bg = ansi_pal[0];
+	t->cur_fg_idx = 7;
+	t->bold = false;
+	t->reverse = false;
+	t->underline = false;
+}
+
 static void term_apply_sgr(struct term *t, const char *s)
 {
 	if (!*s) {
-		t->cur_fg = 7;
-		t->cur_bg = 0;
-		t->bold = false;
+		term_reset_attrs(t);
 		return;
 	}
-	char buf[64];
+	char buf[128];
 	snprintf(buf, sizeof(buf), "%s", s);
+	int params[32];
+	bool is_colon[32];
+	int count = 0;
 	char *p = buf;
-	while (p) {
-		char *sep = strchr(p, ';');
+	while (p && count < 32) {
+		char *sep = strpbrk(p, ";:");
+		bool colon = (sep && *sep == ':');
 		if (sep)
 			*sep++ = '\0';
-		int v = atoi(p);
+		params[count] = *p ? atoi(p) : 0;
+		is_colon[count] = colon;
+		count++;
+		p = sep;
+	}
+	for (int i = 0; i < count; i++) {
+		int v = params[i];
 		if (v == 0) {
-			t->cur_fg = 7;
-			t->cur_bg = 0;
-			t->bold = false;
+			term_reset_attrs(t);
 		} else if (v == 1) {
 			t->bold = true;
+			if (t->cur_fg_idx >= 0 && t->cur_fg_idx < 8)
+				t->cur_fg = ansi_pal[t->cur_fg_idx + 8];
+		} else if (v == 4) {
+			t->underline = true;
+		} else if (v == 7) {
+			t->reverse = true;
 		} else if (v == 22) {
 			t->bold = false;
+			if (t->cur_fg_idx >= 0 && t->cur_fg_idx < 8)
+				t->cur_fg = ansi_pal[t->cur_fg_idx];
+		} else if (v == 24) {
+			t->underline = false;
+		} else if (v == 27) {
+			t->reverse = false;
 		} else if (v >= 30 && v <= 37) {
-			t->cur_fg = (uint8_t)((v - 30) + (t->bold ? 8 : 0));
+			t->cur_fg_idx = (int8_t)(v - 30);
+			t->cur_fg = ansi_pal[(v - 30) + (t->bold ? 8 : 0)];
 		} else if (v == 39) {
-			t->cur_fg = 7;
+			t->cur_fg_idx = 7;
+			t->cur_fg = ansi_pal[7];
 		} else if (v >= 40 && v <= 47) {
-			t->cur_bg = (uint8_t)(v - 40);
+			t->cur_bg = ansi_pal[v - 40];
 		} else if (v == 49) {
-			t->cur_bg = 0;
+			t->cur_bg = ansi_pal[0];
 		} else if (v >= 90 && v <= 97) {
-			t->cur_fg = (uint8_t)(v - 90 + 8);
+			t->cur_fg_idx = -1;
+			t->cur_fg = ansi_pal[v - 90 + 8];
 		} else if (v >= 100 && v <= 107) {
-			t->cur_bg = (uint8_t)(v - 100 + 8);
+			t->cur_bg = ansi_pal[v - 100 + 8];
+		} else if ((v == 38 || v == 48) && i + 1 < count) {
+			int mode = params[i + 1];
+			if (mode == 5 && i + 2 < count) {
+				uint32_t col = xterm_256_color(params[i + 2]);
+				if (v == 38) {
+					t->cur_fg_idx = -1;
+					t->cur_fg = col;
+				} else {
+					t->cur_bg = col;
+				}
+				i += 2;
+			} else if (mode == 2) {
+				/* Handle both 38;2;R;G;B and colon 38:2::R:G:B */
+				int off = i + 2;
+				if (is_colon[i + 1] && off + 3 < count)
+					off++; /* skip colorspace ID in 38:2:cs:R:G:B */
+				if (off + 2 < count) {
+					uint32_t r = clamp_u8(params[off]);
+					uint32_t g = clamp_u8(params[off + 1]);
+					uint32_t b = clamp_u8(params[off + 2]);
+					uint32_t col = 0xff000000u | (r << 16) | (g << 8) | b;
+					if (v == 38) {
+						t->cur_fg_idx = -1;
+						t->cur_fg = col;
+					} else {
+						t->cur_bg = col;
+					}
+					i = off + 2;
+				}
+			}
 		}
-		p = sep;
 	}
 }
 
@@ -576,16 +685,56 @@ static void term_write_codepoint(struct term *t, uint32_t codepoint)
 	if (width == 2)
 		term_clear_cell(t, t->cur_y, t->cur_x + 1);
 	unsigned int index = t->cur_y * t->cols + t->cur_x;
+	uint8_t attrs = 0;
+	if (t->bold)
+		attrs |= ATTR_BOLD;
+	if (t->reverse)
+		attrs |= ATTR_REVERSE;
+	if (t->underline)
+		attrs |= ATTR_UNDERLINE;
 	t->cells[index] = (struct cell){
 		.codepoint = codepoint, .width = (uint8_t)width,
-		.fg = t->cur_fg, .bg = t->cur_bg,
+		.fg = t->cur_fg, .bg = t->cur_bg, .attrs = attrs,
 	};
 	if (width == 2) {
 		t->cells[index + 1] = (struct cell){
-			.width = 0, .fg = t->cur_fg, .bg = t->cur_bg,
+			.width = 0, .fg = t->cur_fg, .bg = t->cur_bg, .attrs = attrs,
 		};
 	}
 	t->cur_x += (unsigned int)width;
+}
+
+static void term_enter_alt_screen(struct term *t, bool save_cur)
+{
+	if (save_cur) {
+		t->saved_cur_x = t->cur_x;
+		t->saved_cur_y = t->cur_y;
+	}
+	if (!t->in_alt_screen && t->alt_cells) {
+		struct cell *tmp = t->cells;
+		t->cells = t->alt_cells;
+		t->alt_cells = tmp;
+		t->in_alt_screen = true;
+		t->view_offset = 0;
+	}
+	for (unsigned int r = 0; r < t->rows; r++)
+		term_clear_row(t, r);
+	t->cur_x = 0;
+	t->cur_y = 0;
+}
+
+static void term_exit_alt_screen(struct term *t, bool restore_cur)
+{
+	if (t->in_alt_screen && t->alt_cells) {
+		struct cell *tmp = t->cells;
+		t->cells = t->alt_cells;
+		t->alt_cells = tmp;
+		t->in_alt_screen = false;
+	}
+	if (restore_cur) {
+		t->cur_x = (t->saved_cur_x < t->cols) ? t->saved_cur_x : (t->cols - 1);
+		t->cur_y = (t->saved_cur_y < t->rows) ? t->saved_cur_y : (t->rows - 1);
+	}
 }
 
 static void term_csi(struct term *t, char final)
@@ -593,7 +742,33 @@ static void term_csi(struct term *t, char final)
 	t->csi[t->csi_len] = '\0';
 	const char *arg = t->csi;
 	if (*arg == '?') {
-		/* Ignore DEC private modes cleanly */
+		bool set = (final == 'h');
+		bool reset = (final == 'l');
+		if (set || reset) {
+			char qbuf[64];
+			snprintf(qbuf, sizeof(qbuf), "%s", arg + 1);
+			char *qp = qbuf;
+			while (qp) {
+				char *qsep = strchr(qp, ';');
+				if (qsep)
+					*qsep++ = '\0';
+				int mode = atoi(qp);
+				if (mode == 25) {
+					t->cursor_hidden = reset;
+				} else if (mode == 1049) {
+					if (set)
+						term_enter_alt_screen(t, true);
+					else
+						term_exit_alt_screen(t, true);
+				} else if (mode == 47 || mode == 1047) {
+					if (set)
+						term_enter_alt_screen(t, false);
+					else
+						term_exit_alt_screen(t, false);
+				}
+				qp = qsep;
+			}
+		}
 		return;
 	}
 	int p1 = 0, p2 = 0;
@@ -722,9 +897,9 @@ static void term_put_ascii(struct term *t, uint8_t ch)
 		} else if (ch == '(' || ch == ')' || ch == '*' || ch == '+') {
 			t->esc_state = 4;
 		} else if (ch == 'c') {
-			t->cur_fg = 7;
-			t->cur_bg = 0;
-			t->bold = false;
+			term_exit_alt_screen(t, false);
+			term_reset_attrs(t);
+			t->cursor_hidden = false;
 			t->cur_x = 0;
 			t->cur_y = 0;
 			for (unsigned int r = 0; r < t->rows; r++)
@@ -936,7 +1111,13 @@ static void term_render_rows(struct term *t, uint32_t *shadow, bool cursor_on,
 		}
 		for (unsigned int c = 0; c < t->cols; c++) {
 			const struct cell *cell = &vrow[c];
-			uint32_t bg = ansi_pal[cell->bg & 15];
+			uint32_t fg = cell->fg;
+			uint32_t bg = cell->bg;
+			if (cell->attrs & ATTR_REVERSE) {
+				uint32_t tmp = fg;
+				fg = bg;
+				bg = tmp;
+			}
 			if (bg != ansi_pal[0]) {
 				for (unsigned int y = 0; y < t->gh; y++) {
 					uint32_t *dst = shadow + (size_t)(r * t->gh + y) * t->cw + c * t->gw;
@@ -947,15 +1128,22 @@ static void term_render_rows(struct term *t, uint32_t *shadow, bool cursor_on,
 			if (cell->width == 0)
 				continue;
 			if (cell->codepoint != ' ' || cell->combining_count > 0) {
-				uint32_t fg = ansi_pal[cell->fg & 15];
 				if (cell->codepoint != ' ')
 					render_glyph(t, shadow, r, c, cell->width, cell->codepoint, fg);
 				for (unsigned int i = 0; i < cell->combining_count; i++)
 					render_glyph(t, shadow, r, c, cell->width, cell->combining[i], fg);
 			}
+			if ((cell->attrs & ATTR_UNDERLINE) && t->gh >= 3) {
+				unsigned int span_u = (cell->width == 2 && c + 1 < t->cols) ? 2u : 1u;
+				for (unsigned int uy = t->gh - 3; uy <= t->gh - 2; uy++) {
+					uint32_t *dst = shadow + (size_t)(r * t->gh + uy) * t->cw + c * t->gw;
+					for (unsigned int ux = 0; ux < span_u * t->gw; ux++)
+						dst[ux] = fg;
+				}
+			}
 		}
 	}
-	if (cursor_on && t->view_offset == 0 && t->cur_y >= r_start && t->cur_y <= r_end && t->cur_x < t->cols) {
+	if (cursor_on && !t->cursor_hidden && t->view_offset == 0 && t->cur_y >= r_start && t->cur_y <= r_end && t->cur_x < t->cols) {
 		unsigned int cx = t->cur_x;
 		if (t->cells[t->cur_y * t->cols + cx].width == 0 && cx > 0)
 			cx--;
@@ -1305,6 +1493,7 @@ static int spawn_pty_cmd(unsigned int cols, unsigned int rows, const char *cmd, 
 		if (slave > 2)
 			close(slave);
 		setenv("TERM", TERM_NAME, 1);
+		setenv("COLORTERM", "truecolor", 1);
 		char *argv[] = { (char *)cmd, NULL };
 		execv(cmd, argv);
 		_exit(127);
@@ -1641,7 +1830,26 @@ static int run_headless_test(void)
 	sb_ok = sb_ok && (t.view_offset == prev_off + 1) && after_top && (after_top[0].codepoint == pinned_cp);
 	term_scroll_view(&t, -(int)t.sb_count);
 	sb_ok = sb_ok && (t.view_offset == 0);
-	if (!sb_ok) {
+
+	/* Verify 256-color, 24-bit RGB truecolor, reverse video, and ?1049h/?1049l alt screen */
+	const char *color_seq = "\x1b[2J\x1b[H\x1b[38;5;196;48;2;10;20;30;7mX\x1b[0m";
+	for (const char *p = color_seq; *p; p++)
+		term_put_byte(&t, (uint8_t)*p);
+	bool color_ok = (t.cells[0].codepoint == 'X') &&
+			(t.cells[0].fg == 0xffff0000u) &&
+			(t.cells[0].bg == 0xff0a141eu) &&
+			((t.cells[0].attrs & ATTR_REVERSE) != 0);
+	const char *alt_enter = "\x1b[?1049hALT";
+	for (const char *p = alt_enter; *p; p++)
+		term_put_byte(&t, (uint8_t)*p);
+	color_ok = color_ok && t.in_alt_screen && (t.cells[0].codepoint == 'A');
+	const char *alt_exit = "\x1b[?1049l";
+	for (const char *p = alt_exit; *p; p++)
+		term_put_byte(&t, (uint8_t)*p);
+	color_ok = color_ok && !t.in_alt_screen && (t.cells[0].codepoint == 'X');
+
+	if (!sb_ok || !color_ok) {
+		free(t.alt_cells);
 		free(t.scrollback);
 		free(t.cells);
 		free(shadow);
@@ -1650,6 +1858,7 @@ static int run_headless_test(void)
 		return 3;
 	}
 
+	free(t.alt_cells);
 	free(t.scrollback);
 	free(t.cells);
 	free(shadow);
@@ -2119,7 +2328,7 @@ int main(int argc, char **argv)
 			t.dirty = true;
 		}
 
-		bool cursor_visible = cursor_on && (t.view_offset == 0);
+		bool cursor_visible = cursor_on && (t.view_offset == 0) && !t.cursor_hidden;
 		if (t.dirty || !rendered_once || cursor_visible != prev_cursor_on ||
 		    t.cur_x != prev_cur_x || t.cur_y != prev_cur_y) {
 			unsigned int min_row = t.rows;
@@ -2192,6 +2401,7 @@ int main(int argc, char **argv)
 		}
 	}
 	free(prev_cells);
+	free(t.alt_cells);
 	free(t.scrollback);
 	free(t.cells);
 	free(shadow);

@@ -25,10 +25,11 @@ trap cleanup EXIT
 echo "=== Test 0a: Verify truthful terminfo capabilities ==="
 TERMINFO_ENTRY="$(infocmp -x -A "$B/terminfo" tb330fu)"
 grep -q 'cup=' <<<"$TERMINFO_ENTRY"
-if grep -Eq 'smcup=|rmcup=|civis=|cnorm=' <<<"$TERMINFO_ENTRY"; then
-  echo "ERROR: terminfo advertises unsupported screen/cursor modes" >&2
-  exit 1
-fi
+grep -Eq 'colors#(256|0x100)' <<<"$TERMINFO_ENTRY"
+grep -q 'RGB' <<<"$TERMINFO_ENTRY"
+grep -q 'smcup=' <<<"$TERMINFO_ENTRY"
+grep -q 'rmcup=' <<<"$TERMINFO_ENTRY"
+grep -q 'rev=' <<<"$TERMINFO_ENTRY"
 
 echo "=== Test 0: UTF-8 decoder, Unicode cell widths, malformed input, and glyph raster ==="
 "$B/tb330fu-tty-host" --unicode-test
