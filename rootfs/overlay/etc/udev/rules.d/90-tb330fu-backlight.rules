@@ -1,2 +1,4 @@
 # Allow members of the video group to adjust display backlight brightness without sudo/SUID
 ACTION=="add|change", SUBSYSTEM=="backlight", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+# Set default boot brightness to 200 (out of 1023) when tb330fu_bl is added
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="tb330fu_bl", ATTR{brightness}="200"
