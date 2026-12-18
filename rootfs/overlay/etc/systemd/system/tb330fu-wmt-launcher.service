@@ -1,6 +1,6 @@
 [Unit]
 Description=TB330FU MediaTek WMT Launcher Daemon
-After=sshd.service
+After=local-fs.target
 
 [Service]
 Type=simple

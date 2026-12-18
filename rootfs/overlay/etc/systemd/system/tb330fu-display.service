@@ -1,7 +1,6 @@
 [Unit]
 Description=TB330FU native DRM display and backlight (tb330fu_fb + simpledrm)
-After=systemd-modules-load.service sshd.service
-Wants=sshd.service
+After=local-fs.target systemd-modules-load.service
 ConditionPathExists=!/var/lib/tb330fu/no-display
 
 [Service]

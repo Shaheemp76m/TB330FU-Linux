@@ -13,4 +13,4 @@ Environment=XDG_RUNTIME_DIR=/run/user/1001
 Environment=LIBSEAT_BACKEND=noop
 Environment=WLR_RENDERER=gles2
 ExecStart=/usr/bin/labwc
-ExecStopPost=+/usr/bin/systemctl start --no-block tb330fu-tty.service
+ExecStopPost=+/bin/sh -c 'systemctl list-jobs --no-legend | grep -qE "shutdown|reboot|poweroff|halt" || systemctl start --no-block tb330fu-tty.service'
