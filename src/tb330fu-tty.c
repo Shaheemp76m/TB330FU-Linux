@@ -42,6 +42,7 @@
 #define MAX_FONT_FACES 32
 #define GLYPH_CACHE_SIZE 2048
 #define FONT_PIXEL_SIZE 26
+#define SCROLLBACK_MAX_LINES 2000
 #define TERM_NAME "tb330fu"
 
 static const uint32_t ansi_pal[16] = {
@@ -102,6 +103,11 @@ struct term {
 	char csi[64];
 	size_t csi_len;
 	struct cell *cells;
+	struct cell *scrollback;
+	unsigned int sb_cap;
+	unsigned int sb_count;
+	unsigned int sb_head;
+	unsigned int view_offset;
 	struct font_state *fonts;
 	uint32_t utf8_value;
 	uint32_t utf8_min;
@@ -163,8 +169,53 @@ static void term_normalize_row(struct term *t, unsigned int r)
 	}
 }
 
+static const struct cell *term_visible_row(const struct term *t, unsigned int r)
+{
+	if (r >= t->rows)
+		return NULL;
+	if (t->view_offset == 0 || !t->scrollback || t->sb_cap == 0)
+		return &t->cells[r * t->cols];
+	unsigned int off = t->view_offset <= t->sb_count ? t->view_offset : t->sb_count;
+	unsigned int virt = (t->sb_count - off) + r;
+	if (virt < t->sb_count) {
+		unsigned int idx = (t->sb_head + virt) % t->sb_cap;
+		return &t->scrollback[idx * t->cols];
+	}
+	return &t->cells[(virt - t->sb_count) * t->cols];
+}
+
+static void term_scroll_view(struct term *t, int delta)
+{
+	if (!t->scrollback || t->sb_count == 0) {
+		t->view_offset = 0;
+		return;
+	}
+	int next = (int)t->view_offset + delta;
+	if (next < 0)
+		next = 0;
+	if ((unsigned int)next > t->sb_count)
+		next = (int)t->sb_count;
+	if ((unsigned int)next != t->view_offset) {
+		t->view_offset = (unsigned int)next;
+		t->dirty = true;
+	}
+}
+
 static void term_scroll(struct term *t)
 {
+	if (t->scrollback && t->sb_cap > 0) {
+		unsigned int slot;
+		if (t->sb_count < t->sb_cap) {
+			slot = (t->sb_head + t->sb_count) % t->sb_cap;
+			t->sb_count++;
+		} else {
+			slot = t->sb_head;
+			t->sb_head = (t->sb_head + 1) % t->sb_cap;
+		}
+		memcpy(&t->scrollback[slot * t->cols], t->cells, t->cols * sizeof(struct cell));
+		if (t->view_offset > 0 && t->view_offset < t->sb_count)
+			t->view_offset++;
+	}
 	memmove(t->cells, t->cells + t->cols, (t->rows - 1) * t->cols * sizeof(struct cell));
 	term_clear_row(t, t->rows - 1);
 }
@@ -388,8 +439,15 @@ static int term_init_screen(struct term *t, struct font_state *fonts, unsigned i
 	if (t->cols == 0 || t->rows == 0)
 		return -1;
 	t->cells = calloc((size_t)t->cols * t->rows, sizeof(*t->cells));
-	if (!t->cells)
+	t->sb_cap = SCROLLBACK_MAX_LINES;
+	t->scrollback = calloc((size_t)t->sb_cap * t->cols, sizeof(*t->cells));
+	if (!t->cells || !t->scrollback) {
+		free(t->cells);
+		free(t->scrollback);
+		t->cells = NULL;
+		t->scrollback = NULL;
 		return -1;
+	}
 	for (unsigned int r = 0; r < t->rows; r++)
 		term_clear_row(t, r);
 	return 0;
@@ -868,13 +926,16 @@ static void term_render_rows(struct term *t, uint32_t *shadow, bool cursor_on,
 		r_end = t->rows - 1;
 
 	for (unsigned int r = r_start; r <= r_end; r++) {
+		const struct cell *vrow = term_visible_row(t, r);
+		if (!vrow)
+			continue;
 		for (unsigned int y = 0; y < t->gh; y++) {
 			uint32_t *row_dst = shadow + (size_t)(r * t->gh + y) * t->cw;
 			for (unsigned int x = 0; x < t->cw; x++)
 				row_dst[x] = ansi_pal[0];
 		}
 		for (unsigned int c = 0; c < t->cols; c++) {
-			struct cell *cell = &t->cells[r * t->cols + c];
+			const struct cell *cell = &vrow[c];
 			uint32_t bg = ansi_pal[cell->bg & 15];
 			if (bg != ansi_pal[0]) {
 				for (unsigned int y = 0; y < t->gh; y++) {
@@ -894,7 +955,7 @@ static void term_render_rows(struct term *t, uint32_t *shadow, bool cursor_on,
 			}
 		}
 	}
-	if (cursor_on && t->cur_y >= r_start && t->cur_y <= r_end && t->cur_x < t->cols) {
+	if (cursor_on && t->view_offset == 0 && t->cur_y >= r_start && t->cur_y <= r_end && t->cur_x < t->cols) {
 		unsigned int cx = t->cur_x;
 		if (t->cells[t->cur_y * t->cols + cx].width == 0 && cx > 0)
 			cx--;
@@ -1031,7 +1092,7 @@ static void kbd_scan(struct kbd_state *ks)
 	closedir(d);
 }
 
-static void kbd_handle_event(struct kbd_state *ks, const struct input_event *ev, int pty_fd)
+static void kbd_handle_event(struct kbd_state *ks, const struct input_event *ev, struct term *t, int pty_fd)
 {
 	if (ev->type != EV_KEY)
 		return;
@@ -1058,6 +1119,61 @@ static void kbd_handle_event(struct kbd_state *ks, const struct input_event *ev,
 	}
 	if (!down)
 		return;
+
+	if (t) {
+		int page = (int)(t->rows > 2 ? t->rows - 2 : t->rows);
+		if (ks->shift && ev->code == KEY_PAGEUP) {
+			term_scroll_view(t, page);
+			return;
+		}
+		if (ks->shift && ev->code == KEY_PAGEDOWN) {
+			term_scroll_view(t, -page);
+			return;
+		}
+		if (t->view_offset > 0) {
+			switch (ev->code) {
+			case KEY_PAGEUP:
+				term_scroll_view(t, page);
+				return;
+			case KEY_PAGEDOWN:
+				term_scroll_view(t, -page);
+				return;
+			case KEY_UP:
+			case KEY_K:
+				if (!ks->ctrl && !ks->alt) {
+					term_scroll_view(t, 1);
+					return;
+				}
+				break;
+			case KEY_DOWN:
+			case KEY_J:
+				if (!ks->ctrl && !ks->alt) {
+					term_scroll_view(t, -1);
+					return;
+				}
+				break;
+			case KEY_HOME:
+				term_scroll_view(t, (int)t->sb_count);
+				return;
+			case KEY_END:
+			case KEY_ESC:
+				t->view_offset = 0;
+				t->dirty = true;
+				return;
+			case KEY_Q:
+				if (!ks->ctrl && !ks->alt) {
+					t->view_offset = 0;
+					t->dirty = true;
+					return;
+				}
+				break;
+			default:
+				t->view_offset = 0;
+				t->dirty = true;
+				break;
+			}
+		}
+	}
 
 	static const char lower[128] = {
 		[KEY_1] = '1', [KEY_2] = '2', [KEY_3] = '3', [KEY_4] = '4', [KEY_5] = '5',
@@ -1497,12 +1613,44 @@ static int run_headless_test(void)
 	bool block_cursor_ok = (shadow[(size_t)0 * t.cw + t.cur_x * t.gw] == 0xffffffffu) &&
 			       (shadow[(size_t)(t.gh - 1) * t.cw + t.cur_x * t.gw] == 0xffffffffu);
 	if (t.cells[0].codepoint != 't' || t.cur_x != 15 || t.cur_y != 0 || !glyph_pixels || !block_cursor_ok) {
+		free(t.scrollback);
 		free(t.cells);
 		free(shadow);
 		free(fb);
 		font_destroy(&fonts);
 		return 2;
 	}
+
+	/* Verify bounded scrollback retention, viewport pinning on new output, and return to live */
+	for (unsigned int i = 0; i < t.rows + 10; i++) {
+		char line[32];
+		int len = snprintf(line, sizeof(line), "\nLINE_%03u", i);
+		for (int j = 0; j < len; j++)
+			term_put_byte(&t, (uint8_t)line[j]);
+	}
+	bool sb_ok = (t.sb_count >= 10);
+	term_scroll_view(&t, 5);
+	sb_ok = sb_ok && (t.view_offset == 5);
+	const struct cell *pinned_top = term_visible_row(&t, 0);
+	uint32_t pinned_cp = pinned_top ? pinned_top[0].codepoint : 0;
+	unsigned int prev_off = t.view_offset;
+	const char *extra = "\nMORE_OUTPUT";
+	for (const char *p = extra; *p; p++)
+		term_put_byte(&t, (uint8_t)*p);
+	const struct cell *after_top = term_visible_row(&t, 0);
+	sb_ok = sb_ok && (t.view_offset == prev_off + 1) && after_top && (after_top[0].codepoint == pinned_cp);
+	term_scroll_view(&t, -(int)t.sb_count);
+	sb_ok = sb_ok && (t.view_offset == 0);
+	if (!sb_ok) {
+		free(t.scrollback);
+		free(t.cells);
+		free(shadow);
+		free(fb);
+		font_destroy(&fonts);
+		return 3;
+	}
+
+	free(t.scrollback);
 	free(t.cells);
 	free(shadow);
 	free(fb);
@@ -1571,7 +1719,49 @@ static int accept_input_client(int srv_fd)
 	return cfd;
 }
 
-static void read_input_client(int *cli_fd, uint8_t *rx, size_t *rxlen, int pty_fd)
+static bool handle_remote_scroll_seq(struct term *t, const uint8_t *buf, size_t len)
+{
+	if (!t || len == 0)
+		return false;
+	int page = (int)(t->rows > 2 ? t->rows - 2 : t->rows);
+	if (len == 6 && memcmp(buf, "\x1b[5;2~", 6) == 0) {
+		term_scroll_view(t, page);
+		return true;
+	}
+	if (len == 6 && memcmp(buf, "\x1b[6;2~", 6) == 0) {
+		term_scroll_view(t, -page);
+		return true;
+	}
+	if (t->view_offset > 0) {
+		if (len == 4 && memcmp(buf, "\x1b[5~", 4) == 0) {
+			term_scroll_view(t, page);
+			return true;
+		}
+		if (len == 4 && memcmp(buf, "\x1b[6~", 4) == 0) {
+			term_scroll_view(t, -page);
+			return true;
+		}
+		if (len == 3 && memcmp(buf, "\x1b[A", 3) == 0) {
+			term_scroll_view(t, 1);
+			return true;
+		}
+		if (len == 3 && memcmp(buf, "\x1b[B", 3) == 0) {
+			term_scroll_view(t, -1);
+			return true;
+		}
+		if ((len == 1 && (buf[0] == 'q' || buf[0] == 'Q' || buf[0] == 0x1b)) ||
+		    (len == 3 && memcmp(buf, "\x1b[F", 3) == 0)) {
+			t->view_offset = 0;
+			t->dirty = true;
+			return true;
+		}
+		t->view_offset = 0;
+		t->dirty = true;
+	}
+	return false;
+}
+
+static void read_input_client(int *cli_fd, uint8_t *rx, size_t *rxlen, struct term *t, int pty_fd)
 {
 	for (;;) {
 		if (*rxlen >= 512) {
@@ -1608,7 +1798,8 @@ static void read_input_client(int *cli_fd, uint8_t *rx, size_t *rxlen, int pty_f
 			size_t flen = 2u + (size_t)rx[1];
 			if (*rxlen < flen)
 				break;
-			(void)write(pty_fd, rx + 2, rx[1]);
+			if (!handle_remote_scroll_seq(t, rx + 2, rx[1]))
+				(void)write(pty_fd, rx + 2, rx[1]);
 			memmove(rx, rx + flen, *rxlen - flen);
 			*rxlen -= flen;
 		}
@@ -1674,7 +1865,7 @@ static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 			}
 		}
 		if (nfds == 3 && (pfds[2].revents & (POLLIN | POLLHUP | POLLERR)))
-			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
+			read_input_client(&cli_fd, rx, &rxlen, &t, pty_fd);
 		if (pfds[0].revents & (POLLHUP | POLLERR))
 			break;
 	}
@@ -1880,7 +2071,7 @@ int main(int argc, char **argv)
 			}
 		}
 		if (cli_idx >= 0 && (pfds[cli_idx].revents & (POLLIN | POLLHUP | POLLERR))) {
-			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
+			read_input_client(&cli_fd, rx, &rxlen, &t, pty_fd);
 			activity = true;
 		}
 		if (pfds[0].revents & (POLLHUP | POLLERR)) {
@@ -1891,6 +2082,9 @@ int main(int argc, char **argv)
 				term_clear_row(&t, r);
 			t.cur_x = 0;
 			t.cur_y = 0;
+			t.sb_count = 0;
+			t.sb_head = 0;
+			t.view_offset = 0;
 			t.utf8_remaining = 0;
 			t.esc_state = 0;
 			t.dirty = true;
@@ -1903,7 +2097,7 @@ int main(int argc, char **argv)
 			if (pfds[kbd_base + i].revents & POLLIN) {
 				struct input_event ev;
 				while (read(ks.fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-					kbd_handle_event(&ks, &ev, pty_fd);
+					kbd_handle_event(&ks, &ev, &t, pty_fd);
 					activity = true;
 				}
 			}
@@ -1925,15 +2119,17 @@ int main(int argc, char **argv)
 			t.dirty = true;
 		}
 
-		if (t.dirty || !rendered_once || cursor_on != prev_cursor_on ||
+		bool cursor_visible = cursor_on && (t.view_offset == 0);
+		if (t.dirty || !rendered_once || cursor_visible != prev_cursor_on ||
 		    t.cur_x != prev_cur_x || t.cur_y != prev_cur_y) {
 			unsigned int min_row = t.rows;
 			unsigned int max_row = 0;
-			bool cursor_changed = (!rendered_once || cursor_on != prev_cursor_on ||
+			bool cursor_changed = (!rendered_once || cursor_visible != prev_cursor_on ||
 					       t.cur_x != prev_cur_x || t.cur_y != prev_cur_y);
 			for (unsigned int r = 0; r < t.rows; r++) {
-				bool row_dirty = !rendered_once ||
-					memcmp(&t.cells[r * t.cols], &prev_cells[r * t.cols],
+				const struct cell *vrow = term_visible_row(&t, r);
+				bool row_dirty = !rendered_once || !vrow ||
+					memcmp(vrow, &prev_cells[r * t.cols],
 					       t.cols * sizeof(struct cell)) != 0 ||
 					(cursor_changed && (r == prev_cur_y || r == t.cur_y));
 				if (row_dirty) {
@@ -1944,21 +2140,28 @@ int main(int argc, char **argv)
 				}
 			}
 			if (!rendered_once) {
-				term_render(&t, shadow, cursor_on);
-				memcpy(prev_cells, t.cells, (size_t)t.cols * t.rows * sizeof(struct cell));
+				term_render(&t, shadow, cursor_visible);
+				for (unsigned int r = 0; r < t.rows; r++) {
+					const struct cell *vrow = term_visible_row(&t, r);
+					if (vrow)
+						memcpy(&prev_cells[r * t.cols], vrow, t.cols * sizeof(struct cell));
+				}
 				blit_rotated(fb_map, fb_pitch, fb_w, fb_h, shadow, cw, rotate);
 				struct drm_mode_fb_dirty_cmd dirty = { .fb_id = fb_id };
 				(void)ioctl(drm_fd, DRM_IOCTL_MODE_DIRTYFB, &dirty);
 				rendered_once = true;
 			} else if (min_row <= max_row) {
 				for (unsigned int r = min_row; r <= max_row; r++) {
-					bool row_dirty = memcmp(&t.cells[r * t.cols], &prev_cells[r * t.cols],
-								t.cols * sizeof(struct cell)) != 0 ||
+					const struct cell *vrow = term_visible_row(&t, r);
+					bool row_dirty = !vrow ||
+						memcmp(vrow, &prev_cells[r * t.cols],
+						       t.cols * sizeof(struct cell)) != 0 ||
 						(cursor_changed && (r == prev_cur_y || r == t.cur_y));
 					if (row_dirty) {
-						term_render_rows(&t, shadow, cursor_on, r, r);
-						memcpy(&prev_cells[r * t.cols], &t.cells[r * t.cols],
-						       t.cols * sizeof(struct cell));
+						term_render_rows(&t, shadow, cursor_visible, r, r);
+						if (vrow)
+							memcpy(&prev_cells[r * t.cols], vrow,
+							       t.cols * sizeof(struct cell));
 					}
 				}
 				unsigned int ry = min_row * t.gh;
@@ -1984,11 +2187,12 @@ int main(int argc, char **argv)
 			}
 			prev_cur_x = t.cur_x;
 			prev_cur_y = t.cur_y;
-			prev_cursor_on = cursor_on;
+			prev_cursor_on = cursor_visible;
 			t.dirty = false;
 		}
 	}
 	free(prev_cells);
+	free(t.scrollback);
 	free(t.cells);
 	free(shadow);
 	font_destroy(&fonts);
