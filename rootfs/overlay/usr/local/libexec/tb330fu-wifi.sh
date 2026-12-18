@@ -9,15 +9,22 @@ if [ -e /var/lib/tb330fu/no-wifi ]; then
     exit 0
 fi
 
+if [ -d /sys/class/net/wlan0 ]; then
+    exit 0
+fi
+
 for m in cfg80211.ko pmic_lbat_service.ko pmic_lvsys_notify.ko mtk_low_battery_throttling.ko connadp.ko conn_md_drv.ko btif_drv.ko emimpu.ko mtk_disp_notify.ko wmt_drv.ko; do
     mod_name=${m%.ko}
     lsmod | grep -q "^${mod_name} " || insmod "$M/$m"
 done
 
-sleep 1
-rm -rf "$P"
 mkdir -p "$P"
-/usr/bin/python3 /usr/local/sbin/tb330fu-wmt-loader
+if [ "$(cat "$P/vendor.connsys.driver.ready" 2>/dev/null)" != "yes" ]; then
+    sleep 1
+    rm -rf "$P"
+    mkdir -p "$P"
+    /usr/bin/python3 /usr/local/sbin/tb330fu-wmt-loader
+fi
 systemctl start --no-block tb330fu-wmt-launcher.service
 
 i=0
@@ -35,5 +42,7 @@ for m in wmt_chrdev_wifi.ko wlan_drv_gen4m_6768.ko; do
     lsmod | grep -q "^${mod_name} " || insmod "$M/$m"
 done
 
-/usr/bin/python3 /usr/local/sbin/tb330fu-wlan-nvram "$N"
-echo 1 > /dev/wmtWifi
+if [ ! -d /sys/class/net/wlan0 ]; then
+    /usr/bin/python3 /usr/local/sbin/tb330fu-wlan-nvram "$N"
+    echo 1 > /dev/wmtWifi
+fi
