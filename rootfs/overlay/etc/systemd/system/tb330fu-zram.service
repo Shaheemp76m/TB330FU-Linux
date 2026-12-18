@@ -7,6 +7,7 @@ Requires=tb330fu-devd.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tb330fu-zram
+ExecStop=/bin/sh -c 'swapoff /dev/zram0 2>/dev/null || true'
 
 [Install]
 WantedBy=multi-user.target
