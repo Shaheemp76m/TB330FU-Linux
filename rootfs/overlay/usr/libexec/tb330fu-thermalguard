@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+"""Coarse thermal protection for TB330FU CPUs while no SoC thermal zone is exposed.
+
+Polls the battery thermistor (thermal_zone 'battery', millidegrees C) every 5 s,
+updates tb330fu_ppmtemp's cpu_temp_mc parameter (battery + 8 C offset), and
+steps down policy0/policy6 scaling_max_freq with 1.5 C hysteresis if the device
+heat-soaks:
+
+  battery temp      A55 (policy0) max    A75 (policy6) max
+  < 42 C            1800 MHz (hw max)    2000 MHz (hw max)
+  42 .. 45 C        1500 MHz             1710 MHz
+  45 .. 48 C        1100 MHz             1176 MHz
+  48 .. 52 C         774 MHz              850 MHz
+  >= 52 C            500 MHz              850 MHz
+"""
+import glob
+import os
+import sys
+import time
+
+POLL_S = 5
+HYST_C = 1.5
+# (enter threshold in C, policy0 max kHz, policy6 max kHz)
+LEVELS = [
+    (0, None, None),
+    (42, 1500000, 1710000),
+    (45, 1100000, 1176000),
+    (48, 774000, 850000),
+    (52, 500000, 850000),
+]
+CPUFREQ = "/sys/devices/system/cpu/cpufreq/policy%d/scaling_max_freq"
+CPUINFO_MAX = "/sys/devices/system/cpu/cpufreq/policy%d/cpuinfo_max_freq"
+PPM_TEMP = "/sys/module/tb330fu_ppmtemp/parameters/cpu_temp_mc"
+
+
+def log(*args):
+    print("tb330fu-thermalguard:", *args, flush=True)
+
+
+def battery_temp_c():
+    for z in sorted(glob.glob("/sys/class/thermal/thermal_zone*")):
+        try:
+            with open(z + "/type", "r", encoding="utf-8") as fh:
+                if fh.read().strip() != "battery":
+                    continue
+            with open(z + "/temp", "r", encoding="utf-8") as fh:
+                return int(fh.read().strip()) / 1000.0
+        except (OSError, ValueError):
+            pass
+    return None
+
+
+def hw_max(policy):
+    with open(CPUINFO_MAX % policy, "r", encoding="utf-8") as fh:
+        return int(fh.read().strip())
+
+
+def apply_level(level):
+    for policy, idx in ((0, 1), (6, 2)):
+        freq = LEVELS[level][idx] or hw_max(policy)
+        with open(CPUFREQ % policy, "w", encoding="utf-8") as fh:
+            fh.write(str(freq))
+
+
+def main():
+    while not os.path.exists(CPUFREQ % 0) or not os.path.exists(CPUFREQ % 6):
+        time.sleep(5)
+    level = 0
+    apply_level(0)
+    log("started, battery %.1f C" % (battery_temp_c() or -1))
+    while True:
+        t = battery_temp_c()
+        if t is not None:
+            try:
+                with open(PPM_TEMP, "w", encoding="utf-8") as fh:
+                    fh.write(str(int((t + 8.0) * 1000)))
+            except OSError:
+                pass
+            new = level
+            while new + 1 < len(LEVELS) and t >= LEVELS[new + 1][0]:
+                new += 1
+            while new > 0 and t < LEVELS[new][0] - HYST_C:
+                new -= 1
+            if new != level:
+                log(
+                    "battery %.1f C: level %d -> %d (A55 max %s, A75 max %s kHz)"
+                    % (t, level, new, LEVELS[new][1] or "hw", LEVELS[new][2] or "hw")
+                )
+                level = new
+                apply_level(level)
+        time.sleep(POLL_S)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(0)
