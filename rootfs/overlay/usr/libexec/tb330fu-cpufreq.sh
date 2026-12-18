@@ -32,7 +32,14 @@ load_mod() {
     if [ -f "$MODDIR/$mod.ko" ]; then
         insmod "$MODDIR/$mod.ko"
     else
-        modprobe "$mod"
+        i=0
+        while [ ! -d "/sys/module/$sysname" ] && [ "$i" -lt 150 ]; do
+            i=$((i + 1))
+            sleep 0.1
+        done
+        if [ ! -d "/sys/module/$sysname" ]; then
+            modprobe "$mod"
+        fi
     fi
 }
 

@@ -28,7 +28,7 @@ if [ ! -d /sys/module/panfrost ]; then
 fi
 
 i=0
-while [ ! -c /dev/dri/renderD128 ] && [ "$i" -lt 100 ]; do
+while [ ! -c /dev/dri/renderD128 ] && [ "$i" -lt 300 ]; do
     i=$((i + 1))
     sleep 0.1
 done
