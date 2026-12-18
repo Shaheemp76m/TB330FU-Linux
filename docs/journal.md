@@ -1444,3 +1444,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Fix:** Masked `serial-getty@tb330fb0.service` (`-> /dev/null`) on the tablet and in [serial-getty@tb330fb0.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/serial-getty@tb330fb0.service).
 - **Verification:** `systemd-analyze` dropped from `3.917s (kernel) + 1min 31.955s (userspace) = 1min 35.873s` to `4.355s (kernel) + 16.937s (userspace) = 21.292s` (`graphical.target` at `16.932s`, `0` failed units, `tb330fb-1` `504:0` intact, `tb330fu-hyprland`/`tb330fu-gpu`/`tb330fu-cpufreq`/`wlan0`/`usb0` all active).
 
+### `2026-12-19 01:09 +05:30` — Stage 49: Pull `bluetooth.service` from `tb330fu-bt.service`
+- **Root cause:** `tb330fu-bt.service` ordered `Before=bluetooth.service` and brought up `hci0`, but `bluetooth.target` was not in `multi-user.target` so `bluetooth.service` (`bluetoothd`) was never queued on boot.
+- **Fix:** Added `bluetooth.service` to `Wants=` in [tb330fu-bt.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-bt.service) (`Wants=tb330fu-wifi.service bluetooth.service`), ensuring `bluetoothd` starts right after `hci0` is ready.
+

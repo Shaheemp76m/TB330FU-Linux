@@ -1,7 +1,7 @@
 [Unit]
 Description=TB330FU Native Bluetooth Bring-Up (bluetooth + bt_drv_connac1x + hci0)
 After=tb330fu-wifi.service
-Wants=tb330fu-wifi.service
+Wants=tb330fu-wifi.service bluetooth.service
 Before=bluetooth.service
 
 [Service]
