@@ -69,7 +69,14 @@ struct glyph_cache_entry {
 	uint32_t codepoint;
 	FT_Face face;
 	FT_UInt glyph;
+	uint8_t *bitmap;
+	uint16_t bmp_w;
+	uint16_t bmp_h;
+	int16_t bmp_left;
+	int16_t bmp_top;
+	uint16_t advance;
 	bool valid;
+	bool has_bitmap;
 };
 
 struct font_state {
@@ -173,6 +180,8 @@ static void term_newline(struct term *t)
 
 static void font_destroy(struct font_state *fonts)
 {
+	for (size_t i = 0; i < GLYPH_CACHE_SIZE; i++)
+		free(fonts->glyph_cache[i].bitmap);
 	for (size_t i = 0; i < fonts->face_count; i++) {
 		if (fonts->faces[i].face)
 			FT_Done_Face(fonts->faces[i].face);
@@ -267,14 +276,16 @@ static int font_init(struct font_state *fonts)
 	return 0;
 }
 
-static bool font_get_glyph(struct font_state *fonts, uint32_t codepoint, FT_Face *out_face, FT_UInt *out_glyph)
+static bool font_get_glyph_entry(struct font_state *fonts, uint32_t codepoint, struct glyph_cache_entry **out_entry)
 {
 	struct glyph_cache_entry *cached = &fonts->glyph_cache[codepoint % GLYPH_CACHE_SIZE];
 	if (cached->valid && cached->codepoint == codepoint) {
-		*out_face = cached->face;
-		*out_glyph = cached->glyph;
+		*out_entry = cached;
 		return cached->glyph != 0;
 	}
+
+	free(cached->bitmap);
+	memset(cached, 0, sizeof(*cached));
 
 	FT_Face face = fonts->primary;
 	FT_UInt glyph = FT_Get_Char_Index(face, codepoint);
@@ -319,8 +330,46 @@ static bool font_get_glyph(struct font_state *fonts, uint32_t codepoint, FT_Face
 	cached->face = face;
 	cached->glyph = glyph;
 	cached->valid = true;
-	*out_face = face;
-	*out_glyph = glyph;
+
+	if (glyph && FT_Load_Glyph(face, glyph, FT_LOAD_DEFAULT) == 0 &&
+	    FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) == 0) {
+		FT_GlyphSlot slot = face->glyph;
+		cached->bmp_w = (uint16_t)slot->bitmap.width;
+		cached->bmp_h = (uint16_t)slot->bitmap.rows;
+		cached->bmp_left = (int16_t)slot->bitmap_left;
+		cached->bmp_top = (int16_t)slot->bitmap_top;
+		cached->advance = (uint16_t)(slot->advance.x > 0 ? (slot->advance.x + 32) >> 6 : 0);
+		size_t npix = (size_t)cached->bmp_w * cached->bmp_h;
+		if (npix > 0) {
+			cached->bitmap = malloc(npix);
+			if (cached->bitmap) {
+				for (unsigned int by = 0; by < cached->bmp_h; by++) {
+					const uint8_t *src = slot->bitmap.pitch >= 0
+						? slot->bitmap.buffer + (size_t)by * (size_t)slot->bitmap.pitch
+						: slot->bitmap.buffer + (size_t)(cached->bmp_h - 1 - by) * (size_t)(-slot->bitmap.pitch);
+					uint8_t *dst = cached->bitmap + (size_t)by * cached->bmp_w;
+					if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
+						if (slot->bitmap.num_grays > 1 && slot->bitmap.num_grays != 256) {
+							for (unsigned int bx = 0; bx < cached->bmp_w; bx++)
+								dst[bx] = (uint8_t)(src[bx] * 255u / (slot->bitmap.num_grays - 1u));
+						} else {
+							memcpy(dst, src, cached->bmp_w);
+						}
+					} else if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+						for (unsigned int bx = 0; bx < cached->bmp_w; bx++)
+							dst[bx] = (src[bx >> 3] & (0x80u >> (bx & 7u))) ? 255u : 0u;
+					} else {
+						memset(dst, 0, cached->bmp_w);
+					}
+				}
+				cached->has_bitmap = true;
+			}
+		} else {
+			cached->has_bitmap = true;
+		}
+	}
+
+	*out_entry = cached;
 	return glyph != 0;
 }
 
@@ -776,47 +825,94 @@ static uint32_t blend_pixel(uint32_t background, uint32_t foreground, unsigned i
 static void render_glyph(struct term *t, uint32_t *shadow, unsigned int row, unsigned int col,
 			 unsigned int cell_width, uint32_t codepoint, uint32_t fg)
 {
-	FT_Face face = NULL;
-	FT_UInt glyph = 0;
-	if (!font_get_glyph(t->fonts, codepoint, &face, &glyph)) {
-		if (codepoint != 0x25a1u && font_get_glyph(t->fonts, 0x25a1u, &face, &glyph)) {
+	struct glyph_cache_entry *entry = NULL;
+	if (!font_get_glyph_entry(t->fonts, codepoint, &entry)) {
+		if (codepoint != 0x25a1u && font_get_glyph_entry(t->fonts, 0x25a1u, &entry)) {
 			/* Use a visible notdef box when the requested character is unavailable. */
-		} else if (!font_get_glyph(t->fonts, '?', &face, &glyph)) {
+		} else if (!font_get_glyph_entry(t->fonts, '?', &entry)) {
 			return;
 		}
 	}
-	if (FT_Load_Glyph(face, glyph, FT_LOAD_DEFAULT) != 0 ||
-	    FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) != 0)
+	if (!entry || !entry->has_bitmap || !entry->bitmap || entry->bmp_w == 0 || entry->bmp_h == 0)
 		return;
-	FT_GlyphSlot slot = face->glyph;
+
 	unsigned int span = cell_width * t->gw;
-	unsigned int advance = (unsigned int)(slot->advance.x > 0 ? (slot->advance.x + 32) >> 6 : 0);
-	int x = (int)(col * t->gw) + (span > advance ? (int)((span - advance) / 2) : 0) + slot->bitmap_left;
-	int y = (int)(row * t->gh + t->fonts->baseline) - slot->bitmap_top;
-	for (unsigned int by = 0; by < slot->bitmap.rows; by++) {
+	unsigned int advance = entry->advance;
+	int x = (int)(col * t->gw) + (span > advance ? (int)((span - advance) / 2) : 0) + entry->bmp_left;
+	int y = (int)(row * t->gh + t->fonts->baseline) - entry->bmp_top;
+	for (unsigned int by = 0; by < entry->bmp_h; by++) {
 		int py = y + (int)by;
 		if (py < 0 || py >= (int)t->ch)
 			continue;
-		const uint8_t *src;
-		if (slot->bitmap.pitch >= 0)
-			src = slot->bitmap.buffer + (size_t)by * (size_t)slot->bitmap.pitch;
-		else
-			src = slot->bitmap.buffer + (size_t)(slot->bitmap.rows - 1 - by) * (size_t)(-slot->bitmap.pitch);
-		for (unsigned int bx = 0; bx < slot->bitmap.width; bx++) {
+		const uint8_t *src = entry->bitmap + (size_t)by * entry->bmp_w;
+		uint32_t *dst_row = shadow + (size_t)py * t->cw;
+		for (unsigned int bx = 0; bx < entry->bmp_w; bx++) {
 			int px = x + (int)bx;
 			if (px < (int)(col * t->gw) || px >= (int)(col * t->gw + span) || px >= (int)t->cw)
 				continue;
-			unsigned int alpha = 0;
-			if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
-				alpha = src[bx];
-				if (slot->bitmap.num_grays > 1 && slot->bitmap.num_grays != 256)
-					alpha = alpha * 255u / (slot->bitmap.num_grays - 1u);
-			} else if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
-				alpha = (src[bx >> 3] & (0x80u >> (bx & 7u))) ? 255u : 0u;
+			unsigned int alpha = src[bx];
+			if (alpha == 255u)
+				dst_row[(unsigned int)px] = fg;
+			else if (alpha)
+				dst_row[(unsigned int)px] = blend_pixel(dst_row[(unsigned int)px], fg, alpha);
+		}
+	}
+}
+
+static void term_render_rows(struct term *t, uint32_t *shadow, bool cursor_on,
+			     unsigned int r_start, unsigned int r_end)
+{
+	if (r_start >= t->rows)
+		return;
+	if (r_end >= t->rows)
+		r_end = t->rows - 1;
+
+	for (unsigned int r = r_start; r <= r_end; r++) {
+		for (unsigned int y = 0; y < t->gh; y++) {
+			uint32_t *row_dst = shadow + (size_t)(r * t->gh + y) * t->cw;
+			for (unsigned int x = 0; x < t->cw; x++)
+				row_dst[x] = ansi_pal[0];
+		}
+		for (unsigned int c = 0; c < t->cols; c++) {
+			struct cell *cell = &t->cells[r * t->cols + c];
+			uint32_t bg = ansi_pal[cell->bg & 15];
+			if (bg != ansi_pal[0]) {
+				for (unsigned int y = 0; y < t->gh; y++) {
+					uint32_t *dst = shadow + (size_t)(r * t->gh + y) * t->cw + c * t->gw;
+					for (unsigned int x = 0; x < t->gw; x++)
+						dst[x] = bg;
+				}
 			}
-			if (alpha)
-				shadow[(size_t)py * t->cw + (unsigned int)px] =
-					blend_pixel(shadow[(size_t)py * t->cw + (unsigned int)px], fg, alpha);
+			if (cell->width == 0)
+				continue;
+			if (cell->codepoint != ' ' || cell->combining_count > 0) {
+				uint32_t fg = ansi_pal[cell->fg & 15];
+				if (cell->codepoint != ' ')
+					render_glyph(t, shadow, r, c, cell->width, cell->codepoint, fg);
+				for (unsigned int i = 0; i < cell->combining_count; i++)
+					render_glyph(t, shadow, r, c, cell->width, cell->combining[i], fg);
+			}
+		}
+	}
+	if (cursor_on && t->cur_y >= r_start && t->cur_y <= r_end && t->cur_x < t->cols) {
+		unsigned int cx = t->cur_x;
+		if (t->cells[t->cur_y * t->cols + cx].width == 0 && cx > 0)
+			cx--;
+		struct cell *cc = &t->cells[t->cur_y * t->cols + cx];
+		unsigned int span_cells = (cc->width == 2 && cx + 1 < t->cols) ? 2 : 1;
+		unsigned int block_w = span_cells * t->gw;
+		uint32_t cursor_bg = 0xffffffffu;
+		uint32_t cursor_fg = 0xff000000u;
+		for (unsigned int y = 0; y < t->gh; y++) {
+			uint32_t *dst = shadow + (size_t)(t->cur_y * t->gh + y) * t->cw + cx * t->gw;
+			for (unsigned int x = 0; x < block_w; x++)
+				dst[x] = cursor_bg;
+		}
+		if (cc->width > 0 && (cc->codepoint != ' ' || cc->combining_count > 0)) {
+			if (cc->codepoint != ' ')
+				render_glyph(t, shadow, t->cur_y, cx, cc->width, cc->codepoint, cursor_fg);
+			for (unsigned int i = 0; i < cc->combining_count; i++)
+				render_glyph(t, shadow, t->cur_y, cx, cc->width, cc->combining[i], cursor_fg);
 		}
 	}
 }
@@ -825,55 +921,68 @@ static void term_render(struct term *t, uint32_t *shadow, bool cursor_on)
 {
 	for (size_t i = 0; i < (size_t)t->cw * t->ch; i++)
 		shadow[i] = ansi_pal[0];
-	for (unsigned int r = 0; r < t->rows; r++) {
-		for (unsigned int c = 0; c < t->cols; c++) {
-			struct cell *cell = &t->cells[r * t->cols + c];
-			uint32_t bg = ansi_pal[cell->bg & 15];
-			for (unsigned int y = 0; y < t->gh; y++) {
-				uint32_t *dst = shadow + (size_t)(r * t->gh + y) * t->cw + c * t->gw;
-				for (unsigned int x = 0; x < t->gw; x++)
-					dst[x] = bg;
-			}
-			if (cell->width == 0)
-				continue;
-			uint32_t fg = ansi_pal[cell->fg & 15];
-			render_glyph(t, shadow, r, c, cell->width, cell->codepoint, fg);
-			for (unsigned int i = 0; i < cell->combining_count; i++)
-				render_glyph(t, shadow, r, c, cell->width, cell->combining[i], fg);
+	term_render_rows(t, shadow, cursor_on, 0, t->rows - 1);
+}
+
+static void blit_rotated_rect(uint8_t *fb_map, uint32_t fb_pitch, unsigned int fb_w, unsigned int fb_h,
+			      const uint32_t *shadow, unsigned int cw, unsigned int ch, unsigned int rotate,
+			      unsigned int ry, unsigned int rh,
+			      unsigned int *out_fx, unsigned int *out_fy,
+			      unsigned int *out_fw, unsigned int *out_fh)
+{
+	if (ry >= ch)
+		return;
+	if (ry + rh > ch)
+		rh = ch - ry;
+
+	unsigned int fx0 = 0, fy0 = 0, fw = fb_w, fh = fb_h;
+	if (rotate == 0) {
+		fy0 = ry;
+		fh = rh;
+		for (unsigned int y = fy0; y < fy0 + fh; y++)
+			memcpy(fb_map + (size_t)y * fb_pitch, shadow + (size_t)y * cw, (size_t)fb_w * 4);
+	} else if (rotate == 1) {
+		/* 90 deg clockwise: fb(x, y) = console(y, ch - 1 - x) */
+		fx0 = ch - (ry + rh);
+		fw = rh;
+		for (unsigned int y = 0; y < fb_h; y++) {
+			uint32_t *dst = (uint32_t *)(fb_map + (size_t)y * fb_pitch);
+			for (unsigned int x = fx0; x < fx0 + fw; x++)
+				dst[x] = shadow[(size_t)(ch - 1 - x) * cw + y];
+		}
+	} else if (rotate == 2) {
+		fy0 = fb_h - (ry + rh);
+		fh = rh;
+		for (unsigned int y = fy0; y < fy0 + fh; y++) {
+			uint32_t *dst = (uint32_t *)(fb_map + (size_t)y * fb_pitch);
+			for (unsigned int x = 0; x < fb_w; x++)
+				dst[x] = shadow[(size_t)(fb_h - 1 - y) * cw + (fb_w - 1 - x)];
+		}
+	} else {
+		fx0 = ry;
+		fw = rh;
+		for (unsigned int y = 0; y < fb_h; y++) {
+			uint32_t *dst = (uint32_t *)(fb_map + (size_t)y * fb_pitch);
+			for (unsigned int x = fx0; x < fx0 + fw; x++)
+				dst[x] = shadow[(size_t)x * cw + (cw - 1 - y)];
 		}
 	}
-	if (cursor_on && t->cur_y < t->rows && t->cur_x < t->cols) {
-		for (unsigned int y = t->gh - 4; y < t->gh; y++) {
-			uint32_t *dst = shadow + (size_t)(t->cur_y * t->gh + y) * t->cw + t->cur_x * t->gw;
-			for (unsigned int x = 0; x < t->gw; x++)
-				dst[x] = 0xffffffffu;
-		}
-	}
+	if (out_fx)
+		*out_fx = fx0;
+	if (out_fy)
+		*out_fy = fy0;
+	if (out_fw)
+		*out_fw = fw;
+	if (out_fh)
+		*out_fh = fh;
 }
 
 static void blit_rotated(uint8_t *fb_map, uint32_t fb_pitch, unsigned int fb_w, unsigned int fb_h,
 			 const uint32_t *shadow, unsigned int cw, unsigned int rotate)
 {
-	if (rotate == 0) {
-		for (unsigned int y = 0; y < fb_h; y++)
-			memcpy(fb_map + (size_t)y * fb_pitch, shadow + (size_t)y * cw, (size_t)fb_w * 4);
-		return;
-	}
-	for (unsigned int y = 0; y < fb_h; y++) {
-		uint32_t *dst = (uint32_t *)(fb_map + (size_t)y * fb_pitch);
-		if (rotate == 1) {
-			/* 90 deg clockwise: fb(x, y) = console(y, ch - 1 - x) */
-			unsigned int ch = fb_w;
-			for (unsigned int x = 0; x < fb_w; x++)
-				dst[x] = shadow[(size_t)(ch - 1 - x) * cw + y];
-		} else if (rotate == 2) {
-			for (unsigned int x = 0; x < fb_w; x++)
-				dst[x] = shadow[(size_t)(fb_h - 1 - y) * cw + (fb_w - 1 - x)];
-		} else {
-			for (unsigned int x = 0; x < fb_w; x++)
-				dst[x] = shadow[(size_t)x * cw + (cw - 1 - y)];
-		}
-	}
+	unsigned int ch = (rotate & 1u) ? fb_w : fb_h;
+	blit_rotated_rect(fb_map, fb_pitch, fb_w, fb_h, shadow, cw, ch, rotate, 0, ch,
+			  NULL, NULL, NULL, NULL);
 }
 
 struct kbd_state {
@@ -1384,7 +1493,10 @@ static int run_headless_test(void)
 			}
 		}
 	}
-	if (t.cells[0].codepoint != 't' || t.cur_x != 15 || t.cur_y != 0 || !glyph_pixels) {
+	/* Verify solid block cursor covers top & bottom of cursor cell */
+	bool block_cursor_ok = (shadow[(size_t)0 * t.cw + t.cur_x * t.gw] == 0xffffffffu) &&
+			       (shadow[(size_t)(t.gh - 1) * t.cw + t.cur_x * t.gw] == 0xffffffffu);
+	if (t.cells[0].codepoint != 't' || t.cur_x != 15 || t.cur_y != 0 || !glyph_pixels || !block_cursor_ok) {
 		free(t.cells);
 		free(shadow);
 		free(fb);
@@ -1605,6 +1717,13 @@ static int run_pty_sock_test(const char *sock_path, const char *dump_path)
 	return 0;
 }
 
+static int64_t monotonic_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
 int main(int argc, char **argv)
 {
 	if (!setlocale(LC_CTYPE, "C.UTF-8") &&
@@ -1617,6 +1736,7 @@ int main(int argc, char **argv)
 	const char *test_sock = NULL;
 	const char *dump_path = NULL;
 	unsigned int rotate = 1;
+	bool cursor_steady = false;
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--headless-test") == 0)
 			return run_headless_test();
@@ -1632,6 +1752,8 @@ int main(int argc, char **argv)
 			input_sock = argv[i] + 13;
 		if (strncmp(argv[i], "--rotate=", 9) == 0)
 			rotate = (unsigned int)atoi(argv[i] + 9) & 3u;
+		if (strcmp(argv[i], "--cursor-steady") == 0)
+			cursor_steady = true;
 	}
 	if (test_sock)
 		return run_pty_sock_test(test_sock, dump_path);
@@ -1665,7 +1787,10 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	uint32_t *shadow = calloc((size_t)cw * ch, sizeof(uint32_t));
-	if (!shadow) {
+	struct cell *prev_cells = calloc((size_t)t.cols * t.rows, sizeof(*t.cells));
+	if (!shadow || !prev_cells) {
+		free(prev_cells);
+		free(shadow);
 		free(t.cells);
 		font_destroy(&fonts);
 		munmap(fb_map, fb_map_size);
@@ -1690,8 +1815,16 @@ int main(int argc, char **argv)
 	uint8_t rx[512];
 	size_t rxlen = 0;
 
-	time_t last_scan = time(NULL);
+	const int64_t CURSOR_BLINK_MS = 500;
+	const int64_t KBD_SCAN_MS = 2000;
+	int64_t last_scan_ms = monotonic_ms();
+	int64_t last_blink_ms = last_scan_ms;
 	bool cursor_on = true;
+	bool prev_cursor_on = true;
+	bool rendered_once = false;
+	unsigned int prev_cur_x = t.cur_x;
+	unsigned int prev_cur_y = t.cur_y;
+	t.dirty = true;
 	for (;;) {
 		int st = 0;
 		while (waitpid(-1, &st, WNOHANG) > 0)
@@ -1712,14 +1845,29 @@ int main(int argc, char **argv)
 		int kbd_base = (int)nfds;
 		for (int i = 0; i < ks.nfds && nfds < (nfds_t)(2 + MAX_KBD); i++)
 			pfds[nfds++] = (struct pollfd){ .fd = ks.fds[i], .events = POLLIN };
-		(void)poll(pfds, nfds, 200);
 
+		int64_t now_ms = monotonic_ms();
+		int64_t next_scan_in = KBD_SCAN_MS - (now_ms - last_scan_ms);
+		if (next_scan_in < 0)
+			next_scan_in = 0;
+		int64_t timeout_ms = next_scan_in;
+		if (!cursor_steady) {
+			int64_t next_blink_in = CURSOR_BLINK_MS - (now_ms - last_blink_ms);
+			if (next_blink_in < 0)
+				next_blink_in = 0;
+			if (next_blink_in < timeout_ms)
+				timeout_ms = next_blink_in;
+		}
+		(void)poll(pfds, nfds, (int)timeout_ms);
+
+		bool activity = false;
 		if (pfds[0].revents & POLLIN) {
 			char buf[2048];
 			ssize_t n;
 			while ((n = read(pty_fd, buf, sizeof(buf))) > 0) {
 				for (ssize_t i = 0; i < n; i++)
 					term_put_byte(&t, (uint8_t)buf[i]);
+				activity = true;
 			}
 		}
 		if (srv_idx >= 0 && (pfds[srv_idx].revents & POLLIN)) {
@@ -1731,8 +1879,10 @@ int main(int argc, char **argv)
 				rxlen = 0;
 			}
 		}
-		if (cli_idx >= 0 && (pfds[cli_idx].revents & (POLLIN | POLLHUP | POLLERR)))
+		if (cli_idx >= 0 && (pfds[cli_idx].revents & (POLLIN | POLLHUP | POLLERR))) {
 			read_input_client(&cli_fd, rx, &rxlen, pty_fd);
+			activity = true;
+		}
 		if (pfds[0].revents & (POLLHUP | POLLERR)) {
 			(void)waitpid(child, &st, WNOHANG);
 			term_flush_utf8(&t);
@@ -1744,6 +1894,7 @@ int main(int argc, char **argv)
 			t.utf8_remaining = 0;
 			t.esc_state = 0;
 			t.dirty = true;
+			activity = true;
 			pty_fd = spawn_login(t.cols, t.rows, &child);
 			if (pty_fd < 0)
 				break;
@@ -1751,26 +1902,93 @@ int main(int argc, char **argv)
 		for (int i = 0; i < ks.nfds && (kbd_base + i) < (int)nfds; i++) {
 			if (pfds[kbd_base + i].revents & POLLIN) {
 				struct input_event ev;
-				while (read(ks.fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev))
+				while (read(ks.fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
 					kbd_handle_event(&ks, &ev, pty_fd);
+					activity = true;
+				}
 			}
 		}
 
-		time_t now = time(NULL);
-		if (now - last_scan >= 2) {
+		now_ms = monotonic_ms();
+		if (now_ms - last_scan_ms >= KBD_SCAN_MS) {
 			kbd_scan(&ks);
-			last_scan = now;
+			last_scan_ms = now_ms;
+		}
+		if (activity || t.cur_x != prev_cur_x || t.cur_y != prev_cur_y) {
+			if (!cursor_on)
+				t.dirty = true;
+			cursor_on = true;
+			last_blink_ms = now_ms;
+		} else if (!cursor_steady && now_ms - last_blink_ms >= CURSOR_BLINK_MS) {
 			cursor_on = !cursor_on;
+			last_blink_ms = now_ms;
 			t.dirty = true;
 		}
-		if (t.dirty) {
-			term_render(&t, shadow, cursor_on);
-			blit_rotated(fb_map, fb_pitch, fb_w, fb_h, shadow, cw, rotate);
-			struct drm_mode_fb_dirty_cmd dirty = { .fb_id = fb_id };
-			(void)ioctl(drm_fd, DRM_IOCTL_MODE_DIRTYFB, &dirty);
+
+		if (t.dirty || !rendered_once || cursor_on != prev_cursor_on ||
+		    t.cur_x != prev_cur_x || t.cur_y != prev_cur_y) {
+			unsigned int min_row = t.rows;
+			unsigned int max_row = 0;
+			bool cursor_changed = (!rendered_once || cursor_on != prev_cursor_on ||
+					       t.cur_x != prev_cur_x || t.cur_y != prev_cur_y);
+			for (unsigned int r = 0; r < t.rows; r++) {
+				bool row_dirty = !rendered_once ||
+					memcmp(&t.cells[r * t.cols], &prev_cells[r * t.cols],
+					       t.cols * sizeof(struct cell)) != 0 ||
+					(cursor_changed && (r == prev_cur_y || r == t.cur_y));
+				if (row_dirty) {
+					if (r < min_row)
+						min_row = r;
+					if (r > max_row)
+						max_row = r;
+				}
+			}
+			if (!rendered_once) {
+				term_render(&t, shadow, cursor_on);
+				memcpy(prev_cells, t.cells, (size_t)t.cols * t.rows * sizeof(struct cell));
+				blit_rotated(fb_map, fb_pitch, fb_w, fb_h, shadow, cw, rotate);
+				struct drm_mode_fb_dirty_cmd dirty = { .fb_id = fb_id };
+				(void)ioctl(drm_fd, DRM_IOCTL_MODE_DIRTYFB, &dirty);
+				rendered_once = true;
+			} else if (min_row <= max_row) {
+				for (unsigned int r = min_row; r <= max_row; r++) {
+					bool row_dirty = memcmp(&t.cells[r * t.cols], &prev_cells[r * t.cols],
+								t.cols * sizeof(struct cell)) != 0 ||
+						(cursor_changed && (r == prev_cur_y || r == t.cur_y));
+					if (row_dirty) {
+						term_render_rows(&t, shadow, cursor_on, r, r);
+						memcpy(&prev_cells[r * t.cols], &t.cells[r * t.cols],
+						       t.cols * sizeof(struct cell));
+					}
+				}
+				unsigned int ry = min_row * t.gh;
+				unsigned int rh = (max_row - min_row + 1) * t.gh;
+				unsigned int fx = 0, fy = 0, fw = fb_w, fh = fb_h;
+				blit_rotated_rect(fb_map, fb_pitch, fb_w, fb_h, shadow, cw, ch, rotate,
+						  ry, rh, &fx, &fy, &fw, &fh);
+				struct drm_clip_rect clip = {
+					.x1 = (uint16_t)fx,
+					.y1 = (uint16_t)fy,
+					.x2 = (uint16_t)(fx + fw),
+					.y2 = (uint16_t)(fy + fh),
+				};
+				struct drm_mode_fb_dirty_cmd dirty = {
+					.fb_id = fb_id,
+					.clips_ptr = (uint64_t)(uintptr_t)&clip,
+					.num_clips = 1,
+				};
+				if (ioctl(drm_fd, DRM_IOCTL_MODE_DIRTYFB, &dirty) < 0) {
+					struct drm_mode_fb_dirty_cmd full_dirty = { .fb_id = fb_id };
+					(void)ioctl(drm_fd, DRM_IOCTL_MODE_DIRTYFB, &full_dirty);
+				}
+			}
+			prev_cur_x = t.cur_x;
+			prev_cur_y = t.cur_y;
+			prev_cursor_on = cursor_on;
 			t.dirty = false;
 		}
 	}
+	free(prev_cells);
 	free(t.cells);
 	free(shadow);
 	font_destroy(&fonts);
