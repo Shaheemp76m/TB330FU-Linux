@@ -249,14 +249,6 @@ static void draw_glyph(unsigned int px, unsigned int py, unsigned char chr, u32 
 	}
 }
 
-static void draw_text(unsigned int px, unsigned int py, const char *s, u32 fg, unsigned int sc)
-{
-	while (*s && px + gw * sc <= cw && py + gh * sc <= ch) {
-		draw_glyph(px, py, (unsigned char)*s++, fg, 0xff000000, sc);
-		px += gw * sc;
-	}
-}
-
 static void fill(unsigned int x0, unsigned int y0, unsigned int w, unsigned int h, u32 c)
 {
 	unsigned int x, y;
@@ -269,10 +261,8 @@ static void fill(unsigned int x0, unsigned int y0, unsigned int w, unsigned int 
 static void render_frame(void)
 {
 	unsigned long flags;
-	unsigned int r, c, blink = (jiffies / (HZ / 2)) & 1, tx, y2;
+	unsigned int r, c, blink = (jiffies / (HZ / 2)) & 1;
 	bool locked;
-	char buf[96];
-	u64 up;
 
 	/* snapshot the grid so that printk on other CPUs is never held up by the (slow) drawing */
 	locked = grid_lock(&flags);
@@ -286,23 +276,8 @@ static void render_frame(void)
 	if (locked)
 		raw_spin_unlock_irqrestore(&lock, flags);
 
-	/* header: black, Tux, three lines of title, a rule underneath */
-	fill(0, 0, cw, hdr_rows * gh, 0xff000000);
-	{
-		unsigned int tw = TUX_W * tux_scale, th = TUX_H * tux_scale, y;
-
-		for (y = 0; y < th && 16 + y < ch; y++)
-			memcpy(shadow + (size_t)(16 + y) * cw + 16, tux_img + (size_t)y * tw, min_t(size_t, tw, cw - 16) * 4);
-		tx = 16 + tw + 24;
-		draw_text(tx, 16, "Linux on TB330FU", 0xffffffff, 2);
-		y2 = 16 + 2 * gh + 8;
-		draw_text(tx, y2, release, 0xff60e0ff, 1);
-		up = div_u64(sched_clock(), 1000000);
-		snprintf(buf, sizeof(buf), "MT8786 | up %llu.%03llu s | %u lines (+%u quiet)", (unsigned long long)(up / 1000),
-			 (unsigned long long)(up % 1000), snap_lines, snap_hidden);
-		draw_text(tx, y2 + gh + 6, buf, 0xffc8c8c8, 1);
-		fill(0, hdr_rows * gh - 4, cw, 2, 0xff404040);
-	}
+	/* Full-screen kernel log console: no branding header. */
+	fill(0, 0, cw, ch, 0xff000000);
 	/* scrolling text */
 	for (r = 0; r < trows; r++) {
 		u32 fg = palette[snap_rowcol[r] < C_N ? snap_rowcol[r] : C_DEF];
@@ -447,8 +422,8 @@ static int __init con_init(void)
 	ch = (rotate & 1) ? width : height;
 	cols = cw / gw;
 	rows = ch / gh;
-	hdr_rows = DIV_ROUND_UP(16 + TUX_H * tux_scale + 16, gh);
-	if (cols < 40 || rows <= hdr_rows + 4 || cols > 199 || 16 + 2 * gh + 8 + 2 * gh + 6 > 16 + TUX_H * tux_scale + 16) {
+	hdr_rows = 0;
+	if (cols < 40 || rows <= 4 || cols > 199) {
 		pr_err("tb330fu_con: console %ux%u px gives %ux%u cells, not usable\n", cw, ch, cols, rows);
 		return -EINVAL;
 	}
