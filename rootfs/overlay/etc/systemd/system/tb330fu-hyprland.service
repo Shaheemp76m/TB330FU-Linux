@@ -1,0 +1,17 @@
+[Unit]
+Description=TB330FU Hyprland Wayland Desktop (Aquamarine + Panfrost)
+After=tb330fu-gpu.service
+Conflicts=tb330fu-tty.service tb330fu-wayland.service
+
+[Service]
+Type=simple
+User=max
+Group=max
+SupplementaryGroups=video input audio seat wheel
+Environment=HOME=/home/max
+Environment=XDG_RUNTIME_DIR=/run/user/1001
+Environment=LIBSEAT_BACKEND=noop
+Environment=AQ_DRM_DEVICES=/dev/dri/card0:/dev/dri/card1
+Environment=XCURSOR_SIZE=32
+ExecStart=/usr/bin/start-hyprland
+ExecStopPost=+/bin/sh -c 'systemctl list-jobs --no-legend | grep -qE "shutdown|reboot|poweroff|halt" || systemctl start --no-block tb330fu-tty.service'
