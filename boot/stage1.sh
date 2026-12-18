@@ -15,6 +15,8 @@ INTERNAL_ROOT_PART="${INTERNAL_ROOT_PART:-52}"
 SD_ROOT_PART="${SD_ROOT_PART:-1}"
 MODULE_DIR="/lib/modules"
 MODULES_LIST="${MODULES_LIST:-$MODULE_DIR/modules.load.early}"
+KPOC_INIT="/bin/tb330fu-kpoc-init"
+KPOC_MODULES_LIST="$MODULE_DIR/modules.load.kpoc"
 SYSFS_ROOT="${SYSFS_ROOT:-/sys}"
 DEV_ROOT="${DEV_ROOT:-/dev}"
 MMC_DISCOVERY_TIMEOUT="${MMC_DISCOVERY_TIMEOUT:-15}"
@@ -172,6 +174,50 @@ load_early_modules() {
 	return 0
 }
 
+load_kpoc_modules() {
+	[ -r "$KPOC_MODULES_LIST" ] || {
+		kmsg "KPOC module list missing: $KPOC_MODULES_LIST"
+		return 1
+	}
+	while IFS= read -r module || [ -n "$module" ]; do
+		case "$module" in
+			''|'#'*) continue ;;
+		esac
+		module="${module#/lib/modules/}"
+		if [ ! -f "$MODULE_DIR/$module" ]; then
+			kmsg "KPOC module missing: $module"
+			return 1
+		fi
+	done < "$KPOC_MODULES_LIST"
+
+	kmsg "loading KPOC charging/key modules from $KPOC_MODULES_LIST"
+	while IFS= read -r module || [ -n "$module" ]; do
+		case "$module" in
+			''|'#'*) continue ;;
+		esac
+		module="${module#/lib/modules/}"
+		if [ "$module" = "mm8013.ko" ]; then
+			provider_wait=0
+			while [ ! -e "$SYSFS_ROOT/class/power_supply/mtk-master-charger" ] && [ "$provider_wait" -lt 5 ]; do
+				bb sleep 1
+				provider_wait=$((provider_wait + 1))
+			done
+			if [ ! -e "$SYSFS_ROOT/class/power_supply/mtk-master-charger" ]; then
+				kmsg "KPOC master charger provider did not register within 5s"
+				return 1
+			fi
+			kmsg "KPOC master charger provider ready before mm8013"
+		fi
+		if module_loaded "$module" || bb insmod "$MODULE_DIR/$module" 2>"$DEV_ROOT/kmsg" || module_loaded "$module"; then
+			kmsg "KPOC module ready: $module"
+		else
+			kmsg "KPOC module failed: $module"
+			return 1
+		fi
+	done < "$KPOC_MODULES_LIST"
+	return 0
+}
+
 find_expdb_devt() {
 	for _fe_dir in "$SYSFS_ROOT"/class/block/mmcblk0p*; do
 		[ -r "$_fe_dir/dev" ] || continue
@@ -222,31 +268,7 @@ load_blklog() {
 }
 
 setup_early_usb_ncm() {
-	[ "$(cmdline_param tb330fu.usb_diag || true)" = "1" ] || return 0
-	udc="$(bb ls "$SYSFS_ROOT/class/udc" 2>/dev/null | bb head -n 1 || true)"
-	if [ -z "$udc" ]; then
-		kmsg "early USB-NCM: no UDC in $SYSFS_ROOT/class/udc"
-		return 0
-	fi
-	bb mkdir -p "$SYSFS_ROOT/kernel/config" /tmp/diag 2>/dev/null || true
-	bb mount -t configfs none "$SYSFS_ROOT/kernel/config" 2>/dev/null || true
-	g="$SYSFS_ROOT/kernel/config/usb_gadget/tb330fu"
-	if [ ! -d "$g" ]; then
-		bb mkdir -p "$g" "$g/strings/0x409" "$g/configs/c.1/strings/0x409" "$g/functions/ncm.usb0" 2>/dev/null || true
-		echo 0x1d6b > "$g/idVendor" 2>/dev/null || true
-		echo 0x0104 > "$g/idProduct" 2>/dev/null || true
-		echo "TB330FU-Linux" > "$g/strings/0x409/manufacturer" 2>/dev/null || true
-		echo "TB330FU Stage1 Diag" > "$g/strings/0x409/product" 2>/dev/null || true
-		echo "tb330fu-stage1" > "$g/strings/0x409/serialnumber" 2>/dev/null || true
-		echo "NCM" > "$g/configs/c.1/strings/0x409/configuration" 2>/dev/null || true
-		bb ln -s "$g/functions/ncm.usb0" "$g/configs/c.1/" 2>/dev/null || true
-		echo "$udc" > "$g/UDC" 2>/dev/null || true
-	fi
-	bb ifconfig usb0 192.168.7.2 netmask 255.255.255.0 up 2>/dev/null || true
-	bb ln -sf "$BOOT_LOG" /tmp/diag/boot.log 2>/dev/null || true
-	bb dmesg > /tmp/diag/dmesg.txt 2>/dev/null || true
-	bb httpd -p 8080 -h /tmp/diag 2>/dev/null || true
-	kmsg "early USB-NCM bound to $udc (192.168.7.2:8080)"
+	return 0
 }
 
 populate_block_nodes() {
@@ -563,7 +585,7 @@ attempt_boot() {
 		# transitions from usb_on:0 to device gadget mode after systemd + usb-ncm start.
 		if [ -f "$MODULE_DIR/extcon-mtk-usb.ko" ] && [ -d /newroot/etc/systemd/system ]; then
 			bb mkdir -p /newroot/run/tb330fu-otg/mods /newroot/run/systemd/system/multi-user.target.wants 2>/dev/null || true
-			for _om in tb330fu_intpol.ko pd_dbg_info.ko tcpc_class.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko adapter_class.ko charger_class.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
+			for _om in tb330fu_intpol.ko pd_dbg_info.ko tcpc_class.ko adapter_class.ko charger_class.ko mtk_charger_algorithm_class.ko mtk_charger_framework.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
 				[ -f "$MODULE_DIR/$_om" ] && bb cp "$MODULE_DIR/$_om" /newroot/run/tb330fu-otg/mods/ 2>/dev/null || true
 			done
 			bb cat > /newroot/run/tb330fu-otg/otg.sh <<'TB330FU_OTG_SH'
@@ -573,8 +595,20 @@ D=/run/tb330fu-otg/mods
 if [ -f "$D/tb330fu_intpol.ko" ]; then
 	insmod "$D/tb330fu_intpol.ko" apply=1 dump=1 2>/dev/kmsg && K "loaded tb330fu_intpol.ko" || K "WARN: tb330fu_intpol failed"
 fi
-# No sleep between modules: extcon-mtk-usb must register before tcpci_late_sync fires TCPC attach IRQ.
-for m in pd_dbg_info.ko tcpc_class.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko adapter_class.ko charger_class.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
+# Load the charger provider before MM8013; extcon-mtk-usb must precede tcpci_late_sync's TCPC attach IRQ.
+for m in pd_dbg_info.ko tcpc_class.ko adapter_class.ko charger_class.ko mtk_charger_algorithm_class.ko mtk_charger_framework.ko mm8013.ko mt635x-auxadc.ko i2c-mt65xx.ko tcpc_cps8851.ko aw35615_whole.ko sc8989x_charger.ko rt_pd_manager.ko extcon-mtk-usb.ko tcpci_late_sync.ko; do
+	if [ "$m" = "mm8013.ko" ]; then
+		provider_wait=0
+		while [ ! -e /sys/class/power_supply/mtk-master-charger ] && [ "$provider_wait" -lt 5 ]; do
+			sleep 1
+			provider_wait=$((provider_wait + 1))
+		done
+		if [ ! -e /sys/class/power_supply/mtk-master-charger ]; then
+			K "ERROR: mtk-master-charger did not register within 5s; skipping mm8013.ko"
+			continue
+		fi
+		K "confirmed mtk-master-charger provider; loading mm8013.ko"
+	fi
 	[ -f "$D/$m" ] || continue
 	insmod "$D/$m" 2>/dev/kmsg && K "loaded $m" || K "WARN: $m failed"
 done
@@ -586,15 +620,12 @@ for r in /sys/class/usb_role/*; do
 		echo device > "$r/role" 2>/dev/null || true
 	fi
 done
-ip link set usb0 up 2>/dev/null || true
-ip addr add 192.168.7.2/24 dev usb0 2>/dev/null || true
-K "usb0 addr=$(ip -4 addr show usb0 2>/dev/null | tr '\n' ' ')"
 TB330FU_OTG_SH
 			bb chmod 0755 /newroot/run/tb330fu-otg/otg.sh
 			bb cat > /newroot/run/systemd/system/tb330fu-otg.service <<'TB330FU_OTG_UNIT'
 [Unit]
 Description=TB330FU Type-C / OTG USB role-switch bring-up
-After=tb330fu-usb-ncm.service systemd-networkd.service
+After=systemd-networkd.service
 
 [Service]
 Type=oneshot
@@ -625,6 +656,17 @@ TB330FU_OTG_UNIT
 	con "[ OK ] Root filesystem mounted ($root_dev)"
 	con "[ OK ] Switching to /sbin/init"
 
+	if [ -r "$SYSFS_ROOT/class/tty/tb330fb0/dev" ]; then
+		IFS=: read -r _tb_maj _tb_min < "$SYSFS_ROOT/class/tty/tb330fb0/dev"
+		if [ -n "$_tb_maj" ] && [ -n "$_tb_min" ]; then
+			[ -c "$DEV_ROOT/tb330fb0" ] || bb mknod "$DEV_ROOT/tb330fb0" c "$_tb_maj" "$_tb_min" 2>/dev/null || true
+			bb rm -f "$DEV_ROOT/console"
+			bb mknod "$DEV_ROOT/console" c "$_tb_maj" "$_tb_min" 2>/dev/null && \
+				kmsg "TB330FU DISP: /dev/console -> $_tb_maj:$_tb_min (tb330fb0)" || \
+				kmsg "WARNING: failed to set /dev/console -> $_tb_maj:$_tb_min"
+		fi
+	fi
+
 	bb mount --move "$DEV_ROOT" /newroot/dev || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /dev" || return 1; }
 	bb mount --move "$SYSFS_ROOT" /newroot/sys || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /sys" || return 1; }
 	bb mount --move /proc /newroot/proc || { recovery_mode "ERR_SWITCH_ROOT_FAILED" "Failed to move /proc" || return 1; }
@@ -638,6 +680,18 @@ main() {
 	DIAG_INITRAMFS="OK"
 	set_stage "02_INITRAMFS_STARTED"
 	set_stage "03_EARLY_INIT"
+
+	if [ -x "$KPOC_INIT" ] && "$KPOC_INIT" --check; then
+		kmsg "validated charger boot: bootreason=usb, atag bootmode=8/type=1"
+		if load_early_modules && load_kpoc_modules; then
+			set_stage "04_KPOC_CHARGING"
+			"$KPOC_INIT"
+			kpoc_status=$?
+			kmsg "KPOC PID 1 exited with status $kpoc_status; continuing normal boot"
+		else
+			kmsg "KPOC charging stack setup failed; continuing normal boot"
+		fi
+	fi
 
 	load_display_modules
 	load_early_modules || recovery_mode "ERR_MODULE_LOAD" "Early kernel module loading failed"

@@ -26,6 +26,8 @@
 #include <linux/utsname.h>
 #include <linux/jiffies.h>
 #include <linux/sched/clock.h>
+#include <linux/tty.h>
+#include <linux/tty_driver.h>
 
 #include "fonts.h"
 #include "tux80.h"
@@ -77,13 +79,14 @@ static const struct fnt fonts[] = {
 	{ font_10x18, 10, 18 },
 };
 
-enum { C_ERR, C_WARN, C_TB, C_OK, C_DEF, C_N };	/* lower value = higher priority */
+enum { C_ERR, C_WARN, C_TB, C_OK, C_DEF, C_BOLD, C_N };	/* lower value = higher priority */
 static const u32 palette[C_N] = {
 	0xffff6464,	/* errors */
 	0xffffd060,	/* warnings */
 	0xff60e0ff,	/* TB330FU */
-	0xff70ff70,	/* Started / Finished / Reached target */
+	0xff70ff70,	/* Started / Finished / Reached target / [ OK ] */
 	0xffc8c8c8,	/* everything else */
+	0xffffffff,	/* bold white */
 };
 
 static const struct fnt *fnt;
@@ -91,10 +94,17 @@ static unsigned int gw, gh;		/* glyph cell */
 static unsigned int cw, ch;		/* console image size (before rotation) */
 static unsigned int cols, rows, hdr_rows, trows;
 static char *cells, *snap_cells;	/* trows * cols characters (live / snapshot) */
-static u8 *rowcol, *snap_rowcol;	/* colour class per text row */
+static u8 *cellcol, *snap_cellcol;	/* colour index per cell */
+static u8 *rowcol;			/* fallback line colour for non-ANSI printk */
 static unsigned int cur_row, cur_col, snap_row, snap_col;
 static u32 nlines, hidden, snap_lines, snap_hidden;
-static bool dirty, stopped, registered;
+static bool dirty, paused, stopped, registered, tb_tty_registered;
+static u8 esc_state, sgr_fg = C_DEF;
+static bool sgr_bold, row_has_ansi;
+static unsigned int csi_vals[8], csi_n;
+static bool csi_has_num;
+static struct tty_driver *tb_tty_driver;
+static struct tty_port tb_tty_port;
 static u32 *shadow, *rot_img, *tux_img;
 static void __iomem *fb;
 static DEFINE_RAW_SPINLOCK(lock);
@@ -163,20 +173,29 @@ static u8 classify(const char *s)
 static void finish_row(unsigned int r)
 {
 	char tmp[200];
-	unsigned int n = min_t(unsigned int, cols, sizeof(tmp) - 1);
+	unsigned int n = min_t(unsigned int, cols, sizeof(tmp) - 1), i;
 	u8 c;
 
+	if (row_has_ansi)
+		return;
 	memcpy(tmp, cells + r * cols, n);
 	tmp[n] = 0;
 	c = classify(tmp);
 	if (c < rowcol[r])	/* only ever raise the priority: a wrapped line inherits the colour of its first row */
 		rowcol[r] = c;
+	if (rowcol[r] < C_DEF) {
+		for (i = 0; i < cols; i++)
+			if (cellcol[r * cols + i] == C_DEF)
+				cellcol[r * cols + i] = rowcol[r];
+	}
 }
 
 static void scroll_up(void)
 {
 	memmove(cells, cells + cols, (trows - 1) * cols);
 	memset(cells + (trows - 1) * cols, ' ', cols);
+	memmove(cellcol, cellcol + cols, (trows - 1) * cols);
+	memset(cellcol + (trows - 1) * cols, C_DEF, cols);
 	memmove(rowcol, rowcol + 1, trows - 1);
 	rowcol[trows - 1] = C_DEF;
 }
@@ -187,6 +206,8 @@ static void next_row(bool wrapped)
 
 	finish_row(cur_row);
 	inherit = wrapped ? rowcol[cur_row] : C_DEF;
+	if (!wrapped)
+		row_has_ansi = false;
 	cur_col = 0;
 	if (++cur_row >= trows) {
 		scroll_up();
@@ -195,8 +216,140 @@ static void next_row(bool wrapped)
 	rowcol[cur_row] = inherit;
 }
 
-static void put_char(unsigned char c)
+static void apply_sgr(void)
 {
+	unsigned int i, count = csi_n;
+
+	row_has_ansi = true;
+	if (count == 0) {
+		sgr_fg = C_DEF;
+		sgr_bold = false;
+		return;
+	}
+	for (i = 0; i < count; i++) {
+		unsigned int p = csi_vals[i];
+
+		switch (p) {
+		case 0:
+			sgr_fg = C_DEF;
+			sgr_bold = false;
+			break;
+		case 1:
+			sgr_bold = true;
+			break;
+		case 22:
+			sgr_bold = false;
+			break;
+		case 31:
+		case 91:
+			sgr_fg = C_ERR;
+			break;
+		case 32:
+		case 92:
+			sgr_fg = C_OK;
+			break;
+		case 33:
+		case 93:
+			sgr_fg = C_WARN;
+			break;
+		case 36:
+		case 96:
+			sgr_fg = C_TB;
+			break;
+		case 37:
+		case 97:
+		case 39:
+			sgr_fg = C_DEF;
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+static void put_char(unsigned char c, bool parse_ansi)
+{
+	if (parse_ansi && esc_state == 1) {
+		if (c == '[') {
+			esc_state = 2;
+			csi_n = 0;
+			csi_vals[0] = 0;
+			csi_has_num = false;
+		} else {
+			esc_state = 0;
+		}
+		return;
+	}
+	if (parse_ansi && esc_state == 2) {
+		if (c >= '0' && c <= '9') {
+			if (csi_n < ARRAY_SIZE(csi_vals)) {
+				if (!csi_has_num) {
+					csi_vals[csi_n] = 0;
+					csi_has_num = true;
+				}
+				csi_vals[csi_n] = csi_vals[csi_n] * 10 + (c - '0');
+			}
+			return;
+		}
+		if (c == ';') {
+			if (csi_n < ARRAY_SIZE(csi_vals)) {
+				if (!csi_has_num)
+					csi_vals[csi_n] = 0;
+				csi_n++;
+			}
+			csi_has_num = false;
+			return;
+		}
+		if (c >= 0x40 && c <= 0x7e) {
+			if (csi_has_num && csi_n < ARRAY_SIZE(csi_vals))
+				csi_n++;
+			if (c == 'm') {
+				apply_sgr();
+			} else if (c == 'A') {
+				unsigned int n = (csi_n > 0 && csi_vals[0] > 0) ? csi_vals[0] : 1;
+
+				cur_row = (cur_row > n) ? (cur_row - n) : 0;
+			} else if (c == 'G') {
+				unsigned int col1 = (csi_n > 0 && csi_vals[0] > 0) ? csi_vals[0] : 1;
+
+				cur_col = (col1 - 1 < cols) ? (col1 - 1) : (cols - 1);
+			} else if (c == 'K') {
+				unsigned int mode = (csi_n > 0) ? csi_vals[0] : 0;
+				unsigned int i, start = 0, end = cols;
+
+				if (mode == 0)
+					start = cur_col;
+				else if (mode == 1)
+					end = min_t(unsigned int, cur_col + 1, cols);
+				else if (mode != 2)
+					start = end;
+				for (i = start; i < end; i++) {
+					cells[cur_row * cols + i] = ' ';
+					cellcol[cur_row * cols + i] = C_DEF;
+				}
+			} else if (c == 'J' && csi_n > 0 && csi_vals[0] == 2) {
+				memset(cells, ' ', trows * cols);
+				memset(cellcol, C_DEF, trows * cols);
+				memset(rowcol, C_DEF, trows);
+				cur_row = 0;
+				cur_col = 0;
+			}
+			esc_state = 0;
+			return;
+		}
+		if (c < 0x20 || c >= 0x40)
+			esc_state = 0;
+		return;
+	}
+	if (parse_ansi && c == 0x1b) {
+		esc_state = 1;
+		return;
+	}
+	if (c == '\b') {
+		if (cur_col > 0)
+			cur_col--;
+		return;
+	}
 	if (c == '\n') {
 		next_row(false);
 		nlines++;
@@ -210,7 +363,7 @@ static void put_char(unsigned char c)
 		unsigned int n = 8 - (cur_col & 7);
 
 		while (n--)
-			put_char(' ');
+			put_char(' ', false);
 		return;
 	}
 	if (c < 0x20 || c == 0x7f)
@@ -219,7 +372,9 @@ static void put_char(unsigned char c)
 		c = '?';
 	if (cur_col >= cols)
 		next_row(true);
-	cells[cur_row * cols + cur_col++] = c;
+	cells[cur_row * cols + cur_col] = c;
+	cellcol[cur_row * cols + cur_col] = !parse_ansi ? C_DEF : ((sgr_fg != C_DEF) ? sgr_fg : (sgr_bold ? C_BOLD : C_DEF));
+	cur_col++;
 }
 
 /* ----------------------------------------------------------------------------------------------------------- rendering */
@@ -267,7 +422,7 @@ static void render_frame(void)
 	/* snapshot the grid so that printk on other CPUs is never held up by the (slow) drawing */
 	locked = grid_lock(&flags);
 	memcpy(snap_cells, cells, trows * cols);
-	memcpy(snap_rowcol, rowcol, trows);
+	memcpy(snap_cellcol, cellcol, trows * cols);
 	snap_row = cur_row;
 	snap_col = cur_col;
 	snap_lines = nlines;
@@ -280,11 +435,14 @@ static void render_frame(void)
 	fill(0, 0, cw, ch, 0xff000000);
 	/* scrolling text */
 	for (r = 0; r < trows; r++) {
-		u32 fg = palette[snap_rowcol[r] < C_N ? snap_rowcol[r] : C_DEF];
 		unsigned int ty = (hdr_rows + r) * gh;
 
-		for (c = 0; c < cols; c++)
+		for (c = 0; c < cols; c++) {
+			u8 ci = snap_cellcol[r * cols + c];
+			u32 fg = palette[ci < C_N ? ci : C_DEF];
+
 			draw_glyph(c * gw, ty, (unsigned char)snap_cells[r * cols + c], fg, 0xff000000, 1);
+		}
 	}
 	/* cursor: an underline that blinks */
 	if (blink)
@@ -329,8 +487,10 @@ static void render_now(void)
 
 	if (!locked && !oops_in_progress)	/* somebody else is drawing right now */
 		return;
-	render_frame();
-	blit();
+	if (!paused && !stopped) {
+		render_frame();
+		blit();
+	}
 	if (locked)
 		raw_spin_unlock_irqrestore(&render_lock, flags);
 }
@@ -350,17 +510,65 @@ static void con_write(struct console *c, const char *s, unsigned int n)
 	}
 	locked = grid_lock(&flags);
 	for (i = 0; i < n; i++)
-		put_char((unsigned char)s[i]);
+		put_char((unsigned char)s[i], false);
 	dirty = true;
 	if (locked)
 		raw_spin_unlock_irqrestore(&lock, flags);
-	if (oops_in_progress)
+	if (!paused && oops_in_progress)
 		render_now();
+}
+
+static int tb_tty_open(struct tty_struct *tty, struct file *filp)
+{
+	return tty_port_open(&tb_tty_port, tty, filp);
+}
+
+static void tb_tty_close(struct tty_struct *tty, struct file *filp)
+{
+	tty_port_close(&tb_tty_port, tty, filp);
+}
+
+static ssize_t tb_tty_write(struct tty_struct *tty, const u8 *buf, size_t count)
+{
+	unsigned long flags;
+	size_t i;
+	bool locked;
+
+	if (stopped || !cells)
+		return count;
+	locked = grid_lock(&flags);
+	for (i = 0; i < count; i++)
+		put_char(buf[i], true);
+	dirty = true;
+	if (locked)
+		raw_spin_unlock_irqrestore(&lock, flags);
+	return count;
+}
+
+static unsigned int tb_tty_write_room(struct tty_struct *tty)
+{
+	return 4096;
+}
+
+static const struct tty_operations tb_tty_ops = {
+	.open = tb_tty_open,
+	.close = tb_tty_close,
+	.write = tb_tty_write,
+	.write_room = tb_tty_write_room,
+};
+
+static const struct tty_port_operations tb_tty_port_ops = { };
+
+static struct tty_driver *tb_con_device(struct console *c, int *index)
+{
+	*index = 0;
+	return tb_tty_registered ? tb_tty_driver : NULL;
 }
 
 static struct console con = {
 	.name = "tb330fb",
 	.write = con_write,
+	.device = tb_con_device,
 	.flags = CON_PRINTBUFFER | CON_ENABLED,
 	.index = -1,
 };
@@ -372,33 +580,41 @@ static void free_buffers(void)
 	vfree(tux_img);
 	vfree(cells);
 	vfree(snap_cells);
+	vfree(cellcol);
+	vfree(snap_cellcol);
 	vfree(rowcol);
-	vfree(snap_rowcol);
 	shadow = rot_img = tux_img = NULL;
 	cells = snap_cells = NULL;
-	rowcol = snap_rowcol = NULL;
+	cellcol = snap_cellcol = rowcol = NULL;
 }
 
 static void render_fn(struct work_struct *w)
 {
 	unsigned long flags;
+	u32 req;
 
 	if (stopped)
 		return;
-	if (readl_relaxed(fb + MARK_REQ_OFF) == MARK_REQ) {
-		/* a DRM client wants the screen: stop for good, then acknowledge */
-		raw_spin_lock_irqsave(&lock, flags);
-		stopped = true;
-		raw_spin_unlock_irqrestore(&lock, flags);
-		if (registered) {
-			unregister_console(&con);
-			registered = false;
+	req = readl_relaxed(fb + MARK_REQ_OFF);
+	if (req == MARK_REQ) {
+		if (!paused) {
+			/* Wait for any in-flight render_now() before acknowledging takeover. */
+			raw_spin_lock_irqsave(&render_lock, flags);
+			paused = true;
+			raw_spin_unlock_irqrestore(&render_lock, flags);
+			wmb();
+			writel_relaxed(MARK_ACK, fb + MARK_ACK_OFF);
+			pr_info("tb330fu_con: DRM client took screen, console paused\n");
 		}
-		pr_info("tb330fu_con: a DRM client took the screen over, console stopped\n");
-		wmb();
-		writel_relaxed(MARK_ACK, fb + MARK_ACK_OFF);
-		free_buffers();
+		queue_delayed_work(system_long_wq, &render_work, msecs_to_jiffies(250));
 		return;
+	}
+	if (paused) {
+		raw_spin_lock_irqsave(&render_lock, flags);
+		paused = false;
+		dirty = true;
+		raw_spin_unlock_irqrestore(&render_lock, flags);
+		pr_info("tb330fu_con: DRM released screen, console resumed\n");
 	}
 	if (dirty || (((jiffies / (HZ / 2)) & 1) != last_blink))
 		render_now();
@@ -434,9 +650,10 @@ static int __init con_init(void)
 	tux_img = vzalloc((size_t)TUX_W * tux_scale * TUX_H * tux_scale * 4);
 	cells = vmalloc(trows * cols);
 	snap_cells = vmalloc(trows * cols);
+	cellcol = vmalloc(trows * cols);
+	snap_cellcol = vmalloc(trows * cols);
 	rowcol = vzalloc(trows);
-	snap_rowcol = vzalloc(trows);
-	if (!shadow || (rotate && !rot_img) || !tux_img || !cells || !snap_cells || !rowcol || !snap_rowcol) {
+	if (!shadow || (rotate && !rot_img) || !tux_img || !cells || !snap_cells || !cellcol || !snap_cellcol || !rowcol) {
 		pr_err("tb330fu_con: out of memory\n");
 		free_buffers();
 		return -ENOMEM;
@@ -449,6 +666,7 @@ static int __init con_init(void)
 		return -ENOMEM;
 	}
 	memset(cells, ' ', trows * cols);
+	memset(cellcol, C_DEF, trows * cols);
 	memset(rowcol, C_DEF, trows);
 	tw = TUX_W * tux_scale;
 	th = TUX_H * tux_scale;
@@ -465,6 +683,30 @@ static int __init con_init(void)
 	pr_info("tb330fu_con: %ux%u cells of %ux%u px (%u text rows under a %u row header), console image %ux%u rotate=%u, %u fps, quiet=%u\n",
 		cols, rows, gw, gh, trows, hdr_rows, cw, ch, rotate, fps ? fps : 8, quiet);
 	INIT_DELAYED_WORK(&render_work, render_fn);
+	tb_tty_driver = tty_alloc_driver(1, TTY_DRIVER_REAL_RAW);
+	if (IS_ERR(tb_tty_driver)) {
+		pr_err("tb330fu_con: tty_alloc_driver failed: %ld\n", PTR_ERR(tb_tty_driver));
+		tb_tty_driver = NULL;
+	} else {
+		tty_port_init(&tb_tty_port);
+		tb_tty_port.ops = &tb_tty_port_ops;
+		tb_tty_driver->driver_name = "tb330fb";
+		tb_tty_driver->name = "tb330fb";
+		tb_tty_driver->major = 0;
+		tb_tty_driver->minor_start = 0;
+		tb_tty_driver->type = TTY_DRIVER_TYPE_CONSOLE;
+		tb_tty_driver->init_termios = tty_std_termios;
+		tty_set_operations(tb_tty_driver, &tb_tty_ops);
+		tty_port_link_device(&tb_tty_port, tb_tty_driver, 0);
+		if (tty_register_driver(tb_tty_driver)) {
+			pr_err("tb330fu_con: tty_register_driver failed\n");
+			tty_port_destroy(&tb_tty_port);
+			tty_driver_kref_put(tb_tty_driver);
+			tb_tty_driver = NULL;
+		} else {
+			tb_tty_registered = true;
+		}
+	}
 	register_console(&con);
 	registered = true;
 	queue_delayed_work(system_long_wq, &render_work, msecs_to_jiffies(100));
@@ -481,6 +723,12 @@ static void __exit con_exit(void)
 	cancel_delayed_work_sync(&render_work);
 	if (registered)
 		unregister_console(&con);
+	if (tb_tty_registered) {
+		tty_unregister_driver(tb_tty_driver);
+		tty_driver_kref_put(tb_tty_driver);
+		tty_port_destroy(&tb_tty_port);
+		tb_tty_registered = false;
+	}
 	if (fb)
 		iounmap(fb);
 	free_buffers();
