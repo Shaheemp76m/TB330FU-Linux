@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330FU Native Touchscreen Bring-Up (SPI0 + Novatek NT36523N)
+After=tb330fu-charger.service tb330fu-display.service
+Wants=tb330fu-charger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/libexec/tb330fu-touch.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1310,3 +1310,11 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Updated `term_render_rows()` and the main loop's `prev_cells` diffing to render via `term_visible_row()` and hide the live cursor when `view_offset > 0`.
   - Added `Shift + PageUp`/`PageDown` (evdev + `\x1b[5;2~`/`\x1b[6;2~` remote) and scrollback navigation (`PageUp`/`PageDown`/`Up`/`Down`/`Home`/`End`/`q`/`Esc`).
 - **Verification & Remaining Limitation:** Host tests (`./tests/test-remote-kbd.sh` → `TEST_REMOTE_KBD_SUITE: VERIFIED`, including scrollback retention and pinned-viewport test in `--headless-test`) passed and the AArch64 binary was deployed to `/usr/local/bin/tb330fu-tty`; however, `Shift + PageUp` on the tablet did not trigger scrollback yet (likely host-terminal `Shift+PageUp` interception over `tb330fu-kbd` or compact-keyboard `evdev` keycode). Deferred for later inspection.
+
+### `2026-12-18 11:39 +05:30` — Stage 32: Native Touchscreen Bring-Up (`NVT36523N` over `spi0`, `VERIFIED ON PHYSICAL TABLET`)
+- **Hardware & root cause:** Tablet uses `LCM_name=nt36523n_dsi_vdo_tcl_drv` with a Novatek `NT36523N` SPI touchscreen (`spi0@1100a000`, `novatek,NVT-ts-spi`), which was unbound because `spi-mt65xx.ko`, `nvt_36523n.ko`, and their dependencies (`hq_kallsyms.ko`, `hqsys_pcba.ko`, `hqsysfs.ko`, `i2c-hid.ko`) were not deployed or loaded.
+- **Implementation:**
+  - Added [tb330fu-touch.sh](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/usr/local/libexec/tb330fu-touch.sh) and [tb330fu-touch.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-touch.service) (`enabled`, `After=tb330fu-charger.service tb330fu-display.service`) loading the 7-module closure from `/usr/lib/tb330fu/touch/`.
+- **Verification:**
+  - `nvt_ts_probe` matched `nt36523n_dsi_vdo_tcl_drv` (`PID=0x6084`, `fw_ver=0x09`), loaded `/vendor/firmware/novatek_ts_tcl_fw.bin`, and registered `/dev/input/event3` (`NVTCapacitiveTouchScreen`, `ID_INPUT_TOUCHSCREEN=1`, `X: 0..12000`, `Y: 0..19200`, `SLOT: 0..9`) and `/dev/input/event4` (`lenovo-stylus`).
+  - Live `/dev/input/event3` capture verified touch down, smooth coordinates, and clean release (`TRACKING_ID=-1`, `BTN_TOUCH=0`), with `IRQ 27 (mtk-eint 1 Edge NVT-ts)` incrementing cleanly and surviving power-button off/on and full reboot (`active`).
