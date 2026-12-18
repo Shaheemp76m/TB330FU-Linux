@@ -1318,3 +1318,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Verification:**
   - `nvt_ts_probe` matched `nt36523n_dsi_vdo_tcl_drv` (`PID=0x6084`, `fw_ver=0x09`), loaded `/vendor/firmware/novatek_ts_tcl_fw.bin`, and registered `/dev/input/event3` (`NVTCapacitiveTouchScreen`, `ID_INPUT_TOUCHSCREEN=1`, `X: 0..12000`, `Y: 0..19200`, `SLOT: 0..9`) and `/dev/input/event4` (`lenovo-stylus`).
   - Live `/dev/input/event3` capture verified touch down, smooth coordinates, and clean release (`TRACKING_ID=-1`, `BTN_TOUCH=0`), with `IRQ 27 (mtk-eint 1 Edge NVT-ts)` incrementing cleanly and surviving power-button off/on and full reboot (`active`).
+
+### `2026-12-18 11:55 +05:30` — Stage 33: Native Backlight (`tb330fu_bl`) & Non-Root `brightnessctl` Integration (`VERIFIED ON PHYSICAL TABLET`)
+- **Hardware & driver:** `simpledrm.ko` ([tb330fu_flip.inc](file:///home/ross/projects/TB330FU-Linux/kernel-modules/simpledrm/tb330fu_flip.inc)) drives MediaTek `DISP_PWM0` (`0x1100e000`) and exposes `/sys/class/backlight/tb330fu_bl` (`type=raw`, `max_brightness=1023`, `actual_brightness` via `TB_PWM_APPLIED`, `bl_power` linked to DPMS).
+- **Changes:**
+  - Installed `brightnessctl` (`0.5.1-3`, `aarch64`) on the tablet.
+  - Added [90-tb330fu-backlight.rules](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/udev/rules.d/90-tb330fu-backlight.rules) (`ACTION=="add|change", SUBSYSTEM=="backlight"` → `chgrp video` + `chmod g+w`) and added `max` to the `video` group so non-root users and future Wayland compositors can control brightness without `sudo`/SUID.
+- **Verification:** Verified as `max` across `5%` (`51`), `25%` (`256`), `50%` (`512`), `+10%` (`614`), `20%-` (`409`), `75%` (`767`), `100%` (`1023`), and `50%` (`512`) with `actual_brightness` matching every step, physical screen brightness changing smoothly without flicker, and brightness restoring cleanly after power-button display off/on.
