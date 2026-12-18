@@ -1404,3 +1404,7 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Unnecessary services disabled:** Disabled `systemd-networkd-wait-online.service` and `seatd.service` (`tb330fu-wayland.service` uses `LIBSEAT_BACKEND=noop` because `CONFIG_VT=n`). Preserved `systemd-networkd.service` (`enabled`/`active`) because `/etc/systemd/network/10-usb-ncm.network` manages the `usb0` (`192.168.7.2`) recovery interface.
 - **MOTD cleanup:** Backed up and removed `/etc/motd` (`/etc/motd.bak`).
 - **Verification:** `sudo /usr/local/libexec/tb330fu-wifi.sh` exited `0`, `systemctl --failed` = `0`, `NetworkManager`, `systemd-networkd`, `tb330fu-wifi`, and `sshd` all `active`.
+
+### `2026-12-18 16:08 +05:30` — Stage 42: Shutdown Timeout Cap & Physical Power-Off / Cold-Boot Verification (`VERIFIED ON PHYSICAL TABLET`)
+- **Change:** Added [10-tb330fu-timeouts.conf](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system.conf.d/10-tb330fu-timeouts.conf) (`DefaultTimeoutStopSec=15s`) to prevent 90 s shutdown stalls.
+- **Verification:** Verified full `sudo poweroff` (`journalctl -b -1` ended cleanly with `systemd-journald: Journal stopped`, tablet powered off completely) followed by physical power-button cold boot (`Startup finished in 3.923s (kernel) + 14.344s (userspace) = 18.267s`, `graphical.target` at `13.335s`, `0` failed systemd units, all 8 core services `active` over Wi-Fi SSH `10.201.155.68`).
