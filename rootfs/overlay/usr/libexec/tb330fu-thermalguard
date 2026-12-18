@@ -15,6 +15,7 @@ heat-soaks:
 """
 import glob
 import os
+import signal
 import sys
 import time
 
@@ -32,6 +33,13 @@ CPUFREQ = "/sys/devices/system/cpu/cpufreq/policy%d/scaling_max_freq"
 CPUINFO_MAX = "/sys/devices/system/cpu/cpufreq/policy%d/cpuinfo_max_freq"
 PPM_TEMP = "/sys/module/tb330fu_ppmtemp/parameters/cpu_temp_mc"
 
+_running = True
+
+
+def _handle_signal(_signum, _frame):
+    global _running
+    _running = False
+
 
 def log(*args):
     print("tb330fu-thermalguard:", *args, flush=True)
@@ -44,7 +52,9 @@ def battery_temp_c():
                 if fh.read().strip() != "battery":
                     continue
             with open(z + "/temp", "r", encoding="utf-8") as fh:
-                return int(fh.read().strip()) / 1000.0
+                t = int(fh.read().strip()) / 1000.0
+            if -10.0 <= t <= 100.0:
+                return t
         except (OSError, ValueError):
             pass
     return None
@@ -56,19 +66,29 @@ def hw_max(policy):
 
 
 def apply_level(level):
+    ok = True
     for policy, idx in ((0, 1), (6, 2)):
-        freq = LEVELS[level][idx] or hw_max(policy)
-        with open(CPUFREQ % policy, "w", encoding="utf-8") as fh:
-            fh.write(str(freq))
+        try:
+            freq = LEVELS[level][idx] or hw_max(policy)
+            with open(CPUFREQ % policy, "w", encoding="utf-8") as fh:
+                fh.write(str(freq))
+        except OSError as exc:
+            log("warning: failed updating policy%d scaling_max_freq: %s" % (policy, exc))
+            ok = False
+    return ok
 
 
 def main():
-    while not os.path.exists(CPUFREQ % 0) or not os.path.exists(CPUFREQ % 6):
+    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.signal(signal.SIGINT, _handle_signal)
+    while _running and (not os.path.exists(CPUFREQ % 0) or not os.path.exists(CPUFREQ % 6)):
         time.sleep(5)
+    if not _running:
+        return
     level = 0
     apply_level(0)
     log("started, battery %.1f C" % (battery_temp_c() or -1))
-    while True:
+    while _running:
         t = battery_temp_c()
         if t is not None:
             try:
@@ -86,13 +106,13 @@ def main():
                     "battery %.1f C: level %d -> %d (A55 max %s, A75 max %s kHz)"
                     % (t, level, new, LEVELS[new][1] or "hw", LEVELS[new][2] or "hw")
                 )
-                level = new
-                apply_level(level)
+                if apply_level(new):
+                    level = new
         time.sleep(POLL_S)
+    if level != 0:
+        apply_level(0)
+    log("stopped cleanly")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        sys.exit(0)
+    main()
