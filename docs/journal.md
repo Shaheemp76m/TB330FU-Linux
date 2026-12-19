@@ -1448,3 +1448,10 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Root cause:** `tb330fu-bt.service` ordered `Before=bluetooth.service` and brought up `hci0`, but `bluetooth.target` was not in `multi-user.target` so `bluetooth.service` (`bluetoothd`) was never queued on boot.
 - **Fix:** Added `bluetooth.service` to `Wants=` in [tb330fu-bt.service](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-bt.service) (`Wants=tb330fu-wifi.service bluetooth.service`), ensuring `bluetoothd` starts right after `hci0` is ready.
 
+### `2026-12-19 10:18 +05:30` — Stage 50: Toggle-Based Laptop/Tablet Software KVM (`tb330fu-kvm` + `tb330fu-uinput-server`)
+- **Implementation:**
+  - [tb330fu-kvm.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kvm.c) (`x86_64`, installed to `~/.local/bin/tb330fu-kvm`): Auto-discovers physical keyboards (`/dev/input/event*`), toggles between `LAPTOP` (ungrabbed) and `TABLET` (`EVIOCGRAB`) on `Ctrl+Alt+Space` (configurable via `--hotkey=`), waits for chord release before grabbing/ungrabbing so modifiers never stick, and forwards `8`-byte `EV_KEY` frames over `ssh -T` (preferring USB-NCM `192.168.7.2`, falling back to Wi-Fi).
+  - [tb330fu-uinput-server.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-uinput-server.c) (`aarch64`): Validates `8`-byte frames, injects `EV_KEY` + `SYN_REPORT` into `/dev/uinput` (`TB330FU Virtual Keyboard`), and releases all held keys on `'R'`, `EOF`, or signal.
+  - [99-tb330fu-uinput.rules](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/udev/rules.d/99-tb330fu-uinput.rules): Grants `0660 root:input` on `/dev/uinput` so `max` runs the server unprivileged over SSH.
+- **Preserved:** Existing [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) and [tb330fu-kbd-server.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd-server.c) remain untouched.
+
