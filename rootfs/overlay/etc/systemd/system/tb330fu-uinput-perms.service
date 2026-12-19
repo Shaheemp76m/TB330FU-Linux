@@ -1,0 +1,12 @@
+[Unit]
+Description=TB330FU /dev/uinput group permission fix after tb330fu-devd
+After=tb330fu-devd.service systemd-udev-trigger.service
+ConditionPathExists=/dev/uinput
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'chgrp input /dev/uinput && chmod 0660 /dev/uinput'
+
+[Install]
+WantedBy=multi-user.target
