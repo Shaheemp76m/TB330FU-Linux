@@ -586,14 +586,25 @@ int main(int argc, char **argv)
 	while (!g_quit) {
 		if (g_child_died || (g_mode == MODE_TABLET && g_ssh_fd < 0)) {
 			g_child_died = 0;
-			if (g_mode == MODE_TABLET) {
-				set_grab_all(false);
-				close_ssh();
-				g_mode = MODE_LAPTOP;
-				pend = PEND_NONE;
-				print_mode("(tablet connection lost)");
-			} else {
-				close_ssh();
+			bool ssh_dead = (g_ssh_fd < 0);
+			int st = 0;
+			pid_t reaped;
+			while ((reaped = waitpid(-1, &st, WNOHANG)) > 0) {
+				if (reaped == g_ssh_pid) {
+					g_ssh_pid = -1;
+					ssh_dead = true;
+				}
+			}
+			if (ssh_dead) {
+				if (g_mode == MODE_TABLET) {
+					set_grab_all(false);
+					close_ssh();
+					g_mode = MODE_LAPTOP;
+					pend = PEND_NONE;
+					print_mode("(tablet connection lost)");
+				} else {
+					close_ssh();
+				}
 			}
 		}
 
