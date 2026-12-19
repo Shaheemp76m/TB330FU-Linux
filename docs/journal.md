@@ -1455,3 +1455,6 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - [99-tb330fu-uinput.rules](file:///home/ross/projects/TB330FU-Linux/rootfs/overlay/etc/udev/rules.d/99-tb330fu-uinput.rules): Grants `0660 root:input` on `/dev/uinput` so `max` runs the server unprivileged over SSH.
 - **Preserved:** Existing [tb330fu-kbd.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd.c) and [tb330fu-kbd-server.c](file:///home/ross/projects/TB330FU-Linux/src/tb330fu-kbd-server.c) remain untouched.
 
+### `2026-12-19 12:54 +05:30` — Stage 51: Bidirectional Wayland Clipboard Sync (`tb330fu-clip-sync`)
+- **Added:** [tb330fu-clip-sync](file:///home/ross/projects/TB330FU-Linux/scripts/tb330fu-clip-sync) (installed to `~/.local/bin/tb330fu-clip-sync`), using `wl-paste --watch` + `wl-copy` on both laptop and tablet over a multiplexed SSH `ControlMaster` connection (USB-NCM `192.168.7.2` preferred, Wi-Fi fallback) with SHA-256 deduplication to prevent echo loops.
+

@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""
+tb330fu-clip-sync: Bidirectional Wayland clipboard sync between laptop and TB330FU tablet
+over authenticated SSH (USB-NCM 192.168.7.2 preferred, Wi-Fi fallback).
+Uses wl-copy / wl-paste and SHA-256 deduplication to prevent echo loops.
+"""
+
+import argparse
+import base64
+import hashlib
+import os
+import signal
+import socket
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+DEFAULT_KEY = str(Path.home() / ".ssh" / "id_ed25519_tb330fu")
+DEFAULT_TARGET = "max@10.210.133.68"
+USB_IP = "192.168.7.2"
+TABLET_ENV = "WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1001"
+MAX_CLIP_BYTES = 4 * 1024 * 1024  # 4 MiB safety cap
+
+
+def tcp_probe(ip: str, port: int = 22, timeout: float = 0.15) -> bool:
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def resolve_target(cli_target: str | None) -> str:
+    if cli_target:
+        return cli_target if "@" in cli_target else f"max@{cli_target}"
+    if tcp_probe(USB_IP):
+        return f"max@{USB_IP}"
+    env_t = os.environ.get("TB330FU_TARGET", "").strip()
+    if env_t:
+        return env_t if "@" in env_t else f"max@{env_t}"
+    cfg = Path.home() / ".config" / "tb330fu-kbd.target"
+    if cfg.is_file():
+        line = cfg.read_text(encoding="utf-8", errors="ignore").strip().splitlines()[0].strip()
+        if line:
+            return line if "@" in line else f"max@{line}"
+    return DEFAULT_TARGET
+
+
+def ssh_base_cmd(target: str, key: str | None, ctl_path: str) -> list[str]:
+    cmd = [
+        "ssh",
+        "-o", "BatchMode=yes",
+        "-o", "ConnectTimeout=3",
+        "-o", "ServerAliveInterval=3",
+        "-o", "ServerAliveCountMax=2",
+        "-o", f"ControlPath={ctl_path}",
+        "-o", "ControlMaster=auto",
+        "-o", "ControlPersist=30",
+    ]
+    if key and os.path.exists(key):
+        cmd.extend(["-i", key])
+    cmd.append(target)
+    return cmd
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Bidirectional Wayland clipboard sync for TB330FU-Linux")
+    ap.add_argument("--target", help="Override SSH target (default: USB-NCM 192.168.7.2 then Wi-Fi)")
+    ap.add_argument("--key", default=DEFAULT_KEY, help="SSH private key path")
+    ap.add_argument("-q", "--quiet", action="store_true", help="Suppress sync logs")
+    args = ap.parse_args()
+
+    target = resolve_target(args.target)
+    ctl_path = f"/tmp/tb330fu-clip-{os.getpid()}.sock"
+    ssh_cmd = ssh_base_cmd(target, args.key, ctl_path)
+
+    stop_event = threading.Event()
+    state_lock = threading.Lock()
+    last_hash: list[str | None] = [None]
+    procs: list[subprocess.Popen] = []
+
+    def log(msg: str) -> None:
+        if not args.quiet:
+            print(msg, flush=True)
+
+    # Establish ControlMaster first
+    probe = subprocess.run(ssh_cmd + ["true"], capture_output=True, text=True)
+    if probe.returncode != 0:
+        print(f"[tb330fu-clip-sync] SSH failed to {target}: {probe.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    log(f"[tb330fu-clip-sync] synced with {target} (Ctrl+C to stop)")
+
+    def push_to_tablet(data: bytes) -> None:
+        if not data or len(data) > MAX_CLIP_BYTES:
+            return
+        digest = hashlib.sha256(data).hexdigest()
+        with state_lock:
+            if digest == last_hash[0]:
+                return
+            last_hash[0] = digest
+        res = subprocess.run(
+            ssh_cmd + [f"{TABLET_ENV} wl-copy"],
+            input=data,
+            capture_output=True,
+        )
+        if res.returncode == 0:
+            log(f"[tb330fu-clip-sync] laptop -> tablet ({len(data)} bytes)")
+
+    def push_to_laptop(data: bytes) -> None:
+        if not data or len(data) > MAX_CLIP_BYTES:
+            return
+        digest = hashlib.sha256(data).hexdigest()
+        with state_lock:
+            if digest == last_hash[0]:
+                return
+            last_hash[0] = digest
+        res = subprocess.run(["wl-copy"], input=data, capture_output=True)
+        if res.returncode == 0:
+            log(f"[tb330fu-clip-sync] tablet -> laptop ({len(data)} bytes)")
+
+    def watch_local() -> None:
+        helper = (
+            "python3 -c 'import base64,subprocess,sys; "
+            "d=subprocess.run([\"wl-paste\",\"-n\"],capture_output=True).stdout; "
+            "sys.stdout.write(base64.b64encode(d).decode()+\"\\n\") if d else None'"
+        )
+        p = subprocess.Popen(["wl-paste", "--watch", "sh", "-c", helper], stdout=subprocess.PIPE, text=True)
+        procs.append(p)
+        assert p.stdout is not None
+        while not stop_event.is_set():
+            line = p.stdout.readline()
+            if not line:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                push_to_tablet(base64.b64decode(line))
+            except Exception:
+                pass
+
+    def watch_remote() -> None:
+        remote_script = (
+            f"{TABLET_ENV} wl-paste --watch sh -c "
+            "'d=$(WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1001 wl-paste -n 2>/dev/null | base64 -w0); "
+            "[ -n \"$d\" ] && printf \"%s\\n\" \"$d\"'"
+        )
+        p = subprocess.Popen(ssh_cmd + [remote_script], stdout=subprocess.PIPE, text=True)
+        procs.append(p)
+        assert p.stdout is not None
+        while not stop_event.is_set():
+            line = p.stdout.readline()
+            if not line:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                push_to_laptop(base64.b64decode(line))
+            except Exception:
+                pass
+        stop_event.set()
+
+    def cleanup(*_args) -> None:
+        stop_event.set()
+        for p in procs:
+            try:
+                p.terminate()
+            except Exception:
+                pass
+        subprocess.run(["ssh", "-O", "exit", "-o", f"ControlPath={ctl_path}", target],
+                       capture_output=True)
+
+    signal.signal(signal.SIGINT, cleanup)
+    signal.signal(signal.SIGTERM, cleanup)
+
+    t_local = threading.Thread(target=watch_local, daemon=True)
+    t_remote = threading.Thread(target=watch_remote, daemon=True)
+    t_local.start()
+    t_remote.start()
+
+    while not stop_event.is_set():
+        stop_event.wait(0.5)
+
+    cleanup()
+    log("[tb330fu-clip-sync] stopped.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
