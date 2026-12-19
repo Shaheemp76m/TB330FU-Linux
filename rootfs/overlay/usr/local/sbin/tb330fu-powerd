@@ -1,14 +1,16 @@
 #!/usr/bin/python3
-"""TB330FU power button daemon: toggles display blanking (bl_power 4 <-> 0) on KEY_POWER."""
+"""TB330FU power button daemon: toggles Hyprland DPMS (or bl_power 4 <-> 0 in TTY) on KEY_POWER."""
 import os
 import select
 import struct
+import subprocess
 import time
 
 KEY_POWER = 116
 EV_KEY = 1
 DEBOUNCE_S = 0.20
 BL_POWER = "/sys/class/backlight/tb330fu_bl/bl_power"
+HYPR_RUNTIME = "/run/user/1001/hypr"
 FMT = "llHHi"
 SZ = struct.calcsize(FMT)
 
@@ -26,17 +28,42 @@ def find_power_key_dev():
     return None
 
 
+def find_hypr_sig():
+    if not os.path.isdir(HYPR_RUNTIME):
+        return None
+    for entry in sorted(os.listdir(HYPR_RUNTIME)):
+        sock = os.path.join(HYPR_RUNTIME, entry, ".socket.sock")
+        if os.path.exists(sock):
+            return entry
+    return None
+
+
 def toggle_screen():
     try:
         cur = open(BL_POWER).read().strip()
     except OSError as e:
         print(f"tb330fu-powerd: cannot read {BL_POWER}: {e}", flush=True)
         return
-    nxt = "4" if cur == "0" else "0"
+
+    turn_on = (cur != "0")
+    sig = find_hypr_sig()
+    if sig:
+        state = "on" if turn_on else "off"
+        res = subprocess.run(
+            ["su", "-s", "/bin/sh", "max", "-c",
+             f'HYPRLAND_INSTANCE_SIGNATURE="{sig}" hyprctl dispatch \'hl.dsp.dpms("{state}")\''],
+            capture_output=True, text=True
+        )
+        if res.returncode == 0 and "ok" in res.stdout:
+            print(f"tb330fu-powerd: hyprland dpms {state}", flush=True)
+            return
+        print(f"tb330fu-powerd: hyprland dpms {state} fallback ({res.stderr.strip()})", flush=True)
+
+    nxt = "0" if turn_on else "4"
     try:
         with open(BL_POWER, "w") as f:
             f.write(nxt)
-        print(f"tb330fu-powerd: screen {'off' if nxt != '0' else 'on'} (bl_power={nxt})", flush=True)
+        print(f"tb330fu-powerd: screen {'on' if nxt == '0' else 'off'} (bl_power={nxt})", flush=True)
     except OSError as e:
         print(f"tb330fu-powerd: cannot write {BL_POWER}: {e}", flush=True)
 
