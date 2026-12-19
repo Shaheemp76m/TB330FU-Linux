@@ -56,6 +56,12 @@ def toggle_screen():
         )
         if res.returncode == 0 and "ok" in res.stdout:
             print(f"tb330fu-powerd: hyprland dpms {state}", flush=True)
+            if not turn_on and os.path.exists("/home/max/.local/bin/tb330fu-lock"):
+                subprocess.Popen(
+                    ["su", "-s", "/bin/sh", "max", "-c",
+                     f'HYPRLAND_INSTANCE_SIGNATURE="{sig}" WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1001 /home/max/.local/bin/tb330fu-lock >/dev/null 2>&1'],
+                    start_new_session=True,
+                )
             return
         print(f"tb330fu-powerd: hyprland dpms {state} fallback ({res.stderr.strip()})", flush=True)
 
