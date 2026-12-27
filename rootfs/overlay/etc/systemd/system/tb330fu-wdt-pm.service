@@ -1,0 +1,13 @@
+[Unit]
+Description=TB330FU TOPRGU Watchdog Suspend/Resume PM Wrapper
+DefaultDependencies=no
+After=local-fs.target
+Before=sleep.target sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'lsmod | grep -q "^tb330fu_wdt_pm " || /usr/bin/insmod /usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra/tb330fu_wdt_pm.ko'
+
+[Install]
+WantedBy=multi-user.target

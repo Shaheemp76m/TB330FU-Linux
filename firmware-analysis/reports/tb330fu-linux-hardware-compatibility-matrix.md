@@ -26,6 +26,6 @@
 | 20 | **USB OTG** | `musb-hdrc` + `extcon_usb` | `musb_hdrc.ko` | — | Vendor `.ko` | `VERIFIED ON HOST` | `udev` | `NOT TESTED` | `NOT TESTED` |
 | 21 | **Camera** | 2× MIPI CSI (`ccu_isp4`) | `ccu_isp4.ko` + CamHAL3 | `lib3a.ccu` | **Proprietary HAL** | `UNSUPPORTED` (deferred) | Android HAL only | `NOT TESTED` | `NOT TESTED` |
 | 22 | **Sensors** | 18 sensors (`hf_manager`) | `scp.ko` + `hf_manager` | — | **Proprietary SCP** | `UNSUPPORTED` (deferred) | Android HAL only | `NOT TESTED` | `NOT TESTED` |
-| 23 | **Suspend/Resume** | `mtk_scpsys_mt6768` + `SPM` | `MTK_INTERNAL_SPM.ko` | — | Vendor `.ko` in rootfs | `VERIFIED ON HOST` | `systemd-logind` | `NOT TESTED` | `NOT TESTED` |
+| 23 | **Suspend/Resume** | `mtk_scpsys_mt6768` + `SPM` / `s2idle` | `MTK_INTERNAL_SPM.ko` | — | `tb330fu_wdt_pm.ko` (`s2idle`) | `VERIFIED` (`s2idle` via `tb330fu_wdt_pm`) | `systemd` (`10-tb330fu.conf`) | `NOT TESTED` | `VERIFIED` (`s2idle` + power-key wake) |
 | 24 | **Power Mgmt** | `mt6358`/`mt6370` PMIC | `mt6358_regulator.ko` | — | Vendor `.ko` in rootfs | `VERIFIED ON HOST` | `systemd` | `NOT TESTED` | `NOT TESTED` |
 | 25 | **Device Tree** | `MT6768` FDT (`156,675` B) | Stock `vendor_boot` DTB | — | Preserved in `vendor_boot` v4 | `VERIFIED ON HOST` | — | `NOT TESTED` | `NOT TESTED` |
