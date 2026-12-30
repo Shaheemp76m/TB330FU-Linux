@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -eu
 
-# Configure 2 GiB lz4 zram swap for 4 GB RAM TB330FU.
+# Configure 4 GiB zstd zram swap for 4 GB RAM TB330FU (falls back to lz4 if zstd is unavailable).
 if ! modprobe zram num_devices=1 2>/dev/null; then
 	KREL=$(uname -r)
 	for m in zsmalloc.ko zram.ko; do
@@ -25,7 +25,9 @@ if [ "$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)" != "0" ]; then
 	echo 1 > /sys/block/zram0/reset 2>/dev/null || true
 fi
 
-echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
-echo 2147483648 > /sys/block/zram0/disksize
+if ! echo zstd > /sys/block/zram0/comp_algorithm 2>/dev/null; then
+	echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
+fi
+echo 4294967296 > /sys/block/zram0/disksize
 mkswap /dev/zram0 >/dev/null
 swapon -p 100 /dev/zram0

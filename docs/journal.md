@@ -1,3 +1,6 @@
+---
+page-id: 44
+---
 # Engineering Journal — TB330FU-Linux
 
 Chronological log of all reconnaissance, research, build, testing, failures, and Git milestones.
@@ -1509,3 +1512,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Fixed `root:root` ownership on `tb330fu-touch.service` (`0644`), `tb330fu-touch.sh` (`0755`), and `tb330fu-audio.sh` (`0755`), applied `/dev/fuse` `0666` + udev rule, masked `systemd-gpt-auto-generator`, disabled `tb330fu-firstboot.service`, removed 12 root-owned `.bak`/`~` files, removed 11 orphan/unused packages (`532.19 MiB`), cleaned `/var/cache/pacman/pkg`, and vacuumed `journald` (`92.9M` freed -> `30.6M` total). Note: `/etc/modules-load.d` is intentionally mounted as a read-only `tmpfs` by [stage1.sh](file:///home/max/projects/TB330FU-Linux/boot/stage1.sh#L645).
 - **Verification:** `xdg-document-portal.service` is `active (running)` with `fusermount3`, `/dev/fuse` is `0666`, `0` orphan packages, `0` `.bak`/`~` files in `/etc`, `tb330fu-firstboot.service` is `disabled`, and `/` usage dropped from `19G` (`45%`) to `17G` (`39%`, `26G` free).
 
+### `2026-12-30 17:21 +05:30` — Stage 57: TB330FU RAM Research & Tier 1/2 Optimization (`VERIFIED ON PHYSICAL TABLET`)
+- **Memory reconnaissance ([stage-57-ram-optimization.md](file:///home/max/projects/TB330FU-Linux/docs/stage-57-ram-optimization.md)):**
+  - Verified `MemTotal = 3,905,348 kB` (`3.72 GiB`), `624.86 MiB` DT `reserved-memory` (`464.00 MiB` reusable `ssmr-reserved-cma_memory` + `~160.86 MiB` `no-map`/firmware carveouts), MGLRU `0x0003`, PSI enabled, and baseline `2 GiB lz4` zram with empty `/etc/sysctl.d/`.
+- **Tier 1 (Kernel VM, ZRAM, OOM):**
+  - Updated [tb330fu-zram](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/usr/libexec/tb330fu-zram) to `4 GiB` `zstd` (with `lz4` fallback).
+  - Added [99-tb330fu-vm.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/sysctl.d/99-tb330fu-vm.conf) (`vm.swappiness=150`, `vm.page-cluster=0`, `vm.watermark_boost_factor=0`, `vm.watermark_scale_factor=125`, `vm.vfs_cache_pressure=50`, `vm.dirty_background_bytes=16777216`, `vm.dirty_bytes=67108864`).
+  - Enabled `systemd-oomd.service` + `systemd-oomd.socket`.
+- **Tier 2 (Systemd & Userspace Caps):**
+  - Added [tailscaled.service.d/memory.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tailscaled.service.d/memory.conf) (`GOMEMLIMIT=40MiB`, `GOGC=25`), [tmp.mount.d/size.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tmp.mount.d/size.conf) (`size=512M`), [journald.conf.d/tb330fu.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/journald.conf.d/tb330fu.conf) (`RuntimeMaxUse=16M`), and [90-tb330fu-ram.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/environment.d/90-tb330fu-ram.conf) (`NO_AT_BRIDGE=1`).
+- **Verification:** `/dev/zram0` active at `4G` `zstd`, `sysctl` values applied, `systemd-oomd` active, `/tmp` remounted to `512M`, and `tailscaled.service` cgroup memory dropped from `96.1M` to `21.6M`.
