@@ -1500,3 +1500,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Both `NetworkManager` and `systemd-networkd` enabled (`networkctl` shows `Online state: offline`); `tb330fu-firstboot.service` still enabled; unused `tb330fu-tty.service` / `tb330fu-wayland.service` present.
   - 13 `.bak` / `~` backup files across `/etc`, `/usr/local`, `/usr/libexec`, and `/home/max`; 3 orphan Pacman packages (`cargo-auditable`, `check`, `po4a`); `1.8G` in `/var/cache/pacman/pkg` and `1.9G` in `/home/max/.cache`.
 
+### `2026-12-30 12:18 +05:30` — Stage 56b: System Cleanup & Overlay Remediation
+- **User-level cleanup applied:**
+  - Removed `/home/max/.zshrc.bak` and cleared `~/.cache/{yay,go-build,pip}` (~1.2 GB freed; `/` usage dropped from `19G` / `45%` to `18G` / `43%`).
+- **Rootfs overlay fixes added:**
+  - [99-tb330fu-fuse.rules](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/udev/rules.d/99-tb330fu-fuse.rules): sets `/dev/fuse` mode to `0666` so `xdg-document-portal.service` can open FUSE.
+  - [bluez.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/modules-load.d/bluez.conf) and [pkcs8.conf](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/modules-load.d/pkcs8.conf): override `/usr/lib/modules-load.d/` entries for `crypto_user` and `pkcs8_key_parser` (not built in the GKI kernel).
+- **Root-level remediation script added ([fix-tablet-audit.sh](file:///home/max/projects/TB330FU-Linux/scripts/fix-tablet-audit.sh)):**
+  - Fixes `root:root` ownership on `tb330fu-touch.service`, `tb330fu-touch.sh`, and `tb330fu-audio.sh` (`0755`), applies `/dev/fuse` `0666` + udev rule, installs `modules-load.d` overrides, masks `systemd-gpt-auto-generator`, disables `tb330fu-firstboot.service`, removes the 12 root-owned `.bak`/`~` files, removes orphan packages (`cargo-auditable`, `check`, `po4a`), runs `pacman -Sc`, and vacuums `journald` to `32M` (pending `sudo` execution by user).
+

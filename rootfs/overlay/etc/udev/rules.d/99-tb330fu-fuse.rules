@@ -1,0 +1,2 @@
+# Ensure /dev/fuse is accessible to non-root users (xdg-document-portal, etc.)
+KERNEL=="fuse", MODE="0666"
