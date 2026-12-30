@@ -7,6 +7,7 @@ Before=multi-user.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/sh /usr/libexec/tb330fu-cpufreq.sh
+ExecStop=/usr/bin/rm -f /var/lib/tb330fu/cpufreq-started
 TimeoutStartSec=120
 
 [Install]

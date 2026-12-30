@@ -1,0 +1,8 @@
+#!/bin/sh
+# Clear 120s boot-survival guard flags before suspend so powering off or
+# restarting from sleep within 120s of boot does not trip no-gpu/no-cpufreq.
+case "$1" in
+    pre)
+        rm -f /var/lib/tb330fu/gpu-started /var/lib/tb330fu/cpufreq-started
+        ;;
+esac
