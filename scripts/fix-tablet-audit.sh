@@ -24,13 +24,7 @@ install -D -m 0644 \
 [[ -e /dev/fuse ]] && chmod 0666 /dev/fuse
 udevadm control --reload-rules
 
-echo "[3/6] Overriding missing kernel modules in /etc/modules-load.d and masking gpt-auto-generator..."
-install -D -m 0644 \
-    "${REPO_ROOT}/rootfs/overlay/etc/modules-load.d/bluez.conf" \
-    /etc/modules-load.d/bluez.conf
-install -D -m 0644 \
-    "${REPO_ROOT}/rootfs/overlay/etc/modules-load.d/pkcs8.conf" \
-    /etc/modules-load.d/pkcs8.conf
+echo "[3/6] Masking systemd-gpt-auto-generator..."
 mkdir -p /etc/systemd/system-generators
 ln -sf /dev/null /etc/systemd/system-generators/systemd-gpt-auto-generator
 
