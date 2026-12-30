@@ -1,0 +1,15 @@
+[Unit]
+Description=TB330FU Bluetooth L2CAP Input Bridge Listener
+After=bluetooth.service tb330fu-bt.service tb330fu-uinput-perms.service
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+User=max
+Group=input
+ExecStart=/usr/bin/python3 /usr/local/bin/tb330fu-bt-uinput --peer 74:40:BB:58:5E:BE --psm 0x1011
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

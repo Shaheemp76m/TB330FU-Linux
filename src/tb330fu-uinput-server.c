@@ -26,6 +26,9 @@
 #define KVM_MAGIC_EVENT   0x45u /* 'E' */
 #define KVM_MAGIC_RELEASE 0x52u /* 'R' */
 #define KVM_MAX_KEYCODE   248u
+#define KVM_BTN_FIRST     0x110u /* BTN_LEFT */
+#define KVM_BTN_LAST      0x117u /* BTN_TASK */
+#define KVM_HELD_MAX      (KVM_BTN_LAST + 1u)
 
 static volatile sig_atomic_t g_stop = 0;
 
@@ -46,10 +49,31 @@ static int emit_ev(int fd, uint16_t type, uint16_t code, int32_t value)
 	return (n == (ssize_t)sizeof(ev)) ? 0 : -1;
 }
 
+static bool is_valid_key_or_btn(uint16_t code)
+{
+	return (code >= 1u && code <= KVM_MAX_KEYCODE) ||
+	       (code >= KVM_BTN_FIRST && code <= KVM_BTN_LAST);
+}
+
+static bool is_valid_rel(uint16_t code)
+{
+	switch (code) {
+	case REL_X:
+	case REL_Y:
+	case REL_HWHEEL:
+	case REL_WHEEL:
+	case REL_WHEEL_HI_RES:
+	case REL_HWHEEL_HI_RES:
+		return true;
+	default:
+		return false;
+	}
+}
+
 static void release_all_held(int fd, uint8_t *held)
 {
 	bool any = false;
-	for (unsigned int code = 1; code <= KVM_MAX_KEYCODE; code++) {
+	for (unsigned int code = 1; code < KVM_HELD_MAX; code++) {
 		if (held[code]) {
 			emit_ev(fd, EV_KEY, (uint16_t)code, 0);
 			held[code] = 0;
@@ -64,6 +88,8 @@ static int setup_uinput(int fd)
 {
 	if (ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0)
 		return -1;
+	if (ioctl(fd, UI_SET_EVBIT, EV_REL) < 0)
+		return -1;
 	if (ioctl(fd, UI_SET_EVBIT, EV_SYN) < 0)
 		return -1;
 	if (ioctl(fd, UI_SET_EVBIT, EV_REP) < 0)
@@ -71,6 +97,19 @@ static int setup_uinput(int fd)
 
 	for (unsigned int code = 1; code <= KVM_MAX_KEYCODE; code++) {
 		if (ioctl(fd, UI_SET_KEYBIT, code) < 0)
+			return -1;
+	}
+	for (unsigned int code = KVM_BTN_FIRST; code <= KVM_BTN_LAST; code++) {
+		if (ioctl(fd, UI_SET_KEYBIT, code) < 0)
+			return -1;
+	}
+
+	static const uint16_t rels[] = {
+		REL_X, REL_Y, REL_HWHEEL, REL_WHEEL,
+		REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES,
+	};
+	for (size_t i = 0; i < sizeof(rels) / sizeof(rels[0]); i++) {
+		if (ioctl(fd, UI_SET_RELBIT, rels[i]) < 0)
 			return -1;
 	}
 
@@ -88,23 +127,6 @@ static int setup_uinput(int fd)
 		return -1;
 
 	return 0;
-}
-
-static int read_exact(int fd, uint8_t *buf, size_t len)
-{
-	size_t off = 0;
-	while (off < len && !g_stop) {
-		ssize_t n = read(fd, buf + off, len - off);
-		if (n < 0) {
-			if (errno == EINTR)
-				continue;
-			return -1;
-		}
-		if (n == 0)
-			return 0; /* EOF */
-		off += (size_t)n;
-	}
-	return (off == len) ? 1 : 0;
 }
 
 int main(void)
@@ -133,45 +155,99 @@ int main(void)
 	struct timespec ts = { .tv_sec = 0, .tv_nsec = 150000000L };
 	nanosleep(&ts, NULL);
 
-	uint8_t held[KVM_MAX_KEYCODE + 1];
+	uint8_t held[KVM_HELD_MAX];
 	memset(held, 0, sizeof(held));
 
-	uint8_t frame[8];
+	uint8_t buf[4096];
+	size_t rem = 0;
 	while (!g_stop) {
-		int rc = read_exact(STDIN_FILENO, frame, sizeof(frame));
-		if (rc <= 0)
+		ssize_t n = read(STDIN_FILENO, buf + rem, sizeof(buf) - rem);
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
 			break;
+		}
+		if (n == 0)
+			break; /* EOF */
 
-		uint8_t magic = frame[0];
-		uint8_t type = frame[1];
-		uint16_t code = (uint16_t)frame[2] | ((uint16_t)frame[3] << 8);
-		int32_t value = (int32_t)((uint32_t)frame[4] |
-					  ((uint32_t)frame[5] << 8) |
-					  ((uint32_t)frame[6] << 16) |
-					  ((uint32_t)frame[7] << 24));
+		size_t total = rem + (size_t)n;
+		size_t off = 0;
+		bool need_syn = false;
+		bool bad = false;
 
-		if (magic == KVM_MAGIC_RELEASE) {
-			if (type != 0 || code != 0 || value != 0)
+		while (off + 8 <= total) {
+			const uint8_t *frame = buf + off;
+			off += 8;
+
+			uint8_t magic = frame[0];
+			uint8_t type = frame[1];
+			uint16_t code = (uint16_t)frame[2] | ((uint16_t)frame[3] << 8);
+			int32_t value = (int32_t)((uint32_t)frame[4] |
+						  ((uint32_t)frame[5] << 8) |
+						  ((uint32_t)frame[6] << 16) |
+						  ((uint32_t)frame[7] << 24));
+
+			if (magic == KVM_MAGIC_RELEASE) {
+				if (type != 0 || code != 0 || value != 0) {
+					bad = true;
+					break;
+				}
+				if (need_syn) {
+					if (emit_ev(ufd, EV_SYN, SYN_REPORT, 0) < 0) {
+						bad = true;
+						break;
+					}
+					need_syn = false;
+				}
+				release_all_held(ufd, held);
+				continue;
+			}
+
+			if (magic != KVM_MAGIC_EVENT) {
+				fprintf(stderr, "tb330fu-uinput-server: invalid frame magic\n");
+				bad = true;
 				break;
-			release_all_held(ufd, held);
-			continue;
+			}
+
+			if (type == EV_KEY) {
+				if (!is_valid_key_or_btn(code) || value < 0 || value > 2) {
+					fprintf(stderr, "tb330fu-uinput-server: invalid key frame\n");
+					bad = true;
+					break;
+				}
+				held[code] = (value == 0) ? 0 : 1;
+				if (emit_ev(ufd, EV_KEY, code, value) < 0 ||
+				    emit_ev(ufd, EV_SYN, SYN_REPORT, 0) < 0) {
+					bad = true;
+					break;
+				}
+				need_syn = false;
+			} else if (type == EV_REL) {
+				if (!is_valid_rel(code)) {
+					fprintf(stderr, "tb330fu-uinput-server: invalid rel frame\n");
+					bad = true;
+					break;
+				}
+				if (emit_ev(ufd, EV_REL, code, value) < 0) {
+					bad = true;
+					break;
+				}
+				need_syn = true;
+			} else {
+				fprintf(stderr, "tb330fu-uinput-server: invalid frame type\n");
+				bad = true;
+				break;
+			}
 		}
 
-		if (magic != KVM_MAGIC_EVENT || type != EV_KEY ||
-		    code == 0 || code > KVM_MAX_KEYCODE ||
-		    value < 0 || value > 2) {
-			fprintf(stderr, "tb330fu-uinput-server: invalid frame\n");
+		if (bad)
 			break;
-		}
-
-		if (value == 0)
-			held[code] = 0;
-		else
-			held[code] = 1;
-
-		if (emit_ev(ufd, EV_KEY, code, value) < 0 ||
-		    emit_ev(ufd, EV_SYN, SYN_REPORT, 0) < 0)
+		if (need_syn && emit_ev(ufd, EV_SYN, SYN_REPORT, 0) < 0)
 			break;
+
+		rem = total - off;
+		if (rem > 0)
+			memmove(buf, buf + off, rem);
 	}
 
 	release_all_held(ufd, held);

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""TB330FU Bluetooth L2CAP client for tb330fu-uinput-server."""
+
+import argparse
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+DEFAULT_PSM = 0x1011
+REMOTE_BIN = "/usr/local/bin/tb330fu-uinput-server"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="L2CAP client for tb330fu-uinput-server")
+    parser.add_argument("--peer", default="74:40:BB:58:5E:BE", help="Server BD_ADDR")
+    parser.add_argument("--psm", type=lambda x: int(x, 0), default=DEFAULT_PSM)
+    parser.add_argument("--bin", default=REMOTE_BIN, help="Path to tb330fu-uinput-server")
+    args = parser.parse_args()
+
+    peer = args.peer.upper()
+    running = True
+
+    def _stop(_sig, _frame):
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGINT, _stop)
+    signal.signal(signal.SIGTERM, _stop)
+
+    print(f"[tb330fu-bt-uinput] connecting to {peer} L2CAP PSM 0x{args.psm:x}", flush=True)
+    while running:
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_L2CAP)
+            sock.settimeout(4.0)
+            sock.connect((peer, args.psm))
+            sock.settimeout(None)
+        except OSError:
+            if sock is not None:
+                sock.close()
+            time.sleep(2.0)
+            continue
+
+        print(f"[tb330fu-bt-uinput] connected: {peer}", flush=True)
+        proc = subprocess.Popen([args.bin], stdin=sock.fileno())
+        sock.close()
+        while running and proc.poll() is None:
+            time.sleep(0.25)
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        print(f"[tb330fu-bt-uinput] disconnected: {peer}", flush=True)
+        if running:
+            time.sleep(1.0)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

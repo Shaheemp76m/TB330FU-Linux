@@ -8,7 +8,7 @@ import time
 
 KEY_POWER = 116
 EV_KEY = 1
-DEBOUNCE_S = 0.20
+DEBOUNCE_S = 2.0
 BL_POWER = "/sys/class/backlight/tb330fu_bl/bl_power"
 HYPR_RUNTIME = "/run/user/1001/hypr"
 FMT = "llHHi"
@@ -38,23 +38,8 @@ def find_hypr_sig():
     return None
 
 
-def toggle_screen():
-    try:
-        cur = open(BL_POWER).read().strip()
-    except OSError as e:
-        print(f"tb330fu-powerd: cannot read {BL_POWER}: {e}", flush=True)
-        return
-
-    turn_on = (cur != "0")
-    sig = find_hypr_sig()
+def set_display(turn_on, sig):
     if sig:
-        if not turn_on and os.path.exists("/home/max/.local/bin/tb330fu-lock"):
-            subprocess.Popen(
-                ["su", "-s", "/bin/sh", "max", "-c",
-                 f'HYPRLAND_INSTANCE_SIGNATURE="{sig}" WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1001 /home/max/.local/bin/tb330fu-lock >/dev/null 2>&1'],
-                start_new_session=True,
-            )
-            time.sleep(0.5)
         state = "on" if turn_on else "off"
         res = subprocess.run(
             ["su", "-s", "/bin/sh", "max", "-c",
@@ -73,6 +58,73 @@ def toggle_screen():
         print(f"tb330fu-powerd: screen {'on' if nxt == '0' else 'off'} (bl_power={nxt})", flush=True)
     except OSError as e:
         print(f"tb330fu-powerd: cannot write {BL_POWER}: {e}", flush=True)
+
+
+def drain_input(fd):
+    p = select.poll()
+    p.register(fd, select.POLLIN)
+    while p.poll(0):
+        os.read(fd, SZ * 16)
+
+
+def wait_for_release(fd, timeout_ms=2000):
+    p = select.poll()
+    p.register(fd, select.POLLIN)
+    deadline = time.monotonic() + (timeout_ms / 1000.0)
+    while True:
+        rem = int((deadline - time.monotonic()) * 1000)
+        if rem <= 0 or not p.poll(rem):
+            return
+        data = os.read(fd, SZ * 16)
+        for off in range(0, len(data) - SZ + 1, SZ):
+            _, _, ev_type, code, value = struct.unpack_from(FMT, data, off)
+            if ev_type == EV_KEY and code == KEY_POWER and value == 0:
+                return
+
+
+def read_suspend_count():
+    total = 0
+    for name in ("success", "fail"):
+        try:
+            total += int(open(f"/sys/power/suspend_stats/{name}").read().strip())
+        except (OSError, ValueError):
+            pass
+    return total
+
+
+def toggle_screen(fd):
+    try:
+        cur = open(BL_POWER).read().strip()
+    except OSError as e:
+        print(f"tb330fu-powerd: cannot read {BL_POWER}: {e}", flush=True)
+        return
+
+    turn_on = (cur != "0")
+    sig = find_hypr_sig()
+    if turn_on:
+        set_display(True, sig)
+        return
+
+    if sig and os.path.exists("/home/max/.local/bin/tb330fu-lock"):
+        subprocess.Popen(
+            ["su", "-s", "/bin/sh", "max", "-c",
+             f'HYPRLAND_INSTANCE_SIGNATURE="{sig}" WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR=/run/user/1001 /home/max/.local/bin/tb330fu-lock >/dev/null 2>&1'],
+            start_new_session=True,
+        )
+        time.sleep(0.5)
+
+    set_display(False, sig)
+    before = read_suspend_count()
+    print("tb330fu-powerd: entering suspend", flush=True)
+    res = subprocess.run(["systemctl", "suspend"], capture_output=True, text=True)
+    if res.returncode != 0:
+        print(f"tb330fu-powerd: systemctl suspend failed ({res.stderr.strip()})", flush=True)
+    else:
+        deadline = time.monotonic() + 10.0
+        while read_suspend_count() == before and time.monotonic() < deadline:
+            time.sleep(0.05)
+    set_display(True, find_hypr_sig())
+    drain_input(fd)
 
 
 def main():
@@ -99,8 +151,9 @@ def main():
             if ev_type == EV_KEY and code == KEY_POWER and value == 1:
                 now = time.monotonic()
                 if now - last_toggle >= DEBOUNCE_S:
-                    last_toggle = now
-                    toggle_screen()
+                    wait_for_release(fd)
+                    toggle_screen(fd)
+                    last_toggle = time.monotonic()
 
 
 if __name__ == "__main__":

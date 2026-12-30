@@ -1477,3 +1477,13 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Added [tb330fu-wdt-pm.service](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-wdt-pm.service) to load `/usr/local/lib/modules/6.6.118-android15-8-g0393b5aebcd1-4k/extra/tb330fu_wdt_pm.ko` on boot.
 - **Verification:** `pm_test=devices` (`freeze`) passed cleanly; `rtcwake -m freeze -s 10` woke cleanly; `sudo systemctl suspend` slept and woke via the power button with Hyprland, display, touchscreen, and Wi-Fi/SSH intact (`/sys/power/suspend_stats/success = 3`, `fail = 0`); `tb330fu-wdt-pm.service` is `enabled` and `active`.
 
+### `2026-12-30 10:04 +05:30` — Stage 55: Power-Button Suspend Sync & Bluetooth L2CAP Keyboard+Mouse Bridge (`VERIFIED ON PHYSICAL TABLET`)
+- **Power-button suspend/wake fix ([tb330fu-powerd](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/usr/local/sbin/tb330fu-powerd)):**
+  - `systemctl suspend` returns asynchronously as soon as `systemd-logind` queues the job, which previously caused `set_display(True)` and `drain_input()` to run before `s2idle` entry and re-suspend on the wake-up `KEY_POWER` press.
+  - Updated `tb330fu-powerd` to trigger on `KEY_POWER` press (`value == 1`), call `wait_for_release(fd)` before locking/DPMS off, wait for `/sys/power/suspend_stats/success` + `fail` to increment after `systemctl suspend` (confirming `PM: suspend exit`), and then restore DPMS + drain `fd` with a `2.0 s` debounce.
+- **Mouse forwarding & `SOCK_SEQPACKET` framing ([tb330fu-uinput-server.c](file:///home/max/projects/TB330FU-Linux/src/tb330fu-uinput-server.c)):**
+  - Added `EV_REL` (`REL_X`, `REL_Y`, `REL_WHEEL`, `REL_HWHEEL`, hi-res wheel) and mouse buttons (`BTN_LEFT`..`BTN_TASK`) to `setup_uinput()`.
+  - Replaced the single-frame `8`-byte `read()` with a `4096`-byte packet/stream loop (preventing `SOCK_SEQPACKET` truncation of multi-event packets) and batched `SYN_REPORT` per `EV_REL` chunk.
+- **Bluetooth-only L2CAP input bridge ([tb330fu-bt-uinput](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/usr/local/bin/tb330fu-bt-uinput), [tb330fu-bt-uinput.service](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-bt-uinput.service)):**
+  - Paired & trusted tablet (`C8:05:A4:68:FD:6C`) and `server` (`74:40:BB:58:5E:BE`); tablet connects over L2CAP `SOCK_SEQPACKET` PSM `0x1011` to `server` (`tb330fu-kbd-bridge.py --bt-addr C8:05:A4:68:FD:6C --bt-only` with `EV_REL` coalescing), forwarding keyboard and mouse without Wi-Fi.
+
