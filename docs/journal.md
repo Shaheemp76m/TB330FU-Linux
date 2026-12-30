@@ -1487,3 +1487,16 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
 - **Bluetooth-only L2CAP input bridge ([tb330fu-bt-uinput](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/usr/local/bin/tb330fu-bt-uinput), [tb330fu-bt-uinput.service](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/systemd/system/tb330fu-bt-uinput.service)):**
   - Paired & trusted tablet (`C8:05:A4:68:FD:6C`) and `server` (`74:40:BB:58:5E:BE`); tablet connects over L2CAP `SOCK_SEQPACKET` PSM `0x1011` to `server` (`tb330fu-kbd-bridge.py --bt-addr C8:05:A4:68:FD:6C --bt-only` with `EV_REL` coalescing), forwarding keyboard and mouse without Wi-Fi.
 
+### `2026-12-30 12:15 +05:30` — Stage 56a: Full Tablet System Audit (Pre-Fix Baseline)
+- **Faults & Errors:**
+  - `xdg-document-portal.service` (user) failed (`status=6`): `/dev/fuse` is `0600` (`root:root`) instead of `0666`, blocking non-root FUSE mounts.
+  - `wireplumber` logs ALSA UCM errors (`hw:0,30` 255 channels > 128 max; failed to enable UCM device `Mic`).
+  - `systemd-modules-load` fails to find `crypto_user` and `pkcs8_key_parser`; `systemd[1]` fails to find `autofs4`; `bpf-restrict-fs` and `udev` ACLs fail with `Operation not supported`; `systemd-gpt-auto-generator` exits with status `1`.
+- **Kernel & Driver Log Spam:**
+  - `sc8989x_primary_chg` dumps 21 registers at `err` priority every 20 s (`sc8989x_dump_register`); `Awinic` (`3-0034`–`3-0037`) logs `cali_re:0 out of range`; `wlan`/`wmt` (`wmt_lib_ps_handler`, `asicFillCmdTxdInfo`, `statsParseDNSInfo`) flood `dmesg`/`journald` (`126.8M` journal usage).
+- **Security & Permissions:**
+  - `/etc/systemd/system/tb330fu-touch.service`, `/usr/local/libexec/tb330fu-touch.sh`, and `/usr/local/libexec/tb330fu-audio.sh` (`0644`) are owned by `tb330fu:tb330fu` instead of `root:root`.
+- **Service Overlap & Junk:**
+  - Both `NetworkManager` and `systemd-networkd` enabled (`networkctl` shows `Online state: offline`); `tb330fu-firstboot.service` still enabled; unused `tb330fu-tty.service` / `tb330fu-wayland.service` present.
+  - 13 `.bak` / `~` backup files across `/etc`, `/usr/local`, `/usr/libexec`, and `/home/max`; 3 orphan Pacman packages (`cargo-auditable`, `check`, `po4a`); `1.8G` in `/var/cache/pacman/pkg` and `1.9G` in `/home/max/.cache`.
+
