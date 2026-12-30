@@ -1500,11 +1500,12 @@ Chronological log of all reconnaissance, research, build, testing, failures, and
   - Both `NetworkManager` and `systemd-networkd` enabled (`networkctl` shows `Online state: offline`); `tb330fu-firstboot.service` still enabled; unused `tb330fu-tty.service` / `tb330fu-wayland.service` present.
   - 13 `.bak` / `~` backup files across `/etc`, `/usr/local`, `/usr/libexec`, and `/home/max`; 3 orphan Pacman packages (`cargo-auditable`, `check`, `po4a`); `1.8G` in `/var/cache/pacman/pkg` and `1.9G` in `/home/max/.cache`.
 
-### `2026-12-30 12:18 +05:30` — Stage 56b: System Cleanup & Overlay Remediation
+### `2026-12-30 12:18 +05:30` — Stage 56b: System Cleanup & Overlay Remediation (`VERIFIED ON PHYSICAL TABLET`)
 - **User-level cleanup applied:**
-  - Removed `/home/max/.zshrc.bak` and cleared `~/.cache/{yay,go-build,pip}` (~1.2 GB freed; `/` usage dropped from `19G` / `45%` to `18G` / `43%`).
+  - Removed `/home/max/.zshrc.bak` and cleared `~/.cache/{yay,go-build,pip}`.
 - **Rootfs overlay fixes added:**
   - [99-tb330fu-fuse.rules](file:///home/max/projects/TB330FU-Linux/rootfs/overlay/etc/udev/rules.d/99-tb330fu-fuse.rules): sets `/dev/fuse` mode to `0666` so `xdg-document-portal.service` can open FUSE.
-- **Root-level remediation script added ([fix-tablet-audit.sh](file:///home/max/projects/TB330FU-Linux/scripts/fix-tablet-audit.sh)):**
-  - Fixes `root:root` ownership on `tb330fu-touch.service`, `tb330fu-touch.sh`, and `tb330fu-audio.sh` (`0755`), applies `/dev/fuse` `0666` + udev rule, masks `systemd-gpt-auto-generator`, disables `tb330fu-firstboot.service`, removes the 12 root-owned `.bak`/`~` files, removes orphan packages (`cargo-auditable`, `check`, `po4a`), runs `pacman -Sc`, and vacuums `journald` to `32M` (note: `/etc/modules-load.d` is intentionally mounted as a read-only `tmpfs` by [stage1.sh](file:///home/max/projects/TB330FU-Linux/boot/stage1.sh#L645), so `modules-load.d` overrides are skipped).
+- **Root-level remediation executed ([fix-tablet-audit.sh](file:///home/max/projects/TB330FU-Linux/scripts/fix-tablet-audit.sh)):**
+  - Fixed `root:root` ownership on `tb330fu-touch.service` (`0644`), `tb330fu-touch.sh` (`0755`), and `tb330fu-audio.sh` (`0755`), applied `/dev/fuse` `0666` + udev rule, masked `systemd-gpt-auto-generator`, disabled `tb330fu-firstboot.service`, removed 12 root-owned `.bak`/`~` files, removed 11 orphan/unused packages (`532.19 MiB`), cleaned `/var/cache/pacman/pkg`, and vacuumed `journald` (`92.9M` freed -> `30.6M` total). Note: `/etc/modules-load.d` is intentionally mounted as a read-only `tmpfs` by [stage1.sh](file:///home/max/projects/TB330FU-Linux/boot/stage1.sh#L645).
+- **Verification:** `xdg-document-portal.service` is `active (running)` with `fusermount3`, `/dev/fuse` is `0666`, `0` orphan packages, `0` `.bak`/`~` files in `/etc`, `tb330fu-firstboot.service` is `disabled`, and `/` usage dropped from `19G` (`45%`) to `17G` (`39%`, `26G` free).
 
