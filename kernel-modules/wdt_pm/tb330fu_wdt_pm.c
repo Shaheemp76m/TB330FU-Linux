@@ -4,12 +4,16 @@
  *
  * The stock vendor mtk_wdt.ko in vendor_boot omits .pm suspend/resume callbacks,
  * leaving 10007000.toprgu running (31s timeout) after suspend freezes the
- * watchdog kicker thread ([wdtk]). Registering syscore_ops pauses TOPRGU right
- * before entering sleep and reloads/re-enables it immediately upon wakeup.
+ * watchdog kicker thread ([wdtk]). Because Linux s2idle does not invoke
+ * syscore_ops, we register a PM notifier (PM_SUSPEND_PREPARE / PM_POST_SUSPEND)
+ * so TOPRGU is paused before entering s2idle (or deep) sleep and reloaded /
+ * re-enabled immediately upon wakeup.
  */
 #include <linux/io.h>
 #include <linux/module.h>
-#include <linux/syscore_ops.h>
+#include <linux/mutex.h>
+#include <linux/notifier.h>
+#include <linux/suspend.h>
 
 #define TOPRGU_BASE		0x10007000UL
 #define TOPRGU_SIZE		0x1000UL
@@ -23,63 +27,88 @@
 
 static void __iomem *wdt_base;
 static bool wdt_was_enabled;
+static DEFINE_MUTEX(wdt_pm_lock);
 
-static int tb330fu_wdt_syscore_suspend(void)
+static void tb330fu_wdt_pause(void)
 {
 	u32 reg;
 
-	if (!wdt_base)
-		return 0;
-
-	reg = readl(wdt_base + WDT_MODE);
-	wdt_was_enabled = (reg & WDT_MODE_EN) != 0;
-	if (wdt_was_enabled) {
-		reg = (reg & ~WDT_MODE_EN) | WDT_MODE_KEY;
-		writel(reg, wdt_base + WDT_MODE);
+	mutex_lock(&wdt_pm_lock);
+	if (wdt_base && !wdt_was_enabled) {
+		reg = readl(wdt_base + WDT_MODE);
+		wdt_was_enabled = (reg & WDT_MODE_EN) != 0;
+		if (wdt_was_enabled) {
+			reg = (reg & ~WDT_MODE_EN) | WDT_MODE_KEY;
+			writel(reg, wdt_base + WDT_MODE);
+		}
 	}
-	return 0;
+	mutex_unlock(&wdt_pm_lock);
 }
 
-static void tb330fu_wdt_syscore_resume(void)
+static void tb330fu_wdt_resume(void)
 {
 	u32 reg;
 
-	if (!wdt_base || !wdt_was_enabled)
-		return;
-
-	writel(WDT_RST_RELOAD, wdt_base + WDT_RST);
-	reg = readl(wdt_base + WDT_MODE);
-	reg |= WDT_MODE_EN | WDT_MODE_KEY;
-	writel(reg, wdt_base + WDT_MODE);
-	writel(WDT_RST_RELOAD, wdt_base + WDT_RST);
-	wdt_was_enabled = false;
+	mutex_lock(&wdt_pm_lock);
+	if (wdt_base && wdt_was_enabled) {
+		writel(WDT_RST_RELOAD, wdt_base + WDT_RST);
+		reg = readl(wdt_base + WDT_MODE);
+		reg |= WDT_MODE_EN | WDT_MODE_KEY;
+		writel(reg, wdt_base + WDT_MODE);
+		writel(WDT_RST_RELOAD, wdt_base + WDT_RST);
+		wdt_was_enabled = false;
+	}
+	mutex_unlock(&wdt_pm_lock);
 }
 
-static struct syscore_ops tb330fu_wdt_syscore_ops = {
-	.suspend = tb330fu_wdt_syscore_suspend,
-	.resume = tb330fu_wdt_syscore_resume,
+static int tb330fu_wdt_pm_notify(struct notifier_block *nb,
+				 unsigned long mode, void *unused)
+{
+	switch (mode) {
+	case PM_SUSPEND_PREPARE:
+		tb330fu_wdt_pause();
+		break;
+	case PM_POST_SUSPEND:
+		tb330fu_wdt_resume();
+		break;
+	default:
+		break;
+	}
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block tb330fu_wdt_pm_nb = {
+	.notifier_call = tb330fu_wdt_pm_notify,
 };
 
 static int __init tb330fu_wdt_pm_init(void)
 {
+	int ret;
+
 	wdt_base = ioremap(TOPRGU_BASE, TOPRGU_SIZE);
 	if (!wdt_base) {
 		pr_err("tb330fu_wdt_pm: failed to ioremap 0x%lx\n", TOPRGU_BASE);
 		return -ENOMEM;
 	}
-	register_syscore_ops(&tb330fu_wdt_syscore_ops);
-	pr_info("tb330fu_wdt_pm: registered TOPRGU syscore suspend/resume\n");
+	ret = register_pm_notifier(&tb330fu_wdt_pm_nb);
+	if (ret) {
+		iounmap(wdt_base);
+		wdt_base = NULL;
+		return ret;
+	}
+	pr_info("tb330fu_wdt_pm: registered TOPRGU PM notifier\n");
 	return 0;
 }
 
 static void __exit tb330fu_wdt_pm_exit(void)
 {
-	unregister_syscore_ops(&tb330fu_wdt_syscore_ops);
+	unregister_pm_notifier(&tb330fu_wdt_pm_nb);
+	tb330fu_wdt_resume();
 	if (wdt_base) {
 		iounmap(wdt_base);
 		wdt_base = NULL;
 	}
-	pr_info("tb330fu_wdt_pm: unregistered TOPRGU syscore suspend/resume\n");
+	pr_info("tb330fu_wdt_pm: unregistered TOPRGU PM notifier\n");
 }
 
 module_init(tb330fu_wdt_pm_init);
